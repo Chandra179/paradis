@@ -4,6 +4,7 @@ import { NavLink, Outlet } from "react-router-dom"
 const navigation = [
   { label: "Home", to: "/" },
   { label: "Documents", to: "/documents" },
+  { label: "Discovery", to: "/discovery" },
 ]
 
 export function AppShell() {

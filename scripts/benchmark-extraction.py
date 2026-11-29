@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Score saved-document CLI output against independently annotated fixtures."""
+"""Score saved-document extraction against independently annotated fixtures."""
 
 import argparse
 import hashlib
@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 
-KINDS = ("date", "quantity", "relationship")
+KINDS = ("date", "quantity", "quantity_range", "relationship")
 
 
 class Observation(NamedTuple):
@@ -86,6 +86,14 @@ def extract(executable, path, options=(), measure_rss=False):
     ):
         raise ValueError(f"{path}: inconsistent document, digest, or candidate count")
 
+    def span_valid(span):
+        start, end = span["start_byte"], span["end_byte"]
+        return (
+            span["document_version_id"] == document["id"]
+            and 0 <= start < end <= len(encoded)
+            and encoded[start:end] == span["quote"].encode()
+        )
+
     candidates = []
     invalid = 0
     for row in rows[2:]:
@@ -93,14 +101,15 @@ def extract(executable, path, options=(), measure_rss=False):
             raise ValueError(f"{path}: expected a candidate for attempt 1")
         candidate = row["candidate"]
         evidence = candidate["evidence"]
-        start, end = evidence["start_byte"], evidence["end_byte"]
         quote = evidence["quote"]
         valid = (
-            evidence["document_version_id"] == document["id"]
-            and 0 <= start < end <= len(encoded)
-            and encoded[start:end] == quote.encode()
+            span_valid(evidence)
             and candidate["rule_id"]
             and candidate["extractor_version"]
+            and all(
+                span_valid(span)
+                for span in (candidate.get("argument_evidence") or {}).values()
+            )
         )
         invalid += not valid
         # Invalid evidence can incur a false positive but can never match a label.
@@ -391,7 +400,7 @@ def benchmark(executable, manifest, readability_packages=None, dependency_python
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
-    parser.add_argument("--extractor", type=Path, default=Path("target/debug/paradis-extract"))
+    parser.add_argument("--extractor", type=Path, default=Path("target/debug/paradis-snapshot"))
     parser.add_argument("--readability-node-modules", type=Path)
     parser.add_argument("--rust-readability-baseline", type=Path)
     parser.add_argument("--measure-peak-rss", action="store_true", help="measure HTML comparison processes with GNU time")

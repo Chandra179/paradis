@@ -3,22 +3,34 @@
 use std::ops::Range;
 
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use time::{Date, Month, macros::format_description};
 
-use crate::{DependencyError, DependencyParse, DocumentVersion, EvidenceError, EvidenceSpan};
+use crate::{
+    DependencyError, DependencyParse, DocumentVersion, EvidenceError, EvidenceSpan,
+    quantity::{decimal_order, shift_decimal},
+};
 
 /// Maximum emitted candidates per document.
 pub(crate) const MAX_CANDIDATES: usize = 2_000;
 const NUMBER: &str = r"[+\-−]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?";
 const SCALE: &str = "thousand|million|billion|trillion";
+const DASH_RANGE: &str = r"-|[\t\x20]+-[\t\x20]+|[\t\x20]*–[\t\x20]*";
+const CURRENCY_SYMBOL: &str = r"(?:US[\t\x20]*\$|[€£$])";
+const MEASUREMENT_WORDS: &str = r"(?:miles?|kilomet(?:er|re)s?)[\t\x20]+per[\t\x20]+hour|
+    miles?[\t\x20]+per[\t\x20]+gallon|hours?[\t\x20]+(?:a|per)[\t\x20]+week|
+    milligrams?|micrograms?|(?:pico|micro|milli|centi|deci)met(?:er|re)s?|
+    millilit(?:er|re)s?|miles?|yards?|inch(?:es)?|feet|foot|pounds?|ounces?|tonnes?|watts?|kilowatts?|
+    megawatts?|gigawatts?|hertz|horsepower";
+const MEASUREMENT_SYMBOLS: &str = r"(?-i:km[\t\x20]*/[\t\x20]*h|[µμ]m|[µμ]g|dm|g|mL|ml|L|l|
+    [kMG]?Hz|[mkMG]?W|mph|hp|ft|lbs?|oz|yd|mi)";
 const MONTH: &str =
     "January|February|March|April|May|June|July|August|September|October|November|December";
-const EXTRACTOR_VERSION: &str = "surface-v4";
+const EXTRACTOR_VERSION: &str = "surface-v8";
 const SYNTAX_VERSION: &str = "dependency-v1";
 
 /// Field-level UTF-8 byte spans for a relationship candidate's arguments.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct ArgumentEvidence {
     /// Exact span of the subject in the normalized document.
     pub subject: EvidenceSpan,
@@ -48,7 +60,7 @@ pub struct Candidate {
 }
 
 /// The interpretation proposed for a text span.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum CandidateValue {
     /// An unambiguous calendar date.
@@ -61,6 +73,15 @@ pub enum CandidateValue {
         /// Decimal representation that preserves precision.
         value: String,
         /// Unit in the source wording.
+        unit: String,
+    },
+    /// A pair of explicit bounds reported in the same unit.
+    QuantityRange {
+        /// Lower bound in decimal form.
+        lower: String,
+        /// Upper bound in decimal form.
+        upper: String,
+        /// Shared unit in the source wording.
         unit: String,
     },
     /// An explicitly phrased relation for review.
@@ -103,13 +124,33 @@ impl Extractor {
     ///
     /// Returns an error if a built-in pattern fails to compile.
     pub fn new() -> Result<Self, regex::Error> {
+        let unit = format!(
+            r"%|(?:{MEASUREMENT_WORDS}|percentage[\t\x20]+points?|per[\t\x20]*cent|milliseconds?|seconds?|minutes?|hours?|days?|weeks?|months?|years?|kilograms?|grams?|kilomet(?:er|re)s?|met(?:er|re)s?|lit(?:er|re)s?|bytes?|{MEASUREMENT_SYMBOLS}|kg|mg|km|cm|mm|kWh|USD|EUR|GBP)\b"
+        );
         Ok(Self {
             date: Regex::new(&format!(
                 r"(?i)\b(?:(?P<iso>[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}})|(?:(?P<d1>[0-9]{{1,2}})(?P<s1>st|nd|rd|th)?[ \t]+(?P<m1>{MONTH})[ \t]+|(?P<m2>{MONTH})[ \t]+(?P<d2>[0-9]{{1,2}})(?P<s2>st|nd|rd|th)?,?[ \t]+)(?P<year>[0-9]{{4}}))\b",
             ))?,
             quantity: Regex::new(&format!(
-                r"(?ix)(?:(?P<prefix>[€£$])[\t\x20]*(?P<currency>{NUMBER})\b(?:[\t\x20]+(?P<currency_scale>{SCALE})\b)?|
-                (?P<number>{NUMBER})(?:[\t\x20]+(?P<unit_scale>{SCALE})\b)?[\t\x20]*(?P<unit>%|(?:percentage[\t\x20]+points?|percent|milliseconds?|seconds?|minutes?|hours?|days?|weeks?|months?|years?|kilograms?|grams?|kilomet(?:er|re)s?|met(?:er|re)s?|lit(?:er|re)s?|bytes?|kg|mg|km|cm|mm|kWh|USD|EUR|GBP)\b))",
+                r"(?ix)(?:
+                (?:
+                    between[\t\x20]+(?P<between_currency_unit>{CURRENCY_SYMBOL})[\t\x20]*(?P<between_currency_lower>{NUMBER})\b
+                        (?:[\t\x20]+(?P<between_currency_scale>{SCALE})\b)?[\t\x20]+and[\t\x20]+
+                    |(?P<currency_lower_unit>{CURRENCY_SYMBOL})[\t\x20]*(?P<currency_lower>{NUMBER})\b
+                        (?:[\t\x20]+(?P<currency_lower_scale>{SCALE})\b)?(?:{DASH_RANGE}|[\t\x20]+(?P<currency_to>to)[\t\x20]+)
+                )
+                (?P<currency_upper_unit>{CURRENCY_SYMBOL})?[\t\x20]*(?P<currency_upper>{NUMBER})\b
+                    (?:[\t\x20]+(?P<currency_upper_scale>{SCALE})\b)?
+                    (?:[\t\x20]+(?P<currency_cadence>(?:a|per)[\t\x20]+(?:day|week|month|year))\b)?
+                    (?P<currency_suffix>[\t\x20]*(?:{unit}))?|
+                (?:\bby[\t\x20]+)?(?P<prefix>{CURRENCY_SYMBOL})[\t\x20]*(?P<currency>{NUMBER})\b
+                    (?:[\t\x20]+(?P<currency_scale>{SCALE})\b)?|
+                (?:
+                    between[\t\x20]+(?P<between_lower>{NUMBER})(?:[\t\x20]*(?P<between_unit>{unit}))?[\t\x20]+and[\t\x20]+
+                    |(?P<range_lower>{NUMBER})(?:[\t\x20]*(?P<range_unit>{unit}))?
+                        (?:{DASH_RANGE}|[\t\x20]+(?P<to>to)[\t\x20]+)
+                )?
+                (?P<number>{NUMBER})(?:[\t\x20]+(?P<unit_scale>{SCALE})\b)?[\t\x20]*(?P<unit>{unit}))",
             ))?,
             relationship: Regex::new(
                 r"(?i)^(?P<subject>[\p{L}][\p{L}\p{M}\p{N}'’&/()\- ]{0,100}?) +(?P<predicate>is located in|is part of|belongs to|consists of|contains|includes|uses|produces) +(?P<object>[\p{L}\p{N}].{0,160})$",
@@ -253,12 +294,9 @@ impl Extractor {
     fn quantities<'a>(&'a self, text: &'a str) -> impl Iterator<Item = Match> + 'a {
         self.quantity.captures_iter(text).filter_map(|captures| {
             let span = captures.get(0)?;
-            let number = captures
-                .name("number")
-                .or_else(|| captures.name("currency"))?;
-            let unit = captures.name("unit").or_else(|| captures.name("prefix"))?;
             let prefix = &text[..span.start()];
             let tail = &text[span.end()..];
+            let trimmed_tail = tail.trim_start_matches([' ', '\t']);
             let before = prefix.chars().next_back();
             let after = tail.chars().next();
             if before.is_some_and(|ch| {
@@ -267,7 +305,15 @@ impl Extractor {
                         ch,
                         '.' | ',' | '_' | '+' | '-' | '−' | '–' | '—' | '$' | '€' | '£'
                     )
-            }) || after.is_some_and(|ch| ch.is_alphanumeric() || matches!(ch, '_' | '/' | '^'))
+            }) || after.is_some_and(|ch| ch.is_alphanumeric() || ch == '_')
+                || trimmed_tail.starts_with(['/', '⁄', '∕', '^', '·', '²', '³'])
+                || tail
+                    .strip_prefix('-')
+                    .is_some_and(|suffix| suffix.starts_with(char::is_alphanumeric))
+                || trimmed_tail
+                    .split([' ', '\t'])
+                    .next()
+                    .is_some_and(|word| word.eq_ignore_ascii_case("per"))
                 || prefix
                     .trim_end_matches([' ', '\t'])
                     .ends_with(['/', '⁄', '∕'])
@@ -275,16 +321,37 @@ impl Extractor {
             {
                 return None;
             }
-            let scale = captures
-                .name("currency_scale")
-                .or_else(|| captures.name("unit_scale"));
-            let value = number.as_str().replace(',', "").replace('−', "-");
-            let value = match scale {
-                Some(scale) => scale_decimal(&value, scale.as_str())?,
-                None => value,
-            };
+            if let Some(upper) = capture_text(&captures, "currency_upper") {
+                return currency_range(&captures, prefix, span.range(), upper);
+            }
+            let number = capture_text(&captures, "number")
+                .or_else(|| capture_text(&captures, "currency"))?;
+            let unit =
+                capture_text(&captures, "unit").or_else(|| capture_text(&captures, "prefix"))?;
+            let scale = capture_text(&captures, "currency_scale")
+                .or_else(|| capture_text(&captures, "unit_scale"));
+            let value = decimal(number, scale)?;
+            if let Some(lower) = captures
+                .name("between_lower")
+                .or_else(|| captures.name("range_lower"))
+            {
+                let lower_unit = captures
+                    .name("between_unit")
+                    .or_else(|| captures.name("range_unit"));
+                if (captures.name("to").is_some() && starts_transition(prefix))
+                    || lower_unit.is_some_and(|bound| bound.as_str() != unit)
+                    || (scale.is_some() && lower_unit.is_some())
+                {
+                    return None;
+                }
+                let lower = decimal(lower.as_str(), scale)?;
+                return quantity_range(span.range(), "range_with_unit", lower, value, unit);
+            }
+            let start = captures
+                .name("prefix")
+                .map_or(span.start(), |symbol| symbol.start());
             Some(Match {
-                range: span.range(),
+                range: start..span.end(),
                 rule_id: if scale.is_some() {
                     "scaled_number_with_unit"
                 } else {
@@ -292,7 +359,7 @@ impl Extractor {
                 },
                 value: CandidateValue::Quantity {
                     value,
-                    unit: unit.as_str().to_owned(),
+                    unit: unit.to_owned(),
                 },
                 argument_ranges: None,
             })
@@ -357,6 +424,97 @@ pub(crate) struct Match {
     pub(crate) argument_ranges: Option<[Range<usize>; 3]>,
 }
 
+fn capture_text<'a>(captures: &regex::Captures<'a>, key: &str) -> Option<&'a str> {
+    captures.name(key).map(|matched| matched.as_str())
+}
+
+fn starts_transition(prefix: &str) -> bool {
+    let mut words = prefix
+        .rsplit('\n')
+        .next()
+        .unwrap_or_default()
+        .split_ascii_whitespace()
+        .rev();
+    words
+        .next()
+        .is_some_and(|word| word.eq_ignore_ascii_case("from"))
+        && !words.next().is_some_and(|word| {
+            ["range", "ranges", "ranged", "ranging"]
+                .iter()
+                .any(|cue| word.eq_ignore_ascii_case(cue))
+        })
+}
+
+fn currency_range(
+    captures: &regex::Captures<'_>,
+    prefix: &str,
+    span: Range<usize>,
+    upper: &str,
+) -> Option<Match> {
+    let between = capture_text(captures, "between_currency_lower");
+    let lower = between.or_else(|| capture_text(captures, "currency_lower"))?;
+    let unit = capture_text(captures, "between_currency_unit")
+        .or_else(|| capture_text(captures, "currency_lower_unit"))?;
+    let upper_unit = capture_text(captures, "currency_upper_unit");
+    let joined_by_to = captures.name("currency_to").is_some();
+    if (joined_by_to && starts_transition(prefix))
+        || ((between.is_some() || joined_by_to) && upper_unit.is_none())
+        || upper_unit.is_some_and(|other| {
+            other != unit
+                && !(other.len() > 1
+                    && unit.len() > 1
+                    && other.ends_with('$')
+                    && unit.ends_with('$'))
+        })
+        || captures.name("currency_suffix").is_some()
+    {
+        return None;
+    }
+    let upper_scale = capture_text(captures, "currency_upper_scale");
+    let lower_scale = capture_text(captures, "between_currency_scale")
+        .or_else(|| capture_text(captures, "currency_lower_scale"))
+        .or(upper_scale.filter(|_| upper_unit.is_none()));
+    let cadence = capture_text(captures, "currency_cadence");
+    let display_unit = cadence.map(|cadence| format!("{unit} {cadence}"));
+    quantity_range(
+        span,
+        "range_with_currency_symbol",
+        decimal(lower, lower_scale)?,
+        decimal(upper, upper_scale)?,
+        display_unit.as_deref().unwrap_or(unit),
+    )
+}
+
+fn quantity_range(
+    range: Range<usize>,
+    rule_id: &'static str,
+    lower: String,
+    upper: String,
+    unit: &str,
+) -> Option<Match> {
+    if decimal_order(&lower, &upper)?.is_gt() {
+        return None;
+    }
+    Some(Match {
+        range,
+        rule_id,
+        value: CandidateValue::QuantityRange {
+            lower,
+            upper,
+            unit: unit.to_owned(),
+        },
+        argument_ranges: None,
+    })
+}
+
+fn decimal(value: &str, scale: Option<&str>) -> Option<String> {
+    let value = value.replace(',', "").replace('−', "-");
+    match scale {
+        Some(scale) => scale_decimal(&value, scale),
+        None => Some(value),
+    }
+}
+
 fn calendar_date(date: Date, range: Range<usize>, rule_id: &'static str) -> Option<Match> {
     let iso_date = date
         .format(format_description!("[year]-[month]-[day]"))
@@ -377,21 +535,7 @@ fn scale_decimal(value: &str, scale: &str) -> Option<String> {
         "trillion" => 12,
         _ => return None,
     };
-    let (sign, unsigned) = value.split_at(usize::from(value.starts_with(['+', '-'])));
-    let (integer, fraction) = unsigned.split_once('.').unwrap_or((unsigned, ""));
-    let mut digits = format!("{integer}{fraction}");
-    let decimal_at = integer.len() + places;
-    if digits.len() < decimal_at {
-        digits.push_str(&"0".repeat(decimal_at - digits.len()));
-    }
-    let (integer, fraction) = digits.split_at(decimal_at);
-    let integer = integer.trim_start_matches('0');
-    let integer = if integer.is_empty() { "0" } else { integer };
-    if fraction.is_empty() {
-        Some(format!("{sign}{integer}"))
-    } else {
-        Some(format!("{sign}{integer}.{fraction}"))
-    }
+    shift_decimal(value, places, true)
 }
 
 fn ordinal_suffix(day: u8) -> &'static str {

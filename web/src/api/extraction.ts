@@ -37,7 +37,7 @@ export type StoredCandidate = {
   id: string
   extractor_version: string
   rule_id: string
-  kind: "date" | "quantity" | "relationship"
+  kind: CandidateValue["kind"]
   value: Record<string, string>
   start_byte: number
   end_byte: number
@@ -45,7 +45,24 @@ export type StoredCandidate = {
   argument_evidence?: ArgumentEvidence | null
 }
 
+export type ReportingRevision = {
+  lineage_id: string
+  revision_id: string
+  supersedes_revision_id?: string | null
+}
+
+type ReportingStatus = ReportingRevision & { historical: boolean }
+
+export type CandidateValue =
+  | { kind: "date"; iso_date: string }
+  | { kind: "quantity"; value: string; unit: string }
+  | { kind: "quantity_range"; lower: string; upper: string; unit: string }
+  | { kind: "relationship"; subject: string; predicate: string; object: string }
+
+type CandidateMethod = Pick<StoredCandidate, "extractor_version" | "rule_id">
+
 export type DocumentSummary = {
+  retain_until_unix?: number
   id: string
   source_id: string
   normalizer_version: string
@@ -55,6 +72,7 @@ export type DocumentSummary = {
 }
 
 export type DocumentDetail = {
+  retain_until_unix?: number
   id: string
   source_id: string
   normalizer_version: string
@@ -63,14 +81,17 @@ export type DocumentDetail = {
   normalized_text: string
   created_at: string
   metadata?: DocumentMetadata | null
+  reporting: ReportingStatus | null
+  feed_locations: Array<{ attempt_id: string; entry_position: number; locator: string }>
   candidates: StoredCandidate[]
 }
 
 export type AttemptSummary = {
+  retain_until_unix?: number
   id: string
   source_id: string
   format: string
-  disposition: "accepted" | "skipped" | "uncertain"
+  disposition: "accepted" | "skipped" | "uncertain" | "restricted" | "deferred"
   reason: string | null
   document_version_id: string | null
   page_screening: { version: string; signals: string[] } | null
@@ -84,23 +105,77 @@ export type ExtractResponse = {
   document: DocumentDetail | null
 }
 
+type FeedLink = { relation: string; url: string | null; reason: string | null }
+
+export type FeedImport = {
+  retain_until_unix?: number
+  attempt_id: string
+  source_id: string
+  kind: "rss2" | "atom" | null
+  disposition: "accepted" | "skipped" | "restricted" | "deferred"
+  reason: string | null
+  entries_seen: number
+  entries_truncated: boolean
+  pagination: FeedLink[]
+  entries: Array<{
+    position: number
+    item_id: string | null
+    item_id_locator?: string
+    title_locator?: string
+    published_at: string | null
+    updated_at: string | null
+    links: FeedLink[]
+    fields: Array<{
+      locator: "title" | "summary" | "content"
+      document_version_id: string
+      candidates_stored: number
+      candidates_truncated: boolean
+    }>
+    fields_omitted: string[]
+  }>
+  acquisition?: {
+    policy: string
+    robots: { allowed: boolean; crawl_delay_seconds: number } | null
+    requests: Array<{ url: string; status: number | null; disposition: string; reason: string | null; retry_after_seconds: number | null }>
+  }
+}
+
+export type EvidenceAssessment = "supports" | "different_subject" | "insufficient_context"
+
 export type ReviewSelection = {
   document_version_id: string
   quote: string
   start_byte?: number
+  method?: CandidateMethod
+  assessment?: EvidenceAssessment
 }
 
 export type ReviewResponse = {
+  retain_until_unix?: number
+  retention_expired: boolean
   id: string
   question: string
   total_verified: number
   tallies: Record<string, number>
+  lineage_review: {
+    current_values: Array<{ value: CandidateValue; lineage_ids: string[]; support_groups?: string[][] }>
+    conflicting_lineage_ids: string[]
+    unknown_lineage_count: number
+    quantity_comparison_version?: string
+  } | null
   verified: Array<{
     document_version_id: string
     source_id: string
     quote: string
     start_byte: number
     end_byte: number
+    assessment?: EvidenceAssessment
+    candidate?: {
+      value: CandidateValue
+      method: CandidateMethod
+      argument_evidence: ArgumentEvidence | null
+    }
+    reporting?: ReportingStatus
   }>
   unresolved: string[]
   created_at: string
@@ -111,6 +186,8 @@ export function extractDocument(payload: {
   format: "html" | "html_body" | "text"
   content: string
   metadata_only: boolean
+  retain_until?: string
+  reporting?: ReportingRevision
 }) {
   return apiRequest<ExtractResponse>("/documents/extract", {
     method: "POST",
@@ -120,6 +197,29 @@ export function extractDocument(payload: {
 
 export function listAttempts() {
   return apiRequest<AttemptSummary[]>("/attempts")
+}
+
+export function importFeed(payload: {
+  source_id: string
+  content: string
+  base_url?: string
+  retention: "fields" | "title_only" | "metadata_only"
+  retain_until?: string
+}) {
+  return apiRequest<FeedImport>("/feeds/imports", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  })
+}
+
+export function getFeedImport(id: string) {
+  return apiRequest<FeedImport>(`/feeds/imports/${encodeURIComponent(id)}`)
+}
+
+export type HackerNewsChannel = "rss" | "api" | "page"
+
+export function importHackerNews(channel: HackerNewsChannel) {
+  return apiRequest<FeedImport>(`/feeds/imports/hacker-news/${channel}`, { method: "POST", body: "{}" })
 }
 
 export function listDocuments() {

@@ -35,7 +35,7 @@ pub struct SourcePolicy {
     pub source_id: String,
     /// Exact HTTPS origin (`https://host[:port]`).
     pub origin: String,
-    /// Allowed URL path prefixes (e.g. `["/rss", "/item"]`).
+    /// Allowed URL path prefixes, matched at path segment boundaries.
     pub allowed_paths: Vec<String>,
     /// Permitted acquisition modes.
     pub permitted_modes: Vec<AcquisitionMode>,
@@ -62,7 +62,7 @@ pub struct SourceRegistry {
 pub enum RegistryError {
     /// Unsupported `schema_version`.
     UnsupportedSchema(u32),
-    /// Non-HTTPS scheme or embedded credentials.
+    /// Non-HTTPS scheme, embedded credentials, or ambiguous encoded path separators.
     UnsafeUrl,
     /// No registered source matched the URL origin and path prefix.
     UnregisteredTarget,
@@ -74,7 +74,7 @@ impl fmt::Display for RegistryError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::UnsupportedSchema(v) => write!(f, "unsupported source registry schema {v}"),
-            Self::UnsafeUrl => f.write_str("source URL must use HTTPS without credentials"),
+            Self::UnsafeUrl => f.write_str("source URL must use HTTPS without credentials or ambiguous encoded path separators"),
             Self::UnregisteredTarget => {
                 f.write_str("target URL is not permitted by the source registry")
             }
@@ -109,7 +109,18 @@ impl SourceRegistry {
     ///
     /// Returns [`RegistryError`] if the URL is unsafe, unregistered, or disallows `mode`.
     pub fn check(&self, url: &Url, mode: AcquisitionMode) -> Result<&SourcePolicy, RegistryError> {
-        if url.scheme() != "https" || !url.username().is_empty() || url.password().is_some() {
+        if self.schema_version != 1 {
+            return Err(RegistryError::UnsupportedSchema(self.schema_version));
+        }
+        if url.scheme() != "https"
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.path().as_bytes().windows(3).any(|bytes| {
+                [b"%2f", b"%5c", b"%25", b"%00"]
+                    .iter()
+                    .any(|encoded| bytes.eq_ignore_ascii_case(*encoded))
+            })
+        {
             return Err(RegistryError::UnsafeUrl);
         }
         let origin = url.origin().ascii_serialization();
@@ -119,10 +130,12 @@ impl SourceRegistry {
             .iter()
             .find(|entry| {
                 entry.origin == origin
-                    && entry
-                        .allowed_paths
-                        .iter()
-                        .any(|prefix| path.starts_with(prefix))
+                    && entry.allowed_paths.iter().any(|prefix| {
+                        prefix.starts_with('/')
+                            && path.strip_prefix(prefix).is_some_and(|rest| {
+                                rest.is_empty() || prefix.ends_with('/') || rest.starts_with('/')
+                            })
+                    })
             })
             .ok_or(RegistryError::UnregisteredTarget)?;
         if !policy.permitted_modes.contains(&mode) {

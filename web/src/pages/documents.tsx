@@ -1,16 +1,25 @@
 import { useEffect, useMemo, useState } from "react"
+import { Link } from "react-router-dom"
 
 import {
   extractDocument,
   getDocument,
+  getFeedImport,
+  importFeed,
+  importHackerNews,
   listAttempts,
   listDocuments,
   listReviews,
   runReview,
   type AttemptSummary,
+  type CandidateValue,
   type DocumentDetail,
   type DocumentSummary,
+  type EvidenceAssessment,
+  type FeedImport,
+  type HackerNewsChannel,
   type ReviewResponse,
+  type ReviewSelection,
   type StoredCandidate,
 } from "@/api/extraction"
 import { Button } from "@/components/ui/button"
@@ -24,19 +33,72 @@ import {
 
 const utf8Encoder = new TextEncoder()
 const utf8Decoder = new TextDecoder()
+const expiredReason = "retention_expired"
 
 type TextSegment = {
   text: string
   role: "plain" | "match" | "subject" | "predicate" | "object"
 }
 
-type QueuedSelection = {
+type QueuedSelection = ReviewSelection & {
   key: string
   source_id: string
-  document_version_id: string
-  quote: string
-  start_byte: number
+  retain_until_unix?: number
+  assessment: EvidenceAssessment
 }
+
+const evidenceAssessments: Record<EvidenceAssessment, string> = {
+  supports: "Supports the reported value",
+  different_subject: "Different subject",
+  insufficient_context: "Insufficient context",
+}
+
+function expiredAttempt(attempt: AttemptSummary): AttemptSummary {
+  return {
+    ...attempt, disposition: "skipped", reason: expiredReason, document_version_id: null,
+    page_screening: null, metadata: null, metadata_only: true,
+  }
+}
+
+function deadlineLabel(unixSeconds: number) {
+  return new Date(unixSeconds * 1000).toLocaleString()
+}
+
+type SnapshotFormat = "html" | "html_body" | "text" | "feed"
+
+const hackerNewsChannels = [
+  ["rss", "Import Hacker News RSS titles"],
+  ["api", "Import Hacker News API titles"],
+  ["page", "Import Hacker News front-page titles"],
+] as const satisfies ReadonlyArray<readonly [HackerNewsChannel, string]>
+
+function candidateKey(documentId: string, candidate: StoredCandidate) {
+  return JSON.stringify([documentId, candidate.start_byte, candidate.quote, candidate.extractor_version, candidate.rule_id])
+}
+
+function formatValue(value: CandidateValue) {
+  switch (value.kind) {
+    case "date":
+      return value.iso_date
+    case "quantity":
+      return value.unit === "%" ? `${value.value}%` : `${value.value} ${value.unit}`
+    case "quantity_range": {
+      const currency = /^(US\s*\$|[$£€])/i.exec(value.unit)?.[0]
+      if (currency) {
+        return `${currency}${value.lower}–${currency}${value.upper}${value.unit.slice(currency.length)}`
+      }
+      return value.unit === "%" ? `${value.lower}%–${value.upper}%` : `${value.lower}–${value.upper} ${value.unit}`
+    }
+    case "relationship":
+      return `${value.subject} ${value.predicate} ${value.object}`
+  }
+}
+
+const reportingFields = [
+  ["lineage_id", "Reporting lineage ID"],
+  ["revision_id", "Reporting revision ID"],
+  ["supersedes_revision_id", "Previous revision ID (for a correction)"],
+] as const
 
 function buildHighlightedSegments(
   text: string,
@@ -104,15 +166,27 @@ const dispositionBadgeClass: Record<AttemptSummary["disposition"], string> = {
   accepted: "bg-emerald-100 text-emerald-900",
   skipped: "bg-slate-200 text-slate-800",
   uncertain: "bg-amber-100 text-amber-900",
+  restricted: "bg-red-100 text-red-900",
+  deferred: "bg-amber-100 text-amber-900",
 }
 
 export function DocumentsPage() {
   const [sourceId, setSourceId] = useState("sample-article")
-  const [format, setFormat] = useState<"html" | "html_body" | "text">("html")
+  const [format, setFormat] = useState<SnapshotFormat>("html")
   const [content, setContent] = useState(
     "<main><p>Northwind Labs announced the new wing on 2026-11-27. The gallery is located in the west wing and holds 30 kg.</p></main>",
   )
   const [metadataOnly, setMetadataOnly] = useState(false)
+  const [retainUntil, setRetainUntil] = useState("")
+  const [feedBase, setFeedBase] = useState("")
+  const [titleOnly, setTitleOnly] = useState(false)
+  const [feedImport, setFeedImport] = useState<FeedImport | null>(null)
+  const [capturing, setCapturing] = useState<HackerNewsChannel | null>(null)
+  const [reporting, setReporting] = useState({
+    lineage_id: "",
+    revision_id: "",
+    supersedes_revision_id: "",
+  })
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lastAttempt, setLastAttempt] = useState<AttemptSummary | null>(null)
@@ -165,17 +239,80 @@ export function DocumentsPage() {
     }
   }, [])
 
+  const nextExpiry = Math.min(
+    selectedDoc?.retain_until_unix ?? Infinity,
+    feedImport?.reason === expiredReason ? Infinity : feedImport?.retain_until_unix ?? Infinity,
+    lastAttempt?.reason === expiredReason ? Infinity : lastAttempt?.retain_until_unix ?? Infinity,
+    documents.reduce((time, item) => Math.min(time, item.retain_until_unix ?? Infinity), Infinity),
+    ...attempts.filter((item) => item.reason !== expiredReason).map((item) => item.retain_until_unix ?? Infinity),
+    ...reviews.filter((item) => !item.retention_expired).map((item) => item.retain_until_unix ?? Infinity),
+    ...reviewQueue.map((item) => item.retain_until_unix ?? Infinity),
+  )
+
+  useEffect(() => {
+    if (!Number.isFinite(nextExpiry)) return
+    let timer: ReturnType<typeof setTimeout>
+    function expireVisibleEvidence() {
+      const remaining = nextExpiry * 1000 - Date.now()
+      if (remaining > 0) {
+        timer = setTimeout(expireVisibleEvidence, Math.min(remaining, 2_147_000_000))
+        return
+      }
+      const now = Date.now() / 1000
+      const expired = (item: { retain_until_unix?: number }) =>
+        item.retain_until_unix !== undefined && item.retain_until_unix <= now
+      setSelectedDoc((item) => item && expired(item) ? null : item)
+      setDocuments((items) => items.filter((item) => !expired(item)))
+      setReviewQueue((items) => items.filter((item) => !expired(item)))
+      setAttempts((items) => items.map((item) => expired(item) ? expiredAttempt(item) : item))
+      setLastAttempt((item) => item && expired(item) ? expiredAttempt(item) : item)
+      setFeedImport((item) => item && expired(item) ? {
+        ...item, disposition: "skipped", reason: expiredReason, entries: [], pagination: [],
+      } : item)
+      setReviews((items) => items.map((item) => expired(item) ? {
+        ...item, question: "", total_verified: 0, tallies: {}, lineage_review: null,
+        verified: [], unresolved: [], retention_expired: true,
+      } : item))
+    }
+    timer = setTimeout(expireVisibleEvidence, Math.max(0, Math.min(nextExpiry * 1000 - Date.now(), 2_147_000_000)))
+    return () => clearTimeout(timer)
+  }, [nextExpiry])
+
   async function handleExtract(event: React.FormEvent) {
     event.preventDefault()
     setSubmitting(true)
     setError(null)
     try {
+      const deadline = retainUntil ? new Date(retainUntil).toISOString() : undefined
+      if (format === "feed") {
+        const receipt = await importFeed({
+          source_id: sourceId,
+          content,
+          base_url: feedBase.trim() || undefined,
+          retention: metadataOnly ? "metadata_only" : titleOnly ? "title_only" : "fields",
+          retain_until: deadline,
+        })
+        setFeedImport(receipt)
+        setLastAttempt(null)
+        await refreshAll()
+        return
+      }
+      const reportingRevision = {
+        lineage_id: reporting.lineage_id.trim(),
+        revision_id: reporting.revision_id.trim(),
+        supersedes_revision_id: reporting.supersedes_revision_id.trim() || null,
+      }
       const response = await extractDocument({
         source_id: sourceId,
         format,
         content,
         metadata_only: metadataOnly,
+        retain_until: deadline,
+        reporting: !metadataOnly && Object.values(reportingRevision).some(Boolean)
+          ? reportingRevision
+          : undefined,
       })
+      setFeedImport(null)
       setLastAttempt(response.attempt)
       if (response.document) {
         setSelectedDoc(response.document)
@@ -189,12 +326,43 @@ export function DocumentsPage() {
     }
   }
 
-  async function handleSelectDoc(id: string) {
+  async function handleSelectFeedImport(id: string) {
+    setError(null)
+    try {
+      setFeedImport(await getFeedImport(id))
+      setLastAttempt(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load feed import")
+    }
+  }
+
+  async function handleHackerNewsImport(channel: HackerNewsChannel) {
+    setError(null)
+    setCapturing(channel)
+    try {
+      setFeedImport(await importHackerNews(channel))
+      setLastAttempt(null)
+      await refreshAll()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Hacker News import failed")
+    } finally {
+      setCapturing(null)
+    }
+  }
+
+  async function handleSelectDoc(id: string, evidence?: ReviewResponse["verified"][number]) {
     setError(null)
     try {
       const detail = await getDocument(id)
+      const selected = evidence
+        ? detail.candidates.find((candidate) =>
+            candidate.start_byte === evidence.start_byte && candidate.quote === evidence.quote &&
+            (!evidence.candidate || (candidate.extractor_version === evidence.candidate.method.extractor_version &&
+              candidate.rule_id === evidence.candidate.method.rule_id)),
+          )
+        : detail.candidates[0]
       setSelectedDoc(detail)
-      setSelectedCandidate(detail.candidates[0] ?? null)
+      setSelectedCandidate(selected ?? null)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load document")
     }
@@ -202,7 +370,7 @@ export function DocumentsPage() {
 
   function handleToggleQueue(cand: StoredCandidate) {
     if (!selectedDoc) return
-    const key = `${selectedDoc.id}:${cand.start_byte}:${cand.quote}`
+    const key = candidateKey(selectedDoc.id, cand)
     setReviewQueue((prev) =>
       prev.some((item) => item.key === key)
         ? prev.filter((item) => item.key !== key)
@@ -211,9 +379,12 @@ export function DocumentsPage() {
             {
               key,
               source_id: selectedDoc.source_id,
+              retain_until_unix: selectedDoc.retain_until_unix,
               document_version_id: selectedDoc.id,
               quote: cand.quote,
               start_byte: cand.start_byte,
+              assessment: "supports",
+              method: { extractor_version: cand.extractor_version, rule_id: cand.rule_id },
             },
           ],
     )
@@ -231,6 +402,8 @@ export function DocumentsPage() {
           document_version_id: item.document_version_id,
           quote: item.quote,
           start_byte: item.start_byte,
+          method: item.method,
+          assessment: item.assessment,
         })),
       })
       setReviewQueue([])
@@ -291,13 +464,14 @@ export function DocumentsPage() {
                   <select
                     className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                     onChange={(e) =>
-                      setFormat(e.target.value as "html" | "html_body" | "text")
+                      setFormat(e.target.value as SnapshotFormat)
                     }
                     value={format}
                   >
                     <option value="html">HTML (screened + legible)</option>
                     <option value="html_body">HTML body (unpruned)</option>
                     <option value="text">Plain text</option>
+                    <option value="feed">Saved RSS or Atom</option>
                   </select>
                 </label>
               </div>
@@ -312,6 +486,17 @@ export function DocumentsPage() {
                 />
               </label>
 
+              <label className="block space-y-1 text-sm">
+                <span className="font-medium">Retain until (optional, local time)</span>
+                <input
+                  className="block rounded-md border bg-background px-3 py-2 text-sm"
+                  onChange={(event) => setRetainUntil(event.target.value)}
+                  step={1}
+                  type="datetime-local"
+                  value={retainUntil}
+                />
+              </label>
+
               <label className="flex items-center gap-2 text-sm">
                 <input
                   checked={metadataOnly}
@@ -321,10 +506,70 @@ export function DocumentsPage() {
                 <span>Metadata-only retention (withhold text and quotes)</span>
               </label>
 
-              <Button disabled={submitting} type="submit">
+              {format === "feed" ? (
+                <div className="space-y-2 text-sm">
+                  <label className="block space-y-1">
+                    <span className="font-medium">Feed base URL (optional)</span>
+                    <input
+                      className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                      onChange={(event) => setFeedBase(event.target.value)}
+                      type="url"
+                      value={feedBase}
+                    />
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      checked={titleOnly}
+                      disabled={metadataOnly}
+                      onChange={(event) => setTitleOnly(event.target.checked)}
+                      type="checkbox"
+                    />
+                    Keep only titles and item IDs
+                  </label>
+                </div>
+              ) : <details className="rounded-md border p-3 text-sm">
+                <summary className="cursor-pointer font-medium">Reporting provenance (optional)</summary>
+                <p className="my-2 text-xs text-muted-foreground">
+                  Use the same lineage and revision IDs for known copies. For a
+                  correction, give it a new revision ID and enter the previous revision ID.
+                </p>
+                <fieldset className="grid gap-2" disabled={metadataOnly}>
+                  {reportingFields.map(([field, label]) => (
+                    <label className="space-y-1" key={field}>
+                      <span>{label}</span>
+                      <input
+                        className="w-full rounded-md border bg-background px-3 py-2 text-sm disabled:opacity-50"
+                        onChange={(event) => setReporting({ ...reporting, [field]: event.target.value })}
+                        value={reporting[field]}
+                      />
+                    </label>
+                  ))}
+                </fieldset>
+              </details>}
+
+              <Button disabled={submitting || capturing !== null} type="submit">
                 {submitting ? "Extracting..." : "Extract & Store"}
               </Button>
             </form>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {hackerNewsChannels.map(([channel, label]) => (
+                <Button
+                  disabled={submitting || capturing !== null}
+                  key={channel}
+                  onClick={() => void handleHackerNewsImport(channel)}
+                  type="button"
+                  variant="outline"
+                >
+                  {capturing === channel ? "Importing…" : label}
+                </Button>
+              ))}
+            </div>
+            {capturing && capturing !== "api" ? (
+              <p className="mt-2 text-xs text-muted-foreground" role="status">
+                A fresh robots check can add at least 30 seconds before acquisition.
+              </p>
+            ) : null}
 
             {lastAttempt ? (
               <div className="mt-4 space-y-1 rounded-md border bg-muted/40 p-3 text-xs">
@@ -339,6 +584,62 @@ export function DocumentsPage() {
                     {lastAttempt.page_screening.signals.join(", ") || "none"}
                   </div>
                 ) : null}
+              </div>
+            ) : null}
+            {feedImport ? (
+              <div className="mt-4 space-y-2 rounded-md border bg-muted/40 p-3 text-sm">
+                <p className="font-medium">{feedImport.acquisition ? "Live import" : "Feed import"} · {feedImport.source_id}</p>
+                <p>{feedImport.disposition}{feedImport.reason ? ` (${feedImport.reason})` : ""} · {feedImport.entries_seen} entries{feedImport.entries_truncated ? " · partial capture" : ""}</p>
+                {feedImport.retain_until_unix ? (
+                  <p className="text-xs text-muted-foreground">Retention deadline {deadlineLabel(feedImport.retain_until_unix)}</p>
+                ) : null}
+                {feedImport.acquisition ? (
+                  <details className="text-xs">
+                    <summary className="cursor-pointer font-medium">Acquisition details</summary>
+                    <p className="break-all font-mono">Receipt {feedImport.attempt_id}</p>
+                    {feedImport.acquisition.robots ? (
+                      <p>Robots {feedImport.acquisition.robots.allowed ? "allows this path" : "disallows this path"} · {feedImport.acquisition.robots.crawl_delay_seconds}s request interval</p>
+                    ) : null}
+                    <ul className="space-y-1 break-all">
+                      {feedImport.acquisition.requests.map((request) => (
+                        <li key={request.url}>{request.url} · {request.status ?? request.disposition}{request.reason ? ` · ${request.reason}` : ""}{request.retry_after_seconds === null ? "" : ` · retry after ${Math.ceil(request.retry_after_seconds)}s`}</li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : null}
+                {feedImport.pagination.length ? (
+                  <p className="break-all text-muted-foreground">
+                    Pagination {feedImport.pagination.map((link) => link.url ?? link.reason).join(", ")}
+                  </p>
+                ) : null}
+                <ul className="max-h-64 space-y-3 overflow-y-auto">
+                  {feedImport.entries.map((entry) => (
+                    <li className="space-y-1 border-t pt-2" key={entry.position}>
+                      <p className="break-all font-medium">{entry.item_id ?? `Entry ${entry.position}`}</p>
+                      {entry.title_locator ? <p className="break-all font-mono text-xs text-muted-foreground">{entry.title_locator}</p> : null}
+                      {entry.published_at ? <p>Published {entry.published_at}</p> : null}
+                      {entry.updated_at ? <p>Updated {entry.updated_at}</p> : null}
+                      {entry.fields.map((field) => (
+                        <button
+                          className="mr-3 underline"
+                          key={field.locator}
+                          onClick={() => void handleSelectDoc(field.document_version_id)}
+                          type="button"
+                        >
+                          {field.locator} · {field.candidates_stored} candidates{field.candidates_truncated ? " (limited)" : ""}
+                        </button>
+                      ))}
+                      {entry.fields_omitted.length ? <p>Import limit reached before {entry.fields_omitted.join(", ")}</p> : null}
+                      {entry.links.length ? (
+                        <ul className="break-all text-muted-foreground">
+                          {entry.links.map((link, index) => (
+                            <li key={index}>{link.relation} · {link.url ?? link.reason}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : null}
           </CardContent>
@@ -393,6 +694,35 @@ export function DocumentsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            {selectedDoc.feed_locations.length ? (
+              <details className="text-sm">
+                <summary className="cursor-pointer font-medium">Saved feed captures</summary>
+                <ul className="mt-2 space-y-1">
+                  {selectedDoc.feed_locations.map((location) => (
+                    <li key={`${location.attempt_id}:${location.entry_position}:${location.locator}`}>
+                      <button
+                        className="text-primary underline"
+                        onClick={() => void handleSelectFeedImport(location.attempt_id)}
+                        type="button"
+                      >
+                        Entry {location.entry_position} · {location.locator} · {location.attempt_id.slice(0, 8)}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+            {selectedDoc.retain_until_unix ? (
+              <p className="text-sm text-muted-foreground">Retained until {deadlineLabel(selectedDoc.retain_until_unix)}</p>
+            ) : null}
+            <p className="text-sm text-muted-foreground">
+              {selectedDoc.reporting
+                ? `${selectedDoc.reporting.historical ? "Historical" : "Current"} reporting revision ${selectedDoc.reporting.revision_id} in lineage ${selectedDoc.reporting.lineage_id}`
+                : "Reporting lineage unknown"}
+              {selectedDoc.reporting?.supersedes_revision_id
+                ? ` · supersedes ${selectedDoc.reporting.supersedes_revision_id}`
+                : ""}
+            </p>
             {selectedDoc.metadata ? (
               <div className="rounded-md border bg-muted/30 p-3 text-xs space-y-1">
                 <div className="font-semibold">Publisher Metadata</div>
@@ -470,7 +800,7 @@ export function DocumentsPage() {
                 </h2>
                 <div className="max-h-96 space-y-2 overflow-y-auto">
                   {selectedDoc.candidates.map((cand) => {
-                    const queueKey = `${selectedDoc.id}:${cand.start_byte}:${cand.quote}`
+                    const queueKey = candidateKey(selectedDoc.id, cand)
                     const isQueued = reviewQueue.some((item) => item.key === queueKey)
                     return (
                       <div
@@ -492,6 +822,7 @@ export function DocumentsPage() {
                         <div className="font-mono text-muted-foreground">
                           {JSON.stringify(cand.value)}
                         </div>
+                        <div className="text-muted-foreground">{cand.extractor_version}</div>
                         <div className="flex flex-wrap gap-2 pt-1">
                           <Button
                             onClick={() => setSelectedCandidate(cand)}
@@ -527,8 +858,7 @@ export function DocumentsPage() {
               Claim Review &amp; Corroboration ({reviewQueue.length} queued)
             </CardTitle>
             <CardDescription>
-              Queue quotes across one or more documents to verify byte spans and
-              tally unique source support.
+              Verify selected candidates and see which reports support each current value.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -552,12 +882,29 @@ export function DocumentsPage() {
                 <div className="max-h-40 space-y-1.5 overflow-y-auto">
                   {reviewQueue.map((item) => (
                     <div
-                      className="flex items-center justify-between rounded border px-2.5 py-1.5 text-xs"
+                      className="flex flex-wrap items-center gap-2 rounded border px-2.5 py-1.5 text-xs"
                       key={item.key}
                     >
-                      <span className="truncate">
+                      <span className="min-w-0 flex-1 truncate">
                         <strong>{item.source_id}:</strong> &ldquo;{item.quote}&rdquo;
                       </span>
+                      <label>
+                        <span className="sr-only">Assessment for {item.source_id}</span>
+                        <select
+                          className="rounded border bg-background px-1.5 py-1"
+                          value={item.assessment}
+                          onChange={(event) => {
+                            const assessment = event.target.value as EvidenceAssessment
+                            setReviewQueue((prev) => prev.map((queued) =>
+                              queued.key === item.key ? { ...queued, assessment } : queued,
+                            ))
+                          }}
+                        >
+                          {Object.entries(evidenceAssessments).map(([value, label]) => (
+                            <option key={value} value={value}>{label}</option>
+                          ))}
+                        </select>
+                      </label>
                       <button
                         className="ml-2 text-muted-foreground hover:text-foreground"
                         onClick={() =>
@@ -591,14 +938,65 @@ export function DocumentsPage() {
                   {reviews.map((rev) => (
                     <div className="rounded-md border p-2.5 text-xs space-y-1" key={rev.id}>
                       <div className="flex items-center justify-between font-medium">
-                        <span>{rev.question}</span>
+                        <span>{rev.retention_expired ? "Evidence retention expired" : rev.question}</span>
                         <span className="text-muted-foreground">
-                          {rev.total_verified} verified
+                          {rev.total_verified} {rev.total_verified === 1 ? "quote" : "quotes"} verified
                         </span>
                       </div>
-                      <div className="font-mono text-muted-foreground">
-                        tallies: {JSON.stringify(rev.tallies)}
-                      </div>
+                      {rev.lineage_review ? (
+                        <div className="space-y-1">
+                          {rev.lineage_review.quantity_comparison_version && rev.lineage_review.current_values.some(({ value }) => value.kind === "quantity" || value.kind === "quantity_range") ? (
+                            <p className="text-muted-foreground">Equivalent quantities share a common unit.</p>
+                          ) : null}
+                          {rev.lineage_review.current_values.length ? (
+                            <ul className="space-y-1">
+                              {rev.lineage_review.current_values.map(({ value, lineage_ids, support_groups }) => (
+                                <li key={JSON.stringify(value)}>
+                                  <strong>{formatValue(value)}</strong> · {support_groups
+                                    ? `${support_groups.length} ${support_groups.length === 1 ? "supporting group" : "supporting groups"}`
+                                    : `${lineage_ids.length} declared lineages (earlier review)`}
+                                  <ul className="ml-3 mt-1 list-disc text-muted-foreground">
+                                    {(support_groups ?? lineage_ids.map((id) => [id])).map((group) => (
+                                      <li key={JSON.stringify(group)}>
+                                        {group.join(", ")}{group.length > 1 ? " · matching content" : ""}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : <p>Zero current values with declared support.</p>}
+                          {rev.lineage_review.conflicting_lineage_ids.length ? (
+                            <p>Conflicting lineages {rev.lineage_review.conflicting_lineage_ids.join(", ")}</p>
+                          ) : null}
+                          {rev.lineage_review.unknown_lineage_count > 0 ? (
+                            <p>{rev.lineage_review.unknown_lineage_count} supporting candidates with unknown lineage</p>
+                          ) : null}
+                        </div>
+                      ) : !rev.retention_expired ? (
+                        <p className="text-muted-foreground">Sources per supporting quote {JSON.stringify(rev.tallies)}</p>
+                      ) : null}
+                      {rev.verified.length > 0 ? (
+                        <details>
+                          <summary className="cursor-pointer font-medium">Verified evidence</summary>
+                          <ul className="mt-1 space-y-2">
+                            {rev.verified.map((item, index) => (
+                              <li key={`${item.document_version_id}:${item.start_byte}:${index}`}>
+                                <button
+                                  className="font-medium underline"
+                                  onClick={() => void handleSelectDoc(item.document_version_id, item)}
+                                  type="button"
+                                >{item.source_id}</button>
+                                {item.reporting?.historical ? " · historical" : ""}
+                                {item.reporting ? ` · ${item.reporting.lineage_id}` : ""}
+                                {!item.reporting ? " · lineage unknown" : ""}
+                                {item.assessment ? ` · ${evidenceAssessments[item.assessment]}` : ""}
+                                <blockquote>&ldquo;{item.quote}&rdquo; [{item.start_byte}–{item.end_byte}]</blockquote>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      ) : null}
                       {rev.unresolved.length > 0 ? (
                         <div className="text-destructive">
                           unresolved: {rev.unresolved.join("; ")}
@@ -616,7 +1014,7 @@ export function DocumentsPage() {
           <CardHeader>
             <CardTitle>Acquisition Attempts ({attempts.length})</CardTitle>
             <CardDescription>
-              Audit log of accepted, skipped, uncertain, and metadata-only inputs.
+              Audit log of snapshot imports and live acquisition attempts.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -657,6 +1055,20 @@ export function DocumentsPage() {
                       >
                         Inspect version {attempt.document_version_id.slice(0, 16)}…
                       </button>
+                    ) : null}
+                    {attempt.format === "feed" ? (
+                      <button
+                        className="font-medium text-primary hover:underline"
+                        onClick={() => void handleSelectFeedImport(attempt.id)}
+                        type="button"
+                      >
+                        Inspect feed import
+                      </button>
+                    ) : null}
+                    {attempt.format === "discovery" ? (
+                      <Link className="font-medium text-primary hover:underline" to={`/discovery?receipt=${attempt.id}`}>
+                        Inspect discovery receipt
+                      </Link>
                     ) : null}
                   </div>
                 ))}

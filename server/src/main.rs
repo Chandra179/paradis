@@ -2,7 +2,7 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
-use std::{env, error::Error, path::Path};
+use std::{env, error::Error, path::Path, time::Duration};
 
 use paradis_server::{app, config::Config, db};
 use tokio::net::TcpListener;
@@ -20,6 +20,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     db::migrate(&pool)
         .await
         .map_err(|e| format!("apply database migrations: {e}"))?;
+    db::purge_expired(&pool).await?;
 
     let addr = env::var("LISTEN_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".to_owned());
     let listener = TcpListener::bind(&addr)
@@ -30,9 +31,21 @@ async fn main() -> Result<(), Box<dyn Error>> {
         config.sqlite.dsn
     );
 
-    axum::serve(listener, app(pool.clone())).await?;
+    let retention = tokio::spawn(purge_periodically(pool.clone()));
+    let result = axum::serve(listener, app(pool.clone())).await;
+    retention.abort();
+    result?;
     pool.close().await;
     Ok(())
+}
+
+async fn purge_periodically(pool: sqlx::SqlitePool) {
+    loop {
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        if db::purge_expired(&pool).await.is_err() {
+            eprintln!("could not purge expired evidence");
+        }
+    }
 }
 
 /// `APP_ENVIRONMENT`, lower-cased; `dev` when unset or empty.

@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "question": "What load limit was reported for the west gallery shelf, and which sources independently support it?",
+  "observations": [
+    {
+      "source_id": "gallery/notice",
+      "content": "The west gallery shelf has a load limit of 3 kg.",
+      "reporting": {"lineage_id": "gallery", "revision_id": "v1"},
+      "evidence": {"sentence": "The west gallery shelf has a load limit of 3 kg.", "quote": "3 kg", "historical": true}
+    },
+    {
+      "source_id": "gallery/notice",
+      "content": "The empty case weighs 5.00 kilograms. The corrected west gallery shelf load limit is 5.00 kilograms.",
+      "reporting": {"lineage_id": "gallery", "revision_id": "v2", "supersedes_revision_id": "v1"},
+      "evidence": {"sentence": "The corrected west gallery shelf load limit is 5.00 kilograms.", "quote": "5.00 kilograms", "historical": false}
+    },
+    {
+      "source_id": "regional/archive",
+      "content": "The empty case weighs 5.00 kilograms. The corrected west gallery shelf load limit is 5.00 kilograms.",
+      "reporting": {"lineage_id": "archive", "revision_id": "v1"},
+      "evidence": {"sentence": "The corrected west gallery shelf load limit is 5.00 kilograms.", "quote": "5.00 kilograms", "historical": false}
+    },
+    {
+      "source_id": "weekly/digest",
+      "content": "The gallery's correction puts the west shelf load limit at 5,000,000 mg.",
+      "reporting": {"lineage_id": "gallery", "revision_id": "v2", "supersedes_revision_id": "v1"},
+      "evidence": {"sentence": "The gallery's correction puts the west shelf load limit at 5,000,000 mg.", "quote": "5,000,000 mg", "historical": false}
+    },
+    {
+      "source_id": "inspector/notes",
+      "content": "Our inspection records a west gallery shelf load limit of 5,000 grams.",
+      "reporting": {"lineage_id": "audit", "revision_id": "v1"},
+      "evidence": {"sentence": "Our inspection records a west gallery shelf load limit of 5,000 grams.", "quote": "5,000 grams", "historical": false}
+    },
+    {
+      "source_id": "surveyor/notes",
+      "content": "Our survey records the west gallery shelf load limit as 7 kg.",
+      "reporting": {"lineage_id": "survey", "revision_id": "v1"},
+      "evidence": {"sentence": "Our survey records the west gallery shelf load limit as 7 kg.", "quote": "7 kg", "historical": false}
+    },
+    {
+      "source_id": "unknown/mirror",
+      "content": "The west gallery shelf is listed with a load limit of 7 kilograms.",
+      "evidence": {"sentence": "The west gallery shelf is listed with a load limit of 7 kilograms.", "quote": "7 kilograms", "historical": false}
+    },
+    {
+      "source_id": "archive/metadata-only",
+      "content": "Private note lists the west gallery shelf limit as 99 kg.",
+      "metadata_only": true,
+      "withheld": "metadata_only"
+    },
+    {
+      "source_id": "archive/expired",
+      "content": "Private note lists the west gallery shelf limit as 88 kg.",
+      "retain_until": "2000-01-01T00:00:00Z",
+      "withheld": "retention_expired"
+    }
+  ],
+  "expected_review": {
+    "total_verified": 7,
+    "historical": 1,
+    "withheld": 2,
+    "current_values": [
+      {
+        "value": {"kind": "quantity", "value": "5", "unit": "kg"},
+        "lineage_ids": ["archive", "audit", "gallery"],
+        "support_groups": [["archive", "gallery"], ["audit"]]
+      },
+      {
+        "value": {"kind": "quantity", "value": "7", "unit": "kg"},
+        "lineage_ids": ["survey"],
+        "support_groups": [["survey"]]
+      }
+    ],
+    "conflicting_lineage_ids": [],
+    "unknown_lineage_count": 1,
+    "quantity_comparison_version": "quantity-equivalence-v3"
+  }
+}

@@ -130,12 +130,7 @@ def openie_predictions(executable, sentences, source_id, java, corenlp):
     with tempfile.TemporaryDirectory() as directory:
         snapshot = Path(directory) / "corpus.txt"
         snapshot.write_bytes(text.encode())
-        manifest = snapshot.with_suffix(".manifest.json")
-        manifest.write_text(json.dumps({
-            "schema_version": 1,
-            "snapshots": [{"id": "corpus", "source_id": source_id, "path": snapshot.name}],
-        }), encoding="utf-8")
-        document = extraction_rows(executable, text, ["--snapshot-manifest", manifest])[1]["document"]
+        document = extraction_rows(executable, text, ["--source-id", source_id, "--", snapshot])[1]["document"]
         annotations = corenlp_openie.annotate(java, corenlp, snapshot)
         return document, corenlp_openie.compare(document, annotations)
 
@@ -143,7 +138,7 @@ def openie_predictions(executable, sentences, source_id, java, corenlp):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sentences", type=Path)
-    parser.add_argument("--extractor", type=Path, default=Path("target/debug/paradis-extract"))
+    parser.add_argument("--extractor", type=Path, default=Path("target/debug/paradis-snapshot"))
     parser.add_argument("--gold", type=Path, help="report strict tuple counts instead of TSV")
     parser.add_argument("--stanford-output", type=Path, help="score the published Stanford predictions alongside the local extractor")
     parser.add_argument("--dependency-python", type=Path, help="Python executable with spaCy and en_core_web_sm for the offline comparison")

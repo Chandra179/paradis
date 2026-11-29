@@ -4,7 +4,7 @@
 
 Given permitted English-language web sources, determine which methods reliably retrieve usable content and preserve enough evidence for a reviewer to verify later extraction. Each attempted input should have an inspectable disposition, and each retained document should have a traceable source version.
 
-The downstream information goal remains open. The research should show what can be done with common standards and algorithms, which choices depend on a source or layout, and which decisions require a defined question and output schema. Compare approaches that work without generative AI first. Use the evidence to choose what the first semantic extraction experiment should optimize.
+The first downstream question is “What value was reported, and which sources independently support it?” The [reported-value benchmark](extraction-benchmark-results.md#reported-value-benchmark) starts with reviewer-selected passages and declared reporting lineage. The research should show what common standards and algorithms can recover, which choices depend on a source or layout, and which decisions require a defined question and output schema. Compare approaches that work without generative AI first.
 
 ## Acquisition and content disposition
 
@@ -59,9 +59,15 @@ Start with versioned documents and evidence-linked records so results can be ins
 
 A credible source can still publish a stale statement. An ad-supported article can contain primary evidence. Fifty copies of one press release count as one upstream attestation when evaluating corroboration. Use exact hashes to detect repeated bytes or normalized text, and add near-duplicate clustering when syndicated copies affect evaluation. Preserve the source-level observations and keep both sides of genuine conflicts. A rule's reliability measures agreement with the document and annotation, while claim credibility depends on the evidence beyond that match. [DataTrove deduplication](https://github.com/huggingface/datatrove) · [W3C Data Quality Vocabulary](https://www.w3.org/TR/vocab-dqv/)
 
+Reviewers can record when a verified passage concerns a different subject or lacks enough context for the selected question. Preserve these judgments with their evidence and exclude those passages from counts of supporting and conflicting reports. Compare a genuinely different value for the same subject separately.
+
 ## Provenance and retention
 
 Keep three linked records. JSON Lines is the proposed portable interchange format for independent replay and scoring. The retention policy controls which byte or text snapshots can be stored, for how long, and what may be exported.
+
+The saved-snapshot CLI emits versioned attempt, document, and candidate rows
+for local HTML and text. A manifest supplies stable source IDs and per-input
+metadata-only settings. [Saved snapshots CLI](../README.md#saved-snapshots-cli)
 
 | Record | Minimum information |
 | --- | --- |

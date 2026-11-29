@@ -71,6 +71,149 @@ The same pinned Zyte corpus improved from 178 accepted articles out of 181 to 18
 
 The screening result describes the contents of a saved snapshot. Transport status, robots decisions, and source permissions are acquisition checks. Repeat the screening run with `python3 scripts/benchmark-extraction.py crates/extraction/benchmarks/page-screening.json`. The report includes the expected and observed disposition, reason, and screening signals for each file.
 
+## Published quantity benchmark
+
+The NewsQuant file at evaluation revision `190c0ce409ce0acedc0eec82b9dadbd5336bf852`
+contained 590 sentences and 904 annotations. This comparison scored the 821
+scalar annotations using an exact decimal and surface-unit match within each
+sentence. It counted `%`, `percent`, and `per cent` as one unit and excluded
+83 non-scalar annotations from the gold set. Every predicted quantity's quote
+and UTF-8 offsets were verified against the cited document. NewsQuant's broader
+task also evaluates ranges, direction, and attachment to concepts. [CQE paper](https://aclanthology.org/2023.emnlp-main.793/) · [Evaluation data revision](https://github.com/satya77/CQE_Evaluation/tree/190c0ce409ce0acedc0eec82b9dadbd5336bf852/data/formatted_test_set)
+
+| Scope | Extractor | Gold | Predictions | Matches | Precision | Recall | F1 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| All scalar quantities | `surface-v4` | 821 | 330 | 232 | 70.30% | 28.26% | 40.31% |
+| All scalar quantities | `surface-v5` | 821 | 367 | 262 | 71.39% | 31.91% | 44.11% |
+| All scalar quantities | `surface-v6` | 821 | 418 | 322 | 77.03% | 39.22% | 51.98% |
+| Percentages | `surface-v4` | 137 | 118 | 104 | 88.14% | 75.91% | 81.57% |
+| Percentages | `surface-v5` | 137 | 155 | 134 | 86.45% | 97.81% | 91.78% |
+| Percentages | `surface-v6` | 137 | 154 | 134 | 87.01% | 97.81% | 92.10% |
+| Other scalar quantities | `surface-v4`, `surface-v5` | 684 | 212 | 128 | 60.38% | 18.71% | 28.57% |
+| Other scalar quantities | `surface-v6` | 684 | 264 | 188 | 71.21% | 27.49% | 39.66% |
+
+`surface-v5` recognizes the spelling `per cent` and preserves it verbatim
+in the candidate and its evidence. The change added 30 matches and seven
+unmatched predictions. These scores use the corpus that exposed the gap.
+[Benchmark script](../scripts/benchmark-newsquant.py)
+
+`surface-v6` adds common physical measurements and rates, including
+`inches`, `lb`, `μm`, `kHz`, and `miles per hour`. New symbols use
+case-sensitive matching, so `mW` and `MW` retain their separate meanings.
+The scalar rule also checks for a following compound-unit marker before
+accepting a match. The new version verified all 418 NewsQuant evidence spans.
+Some values inside ranges written in prose appear as scalar candidates in v6.
+[NIST conventions for unit symbols](https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-6-rules-and-style-conventions-printing-and-using)
+
+The separately scored CQE dimension corpus uses 93 inputs derived from
+Microsoft's Recognizers-Text dimension tests, with 118 scalar labels and
+three range labels excluded. The scorer compares numeric values exactly
+and maps unit spellings such as `lbs` to the corpus label `pound-mass`.
+It applies no conversions across different scales.
+[Pinned dimension labels](https://github.com/satya77/CQE_Evaluation/blob/190c0ce409ce0acedc0eec82b9dadbd5336bf852/data/formatted_test_set/dimension-model.json) · [Microsoft dimension tests](https://github.com/microsoft/Recognizers-Text/blob/master/Specs/NumberWithUnit/English/DimensionModel.json)
+
+| Extractor | Predictions | Exact matches | Precision | Recall |
+| --- | ---: | ---: | ---: | ---: |
+| `surface-v5` | 15 | 12 | 80.00% | 10.17% |
+| `surface-v6` | 29 | 26 | 89.66% | 22.03% |
+
+### Explicit quantity ranges
+
+`surface-v7` extracts ascending ranges with a supported suffix unit,
+including `5–10 kg`, `2 g to 4 g`, and `between -8.5 and −0.25 kg`.
+Both bounds share one cited span, and bounds are compared as exact
+decimals. The rule withholds explicit `from … to` transitions, descending
+bounds, and paired endpoints with different unit spellings. Prefix-currency
+ranges and bounds written entirely in words were outside this v7 rule.
+[NIST guidance on ranges and unit placement](https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-7-rules-and-style-conventions-expressing-values)
+
+| Corpus | Ascending gold ranges | Range proposals | Exact matches | Range recall |
+| --- | ---: | ---: | ---: | ---: |
+| NewsQuant | 72 | 13 | 13 | 18.06% |
+| CQE dimension corpus | 3 | 0 | 0 | 0.00% |
+
+The range score compares the sentence, both decimal bounds, and the
+unit. Eleven other non-scalar NewsQuant labels fall outside this
+ascending-range score. All proposed range spans resolved to source text.
+The previous v6 emitted zero typed ranges on either corpus. NewsQuant
+scalar matches held at 322 of 821 while predictions fell from 418 to 392,
+raising scalar precision from 77.03% to 82.14%. Dimension scalar matches
+held at 26 of 118 from 29 predictions. The three dimension ranges include
+a spelled-out bound, an asymmetrically spaced hyphen, and a range without
+a unit. The hyphen rule requires a compact or evenly spaced pair because
+a space followed by a hyphen and a number can also introduce a negative
+scalar, as in an index name followed by a percentage change.
+
+The HTTP replay verified `5–10 kg` and `between 5,000 and 10,000 g` from
+two declared lineages, grouped them under one normalized `5–10 kg` range,
+and reopened the saved review with both quotes. [Range review test](../server/tests/api.rs)
+
+### Currency ranges and recurring amounts
+
+`surface-v8` recognizes prefix-currency ranges such as `$5–10 million`,
+`between £2 and £4`, and `$800,000 to $1.3 million`. A single prefix in a
+dash range can share a trailing scale. With a symbol on each amount, each
+amount keeps its own scale. Phrases such as `range from` can introduce
+explicit intervals. An increase expressed as `by $5 to $20` still emits
+two scalar values. A recurring amount can retain a day, week, month, or
+year qualifier in the cited unit.
+
+| NewsQuant measure | `surface-v7` | `surface-v8` |
+| --- | ---: | ---: |
+| Exact matches across 72 ascending range labels | 13 | 24 |
+| Exact matches across 22 currency-symbol range labels | 0 | 10 |
+| Exact scalar matches across 821 labels | 322 | 328 |
+| Scalar precision | 82.14% | 92.39% |
+
+The currency-symbol subset includes qualified symbols such as `US$` and
+recurring amounts. It compares the exact bounds, currency, and cadence
+where the label includes one. Ten of 11 currency-symbol proposals matched.
+All 25 range spans and 355 scalar spans resolved to the normalized source
+text. The dimension results held at 26 scalar matches from 29 proposals.
+[Benchmark script](../scripts/benchmark-newsquant.py)
+
+Review comparison treats `US$` and `US $` as `USD`, and compares `a week`
+with `per week` under the same currency. Bare `$` remains a separate
+unit, and each cadence keeps its own support count. The review preserves
+the original evidence. [Unicode currency notation](https://unicode.org/reports/tr35/tr35-numbers.html#Currencies)
+
+### Which concept does the quantity describe?
+
+The same 590 sentences contain 713 scalar annotations with a named concept
+and 108 with no concept label. Both offline baselines received the same Rust
+quantity candidates for each surface version and the same spaCy tokenization. One selected the
+nearest noun or proper noun outside quantity spans and abstained on ties.
+The other looked for a local dependency link to an explicit *of* phrase,
+nominal head, or single subject of the governing verb. Both kept contiguous
+compound and adjective modifiers. Neither used the labels to select spans.
+[CQE paper](https://aclanthology.org/2023.emnlp-main.793/) · [English parser model](https://github.com/explosion/spacy-models/releases/tag/en_core_web_sm-3.8.0)
+
+| Surface version | Method | Concept proposals | Abstentions | Correct value and unit with a labeled concept | Exact concept matches | Precision | Recall |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| v5 | Nearest nominal | 314 | 53 | 204 | 42 | 13.38% | 5.89% |
+| v5 | Local dependency | 183 | 184 | 151 | 49 | 26.78% | 6.87% |
+| v6 | Nearest nominal | 366 | 52 | 260 | 60 | 16.39% | 8.42% |
+| v6 | Local dependency | 221 | 197 | 188 | 60 | 27.15% | 8.42% |
+
+The scorer matches the same sentence, exact scalar value, surface unit,
+and complete case-folded concept term set, with each gold occurrence
+counted once. Precision includes all proposals. A proposal for an
+unlabeled concept gets no credit. All concept proposals used valid UTF-8
+spans. NewsQuant's term labels are suitable for measuring concept wording
+agreement and leave exact gold evidence offsets unspecified. When a sentence
+repeats the same value and unit, the score checks the set of attached
+concepts and leaves each occurrence's exact attachment unresolved.
+
+Perfect attachment on top of the quantity extractor could match at most
+244 of 713 labeled quantities with v5 and 303 with v6, raising the
+recall ceiling from 34.22% to 42.50%. With v6, the local dependency method
+matched 60 exact concepts across 188 proposals whose value and unit match a
+labeled quantity. Both mention coverage and attachment need improvement
+before automatic review. The two methods are
+offline comparisons, and the published CQE scores use a different scorer
+and denominator. The multi-document benchmark covers source support
+separately. [Pinned NewsQuant release](https://github.com/satya77/CQE_Evaluation/tree/190c0ce409ce0acedc0eec82b9dadbd5336bf852/data/formatted_test_set) · [Reported-value benchmark](#reported-value-benchmark)
+
 ## Open relationships
 
 CaRB's full test input contained 641 sentences and 2,715 annotated tuples. The extractor proposed three relationships and matched zero gold tuples under strict equality of sentence, predicate, and all arguments. This strict count measures exact compatibility with the published labels. The dataset files were verified against the blobs in the pinned checkout. The initial run reported only exact counts. [CaRB benchmark and scorer](https://github.com/dair-iitd/CaRB/tree/024e0e91951eea1e6d7825a13ec303cae909e67b)
@@ -151,7 +294,60 @@ for the numeric story ID and records its locator. A regression fixture
 covers a self-post with identical item and comments links, an item
 linking to a different HN story, and conflicting GUID and comments IDs.
 The live capture exported normalized titles, story IDs, evidence and
-request metadata. [Feed commands](../README.md#hacker-news-live-channels)
+request metadata. These live measurements used the historical CLI.
+
+The current server imports the saved RSS and Atom fixtures through
+`POST /feeds/imports`. The HTTP replay reproduced all seven field documents
+and verified eight candidate quotes against their UTF-8 byte ranges. The
+import receipt retains the snapshot digest, item and field locators, and
+document IDs. Normalized fields can be inspected through document detail.
+Tests cover repeated import, Atom timestamps, link withholding, title-only
+and metadata-only retention, and DTD rejection. [Server integration test](../server/tests/api.rs)
+
+On 28 November 2026 at 19:54 Jakarta time, a Chrome smoke test used the
+current app's **Import Hacker News RSS titles** action. Both requests
+returned HTTP 200. The robots and RSS requests started 31.829 seconds apart.
+The import stored 30 normalized titles with distinct numeric story IDs and
+one candidate whose evidence resolved to the cited title. An immediate
+repeat returned `origin_cooldown` with zero outbound requests. The receipt
+contained request metadata and title locators. Raw feed XML, summaries,
+and story links stayed out of storage. [Hacker News robots policy](https://news.ycombinator.com/robots.txt)
+
+Controlled tests exercise robots precedence and cache reuse, denials and
+failures before fetch, redirect rejection, `Retry-After` across service
+instances, public-address filtering, and response media and size checks.
+[Live acquisition tests](../server/src/live.rs)
+
+### Current server comparison across all three Hacker News channels
+
+On 28 November 2026 at 20:30 Jakarta time, the current server compared an
+API capture with front-page and RSS captures from the same observation
+window. All 19 outbound requests returned HTTP 200. The API used 16 requests
+for the index and 15 items. The front page used two requests including
+robots. RSS used one request with the shared robots cache, evaluated for
+`/rss`. Both web request gaps exceeded 30 seconds.
+
+| Channel | Titles retained | Story IDs shared with API | Exact normalized titles | Equal candidate sets on shared titles | Total candidates |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Official API | 15 | — | — | — | 0 |
+| Front page | 30 | 15 | 15 | 15 | 1 |
+| RSS | 30 | 15 | 15 | 15 | 1 |
+
+The extra candidates were from titles outside the 15-story API sample.
+Each candidate quote resolved to its cited normalized title version. The
+script also checks argument spans when present. This observation measures
+channel agreement for titles under the configured limits. [Comparison script](../scripts/compare-hacker-news.py)
+
+## Saved link discovery
+
+The saved HTML test inspected ten links against a two-target budget.
+It found two eligible targets and recorded separate decisions for a
+duplicate, two out-of-scope URLs, a withheld query, an ambiguous encoded
+path, a `nofollow` link, a link over budget, and a same-document link.
+An XML sitemap index preserved the child sitemap locator and valid
+modification date, and withheld a different-origin entry and a
+query-bearing URL. A repeated-link fixture reached the 500-observation
+cap. These scans issued zero network requests. [Discovery tests](../crates/extraction/src/discovery.rs)
 
 ## Provenance, corrections, and retention
 
@@ -178,7 +374,79 @@ two different current values.
 
 The fixture supplies known reporting lineage and the exact evidence to
 review. These results measure preservation and counting under those
-declarations. [End-to-end provenance checks](../crates/extraction/tests/provenance.rs)
+declarations. [Historical end-to-end provenance checks](https://github.com/Chandra179/paradis/blob/454393914bef16593fd57e7b4e70e9a266b2581d/crates/extraction/tests/provenance.rs)
+
+The current server replays these source relationships through the snapshot and
+review endpoints. It assigns the original, replay, and known copies to one
+declared reporting revision. A correction makes that revision historical. The
+review carries selected candidate types, quotes and byte offsets, rule and
+extractor versions, and the reporting status at review time. The test also
+checks that unknown lineage, conflicting current values, and metadata-only
+snapshots contribute no declared support, and that saved results round-trip
+through review history. [Server integration test](../server/tests/api.rs)
+
+The retention integration test submitted an already-expired snapshot and
+confirmed that it produced an attempt without parsed metadata or evidence.
+It also submitted a timed snapshot and RSS feed, verified their evidence
+before the deadline, and checked that document, receipt, and review reads
+withheld that content afterward. The test inspected SQLite after a purge
+to confirm removal of candidates, review quotes and tallies, and feed entry
+metadata. An identical snapshot with a separate retention grant remained
+available. [Retention integration test](../server/tests/api.rs)
+
+The exact-copy review test cited four independently declared lineages. The
+original, a byte-identical archive copy, and an HTML reprint with identical
+normalized text formed one support group. A separate inspection with the same
+reported value formed a second group. All four citations remained inspectable,
+and reversing selection order produced the same groups. Edited copies with
+different text still rely on declared reporting lineage. [Review integration test](../server/tests/api.rs)
+
+## Reported-value benchmark
+
+> What load limit was reported for the west gallery shelf, and which sources independently support it?
+
+Nine fictional inputs go through the saved-text extraction and evidence
+review endpoints. The fixture labels the exact passage a reviewer would
+select and supplies known reporting lineage. The API finds the candidates,
+verifies their quotes and byte ranges, and returns these groups.
+
+| Reported value | Support groups | Evidence |
+| --- | --- | --- |
+| **5 kg** | **2** | The gallery correction says `5.00 kilograms`. Its archive and the digest that says `5,000,000 mg` belong to the same group. The inspector's separate report says `5,000 grams`. |
+| **7 kg** | **1** | The survey says `7 kg`. A mirror says `7 kilograms` and has unknown lineage. |
+| **3 kg** | Historical | The original gallery notice was superseded. Its citation is still available. |
+
+All seven selected quotes matched their document versions and byte ranges.
+Two additional inputs produced attempt metadata only because of retention
+settings. The corrected notice also used `5.00 kilograms` for an empty case.
+Submitting that quote without an offset returned an unresolved selection.
+
+The comparison uses exact decimal arithmetic for supported unit conversions
+and keeps each candidate's literal quote. Support counts reflect the
+fixture's declared lineages and exact-copy grouping. This synthetic benchmark
+measures the reviewer-assisted workflow with those declarations.
+[Inputs and expected output](../crates/extraction/benchmarks/provenance/reported-value.json)
+
+```sh
+cargo test --locked -p paradis-server --test api reported_value_benchmark -- --nocapture
+```
+
+The candidate replay test seeded a candidate from an earlier extractor
+version, then submitted the same snapshot twice concurrently. Both requests
+reused the new candidate's ID, and the earlier candidate remained selectable
+in document detail and verifiable in review. The test also checked that a
+changed interpretation under the same version failed without overwriting
+the earlier evidence. [Replay integration test](../server/tests/api.rs)
+
+The passage-assessment test kept four verified quotes. The two
+`5 kg` reports supported the shelf limit. A `9 kg` case weight had a
+different subject, and an isolated `9 kg` snippet lacked context. Both
+excluded passages remained in the saved review. They contributed zero
+support and produced zero conflicts or unknown supporting lineages.
+A request that assigned conflicting assessments to the same exact candidate
+was rejected. A Chrome smoke test selected the wrong-subject assessment,
+saved the review, and reopened the excluded quote while the support group
+count stayed at one. [Assessment integration test](../server/tests/api.rs)
 
 ## Dependency relationship comparison
 
@@ -219,19 +487,33 @@ On the saved corpora (using non-empty Rust-normalized lines):
 
 ## Reproduction
 
-> **Note:** The historical reproduction commands below reference the `paradis-extract` CLI binary and `crates/extraction/tests/provenance.rs`, which were removed in commit `26201d8` when consolidating onto `paradis-server`.
-
-Build the CLI and replay the frozen Hacker News titles:
+Build the offline snapshot command and replay the frozen Hacker News titles.
+The command uses the current extraction library. Earlier metric tables retain
+their original extractor versions.
 
 ```bash
-cargo build --locked -p extraction --bin paradis-extract
+cargo build --locked -p extraction --bin paradis-snapshot
 python3 scripts/benchmark-extraction.py crates/extraction/benchmarks/hacker-news-2026-11-27.json
 ```
 
-To repeat the article comparison, use the pinned Zyte checkout and the Readability package versions in the [benchmark instructions](../README.md#extraction-benchmark). Preparation copies saved HTML locally and reads the published article body as reference text. The article corpus supplies body labels, so semantic precision and recall are undefined for those fixtures. [Zyte benchmark checkout](https://github.com/scrapinghub/article-extraction-benchmark/tree/4a3bc979f76c0df73cb95fe272e2fc1b96f9f010)
+Run the scalar quantity comparison against a local copy of the authors'
+evaluation data at the revision listed above.
+
+```bash
+python3 scripts/benchmark-newsquant.py /path/to/CQE_Evaluation/data/formatted_test_set/NewsQuant.json
+python3 scripts/benchmark-newsquant.py /path/to/CQE_Evaluation/data/formatted_test_set/dimension-model.json \
+  --normalized-unit-labels --ranges
+```
+
+Add `--ranges` to the NewsQuant command to score both scalar values and
+ascending ranges against their separate denominators.
+
+To repeat the article comparison, use the pinned Zyte checkout and Node 24 or newer. Preparation copies saved HTML locally and reads the published article body as reference text. The article corpus supplies body labels, so semantic precision and recall are undefined for those fixtures. [Zyte benchmark checkout](https://github.com/scrapinghub/article-extraction-benchmark/tree/4a3bc979f76c0df73cb95fe272e2fc1b96f9f010)
 
 ```bash
 benchmark_data=$(mktemp -d)
+benchmark_deps=$(mktemp -d)
+npm install --prefix "$benchmark_deps" --ignore-scripts @mozilla/readability@0.6.0 jsdom@29.1.1
 python3 scripts/prepare-article-benchmark.py /path/to/zyte-checkout "$benchmark_data/articles"
 python3 scripts/benchmark-extraction.py "$benchmark_data/articles/corpus.json" \
   --readability-node-modules "$benchmark_deps/node_modules"
@@ -261,6 +543,8 @@ carb_checkout=/path/to/carb-checkout
 python3 scripts/carb-predictions.py "$carb_checkout/data/test.txt" \
   --dependency-python "$syntax_env/bin/python" \
   --gold "$carb_checkout/data/gold/test.tsv"
+python3 scripts/benchmark-newsquant.py /path/to/CQE_Evaluation/data/formatted_test_set/NewsQuant.json \
+  --dependency-python "$syntax_env/bin/python"
 ```
 
 For the upstream partial-match run, export each local method as TSV by omitting

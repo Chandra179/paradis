@@ -7,8 +7,6 @@ use serde::Serialize;
 use url::Url;
 
 const MAX_XML_BYTES: usize = 2 * 1024 * 1024;
-const MAX_XML_EVENTS: usize = 100_000;
-const MAX_XML_DEPTH: usize = 64;
 const MAX_SITEMAP_ENTRIES: usize = 500;
 
 /// Kind of sitemap document parsed.
@@ -74,97 +72,154 @@ impl Error for SitemapError {}
 ///
 /// Returns [`SitemapError`] on oversized input, DTDs, budget exhaustion, or malformed XML.
 pub fn parse_sitemap(bytes: &[u8]) -> Result<ParsedSitemap, SitemapError> {
-    if bytes.len() > MAX_XML_BYTES {
-        return Err(SitemapError::TooLarge);
-    }
-    let text = std::str::from_utf8(bytes).map_err(|_| SitemapError::MalformedXml)?;
-    let mut reader = Reader::from_str(text);
-    reader.config_mut().trim_text(true);
-
-    let mut kind: Option<SitemapKind> = None;
-    let mut depth = 0usize;
-    let mut events = 0usize;
-    let mut in_entry = false;
-    let mut current_tag: Option<&'static str> = None;
-    let mut current_loc: Option<String> = None;
-    let mut current_lastmod: Option<String> = None;
-    let mut entries = Vec::new();
-    let mut truncated = false;
-
-    loop {
-        events += 1;
-        if events > MAX_XML_EVENTS {
-            return Err(SitemapError::BudgetExceeded);
-        }
-        match reader.read_event() {
-            Ok(Event::DocType(_)) => return Err(SitemapError::DocTypeForbidden),
-            Ok(Event::Start(tag)) => {
-                depth += 1;
-                if depth > MAX_XML_DEPTH {
-                    return Err(SitemapError::BudgetExceeded);
-                }
-                let local = tag.local_name();
-                match local.as_ref() {
-                    "urlset" if depth == 1 && kind.is_none() => kind = Some(SitemapKind::UrlSet),
-                    "sitemapindex" if depth == 1 && kind.is_none() => {
-                        kind = Some(SitemapKind::SitemapIndex)
-                    }
-                    "url" if depth == 2 && kind == Some(SitemapKind::UrlSet) => in_entry = true,
-                    "sitemap" if depth == 2 && kind == Some(SitemapKind::SitemapIndex) => {
-                        in_entry = true
-                    }
-                    "loc" if in_entry && depth == 3 => current_tag = Some("loc"),
-                    "lastmod" if in_entry && depth == 3 => current_tag = Some("lastmod"),
-                    _ => {}
-                }
-            }
-            Ok(Event::Text(text)) => {
-                if let Some(field) = current_tag {
-                    let decoded: &str = text.as_ref();
-                    let trimmed = decoded.trim();
-                    if !trimmed.is_empty() {
-                        match field {
-                            "loc" => current_loc = Some(trimmed.to_owned()),
-                            "lastmod" => current_lastmod = Some(trimmed.to_owned()),
-                            _ => {}
-                        }
-                    }
-                }
-            }
-            Ok(Event::End(tag)) => {
-                if depth == 3 {
-                    current_tag = None;
-                } else if depth == 2 && in_entry {
-                    in_entry = false;
-                    if let Some(raw_url) = current_loc.take()
-                        && let Some(clean_url) = sanitize_url(&raw_url)
-                    {
-                        if entries.len() < MAX_SITEMAP_ENTRIES {
-                            entries.push(SitemapEntry {
-                                url: clean_url,
-                                lastmod: current_lastmod.take(),
-                            });
-                        } else {
-                            truncated = true;
-                        }
-                    }
-                    current_lastmod = None;
-                }
-                depth = depth.saturating_sub(1);
-                let _ = tag;
-            }
-            Ok(Event::Eof) => break,
-            Ok(_) => {}
-            Err(_) => return Err(SitemapError::MalformedXml),
-        }
-    }
-
-    let kind = kind.ok_or(SitemapError::MalformedXml)?;
+    let (kind, raw, truncated) = parse_entries(bytes)?;
+    let entries = raw
+        .into_iter()
+        .filter_map(|entry| {
+            Some(SitemapEntry {
+                url: sanitize_url(entry.location.as_deref()?)?,
+                lastmod: entry.lastmod,
+            })
+        })
+        .collect();
     Ok(ParsedSitemap {
         kind,
         entries,
         truncated,
     })
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct RawEntry {
+    pub(crate) location: Option<String>,
+    pub(crate) lastmod: Option<String>,
+}
+
+pub(crate) fn parse_entries(
+    bytes: &[u8],
+) -> Result<(SitemapKind, Vec<RawEntry>, bool), SitemapError> {
+    if bytes.len() > MAX_XML_BYTES {
+        return Err(SitemapError::TooLarge);
+    }
+    let text = std::str::from_utf8(bytes).map_err(|_| SitemapError::MalformedXml)?;
+    crate::xml::validate_xml(text, &["urlset", "sitemapindex"]).map_err(|reason| match reason {
+        "xml_doctype_disallowed" => SitemapError::DocTypeForbidden,
+        "xml_depth_limit" | "xml_event_limit" => SitemapError::BudgetExceeded,
+        _ => SitemapError::MalformedXml,
+    })?;
+    let mut reader = Reader::from_str(text);
+    let mut kind = None;
+    let mut depth = 0;
+    let mut entry = None::<RawEntry>;
+    let mut field = None::<(bool, String)>;
+    let mut entries = Vec::new();
+
+    loop {
+        let event = reader
+            .read_event()
+            .map_err(|_| SitemapError::MalformedXml)?;
+        match event {
+            Event::Start(ref tag) | Event::Empty(ref tag) => {
+                let name = tag.local_name();
+                let name = name.as_ref();
+                let empty = matches!(event, Event::Empty(_));
+                match depth {
+                    0 => {
+                        kind = Some(if name == "urlset" {
+                            SitemapKind::UrlSet
+                        } else {
+                            SitemapKind::SitemapIndex
+                        })
+                    }
+                    1 if matches!(
+                        (kind, name),
+                        (Some(SitemapKind::UrlSet), "url")
+                            | (Some(SitemapKind::SitemapIndex), "sitemap")
+                    ) =>
+                    {
+                        if empty {
+                            entries.push(RawEntry::default());
+                        } else {
+                            entry = Some(RawEntry::default());
+                        }
+                    }
+                    2 if entry.is_some() && matches!(name, "loc" | "lastmod") => {
+                        let is_location = name == "loc";
+                        let Some(entry) = entry.as_mut() else {
+                            return Err(SitemapError::MalformedXml);
+                        };
+                        let slot = if is_location {
+                            &mut entry.location
+                        } else {
+                            &mut entry.lastmod
+                        };
+                        if slot.is_some() {
+                            return Err(SitemapError::MalformedXml);
+                        }
+                        *slot = Some(String::new());
+                        if !empty {
+                            field = Some((is_location, String::new()));
+                        }
+                    }
+                    _ if field.is_some() => return Err(SitemapError::MalformedXml),
+                    _ => {}
+                }
+                depth += usize::from(!empty);
+            }
+            Event::Text(text) => {
+                if let Some((_, value)) = &mut field {
+                    value.push_str(&text.xml10_content());
+                }
+            }
+            Event::CData(text) => {
+                if let Some((_, value)) = &mut field {
+                    value.push_str(&text.xml10_content());
+                }
+            }
+            Event::GeneralRef(reference) => {
+                if let Some((_, value)) = &mut field {
+                    let character = match reference.as_ref() {
+                        "amp" => '&',
+                        "lt" => '<',
+                        "gt" => '>',
+                        "apos" => '\'',
+                        "quot" => '"',
+                        _ => reference
+                            .resolve_char_ref()
+                            .map_err(|_| SitemapError::MalformedXml)?
+                            .ok_or(SitemapError::MalformedXml)?,
+                    };
+                    value.push(character);
+                }
+            }
+            Event::End(_) => {
+                if depth == 3
+                    && let Some((is_location, value)) = field.take()
+                    && let Some(entry) = entry.as_mut()
+                {
+                    let slot = if is_location {
+                        &mut entry.location
+                    } else {
+                        &mut entry.lastmod
+                    };
+                    *slot = Some(value.trim().to_owned());
+                }
+                if depth == 2
+                    && let Some(entry) = entry.take()
+                {
+                    entries.push(entry);
+                }
+                depth -= 1;
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+        if entries.len() > MAX_SITEMAP_ENTRIES {
+            entries.truncate(MAX_SITEMAP_ENTRIES);
+            return Ok((kind.ok_or(SitemapError::MalformedXml)?, entries, true));
+        }
+    }
+    Ok((kind.ok_or(SitemapError::MalformedXml)?, entries, false))
 }
 
 fn sanitize_url(raw: &str) -> Option<String> {
@@ -198,5 +253,22 @@ mod tests {
 
         let dtd = br#"<!DOCTYPE urlset><urlset></urlset>"#;
         assert_eq!(parse_sitemap(dtd), Err(SitemapError::DocTypeForbidden));
+
+        for malformed in [
+            "<urlset>",
+            "<urlset/><urlset/>",
+            "<urlset><url><loc>&unknown;</loc></url></urlset>",
+        ] {
+            assert_eq!(
+                parse_sitemap(malformed.as_bytes()),
+                Err(SitemapError::MalformedXml)
+            );
+        }
+        let escaped =
+            br#"<urlset><url><loc>https://example.org/a?item=1&amp;page=2</loc></url></urlset>"#;
+        assert_eq!(
+            parse_sitemap(escaped).unwrap().entries[0].url,
+            "https://example.org/a?item=1&page=2"
+        );
     }
 }

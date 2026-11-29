@@ -14,10 +14,14 @@ path = "src/main.rs"
 axum.workspace = true
 config.workspace = true
 extraction.workspace = true
+httpdate.workspace = true
+reqwest.workspace = true
+robotxt.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
-tokio.workspace = true
+time.workspace = true
+tokio = { workspace = true, features = ["net", "sync", "time"] }
 uuid.workspace = true
 
 [dev-dependencies]
