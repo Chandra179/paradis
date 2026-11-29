@@ -42,6 +42,22 @@ The [information extraction research](information-extraction-research.md) compar
 
 The papers and open-source implementations provide techniques to reproduce or benchmark. Adopt a runtime dependency only after an upstream maintenance, licensing, advisory, and compatibility check. Prefer established Rust components for the prototype. Reference implementations in other languages can run offline for comparison.
 
+### Implemented reported-value path
+
+The first goal now asks what value a source reported and which sources independently support that report. The implementation combines reusable algorithms with question-specific decision rules:
+
+| Component | Reusable method | Goal-specific decision or limit |
+| --- | --- | --- |
+| Quantity candidates | `surface-v8` typed values/ranges, exact UTF-8 spans, and unit-equivalence normalization. | Candidate must be tied to the asked subject; number detection alone is not an answer. |
+| Section filtering | Markdown heading ranges labeled by section type, with all offsets preserved. | Reference-list candidates remain provenance but cannot support the answer. This is a document-structure rule, not a site blacklist. |
+| Passage relevance | BM25 with `k1=1.2`, `b=0.75` over question terms and candidate contexts. | It ranks lexical overlap only; it is never treated as a probability or support decision. |
+| Evidence status | Bounded subject-overlap, local negation, and uncertainty checks. | Insufficient, negated, or hedged candidates are withheld with reasons. The present two-term overlap threshold is an initial heuristic, not a learned or universally validated rule. |
+| Source dependence | Explicit citation metadata, matching textual attribution, operator lineage/copy links, and exact or near-duplicate normalized content. | Independence requires two distinct positive operator attestations and no known dependency. Missing or unresolved lineage is `unknown` and excluded from counts. Attribution without a resolved matching source is kept as text metadata and does not prove a relationship. |
+| Corrections and conflicts | Unit-normalized values are grouped while source quotations remain literal. Explicit `supersedes` links identify historical reports. | Different current values stay separate and cross-reference each other as conflicts. No value is selected as true. |
+| Optional NLI | Local DeBERTa three-way NLI through Tokenizers and `tract`. | Raw scores are diagnostic only until calibrated and evaluated on held-out publishers. No confidence or NLI support label is emitted as validated. |
+
+This separates **general rules** (evidence-span integrity, bounded parsing, offsets, and conservative unknown handling), **general algorithms** (quantity extraction, BM25, unit normalization, duplicate comparison), and **question-specific rules** (which terms define the target, what makes a report relevant, and how value conflicts are presented). A future question should reuse the first two layers and define its own evidence contract. See the [research and evaluation details](information-extraction-research.md#first-implementation-reported-values-with-evidence) and [saved outcomes](extraction-benchmark-results.md#automated-reported-value-e2e).
+
 ## Representing knowledge and deriving conclusions
 
 - **Storage and search.** Keep raw snapshots where permitted, normalized documents, and extracted records linked by stable IDs. JSON Lines and relational storage can support inspection and replay. A graph is useful when requirements include cross-document relationships or multi-hop queries. Entity matching can start with exact identifiers and aliases, then use probabilistic record linkage if ambiguous matches matter. [W3C PROV](https://www.w3.org/TR/prov-dm/) · [Oxigraph](https://github.com/oxigraph/oxigraph) · [Splink record linkage](https://github.com/moj-analytical-services/splink/blob/master/docs/topic_guides/theory/fellegi_sunter.md)
@@ -56,4 +72,4 @@ The papers and open-source implementations provide techniques to reproduce or be
 3. **Define the first downstream question.** Specify who uses the result, the decision or question it serves, the output fields, required evidence, and acceptable errors. Use those requirements to create gold labels before writing specific rules.
 4. **Select the simplest method that meets those requirements.** Compare publisher fields, token patterns, dependency patterns, or a trained component on the same held-out documents. Evaluate candidates with field-level precision and recall, evidence support, and abstention. Add an algorithm or model when its contribution can be measured.
 
-The proposed baseline is standards-based access checks, simple page heuristics, a measured boilerplate extractor, and versioned evidence. The semantics research should compare open extraction with schema-based extraction before committing to the product's first information goal.
+The first semantic milestone is implemented as a non-generative reported-value answer path. The next research step is to create publisher-held-out labels for subject attachment, evidence support, attribution, corrections, and source lineage. Tune rules and optional NLI thresholds on a development split, then measure field precision/recall, evidence support, lineage precision, coverage, and abstention on the held-out split before treating support counts as production decisions.

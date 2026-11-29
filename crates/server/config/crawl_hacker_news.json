@@ -1,0 +1,49 @@
+{
+  "seed": { "kind": "hacker_news_rss" },
+  "max_depth": 1,
+  "max_pages": 10,
+  "source_credits": {
+    "usgs-earthquake-event": {
+      "credit": "U.S. Geological Survey",
+      "policy_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+    },
+    "consumer-rights-wiki-audible": {
+      "credit": "Consumer Rights Wiki contributors. HTML normalized to text by Paradis.",
+      "policy_url": "https://consumerrights.wiki/w/Consumer_Rights_Wiki:Copyright",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "contributors_url": "https://consumerrights.wiki/index.php?title=Audible_removes_download_option_for_purchased_audiobooks&action=history"
+    }
+  },
+  "registry": {
+    "schema_version": 1,
+    "sources": [
+      {
+        "source_id": "consumer-rights-wiki-audible",
+        "origin": "https://consumerrights.wiki",
+        "allowed_paths": ["/w/Audible_removes_download_option_for_purchased_audiobooks"],
+        "permitted_modes": ["http_get"],
+        "max_requests": 2,
+        "crawl_delay_seconds": 2,
+        "retention": "full"
+      },
+      {
+        "source_id": "hacker-news-rss",
+        "origin": "https://news.ycombinator.com",
+        "allowed_paths": ["/rss"],
+        "permitted_modes": ["feed"],
+        "max_requests": 2,
+        "crawl_delay_seconds": 30,
+        "retention": "metadata_only"
+      },
+      {
+        "source_id": "usgs-earthquake-event",
+        "origin": "https://earthquake.usgs.gov",
+        "allowed_paths": ["/earthquakes/eventpage"],
+        "permitted_modes": ["http_get"],
+        "max_requests": 4,
+        "crawl_delay_seconds": 2,
+        "retention": "full"
+      }
+    ]
+  }
+}

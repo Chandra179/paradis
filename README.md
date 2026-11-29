@@ -23,13 +23,13 @@ Run it from the repository root. It loads the configuration, opens the SQLite
 database, applies the migrations, and binds `paradis-server` on `0.0.0.0:8080`
 (override with `LISTEN_ADDR`).
 
-Settings come from `server/config/config_<env>.yaml`, where `<env>` is the value
+Settings come from `crates/server/config/config_<env>.yaml`, where `<env>` is the value
 of `APP_ENVIRONMENT` (`dev` by default). The database location can be overridden
 with the `SQLITE_DSN` environment variable (`sqlite.dsn` in the YAML); `make run`
 defaults it to `paradis.db`. `config_prd.yaml` leaves it empty on purpose, so set it
 when running with `APP_ENVIRONMENT=prd`.
 
-The SQL migrations in `server/migrations` are embedded in the server and applied
+The SQL migrations in `crates/server/migrations` are embedded in the server and applied
 at startup, so a fresh checkout needs no extra step. To apply the same files to
 the database in `SQLITE_DSN` by hand, install sqlx-cli and run:
 
@@ -144,6 +144,63 @@ python3 scripts/compare-hacker-news.py --server http://localhost:8080 \
   --route page api-receipt page-receipt
 ```
 
+### Crawl article bodies
+
+Run the operator CLI from the repository root. Use a new output file for
+each run. The CLI shares the server's SQLite origin cooldowns when it uses
+the same `SQLITE_DSN`.
+
+```bash
+cargo run --locked -p paradis-server --bin paradis-crawl -- \
+  --profile crates/server/config/crawl_hacker_news.json \
+  --question 'How long does the article say users should wait after Audible refuses a license?' \
+  --output results/reported-value-automated-e2e.json
+```
+
+The [pilot profile](crates/server/config/crawl_hacker_news.json) reads publisher
+links from Hacker News RSS. It defines the approved publisher origins and
+paths and the credit and retention policy for each. For a direct web seed,
+set `seed` to `{"kind":"html","url":"https://publisher.example/news"}` and
+register that origin and path with `http_get` enabled. Each source must
+explicitly set `retention` to `full` (normalized text and evidence) or
+`metadata_only`. Raw responses stay in memory.
+
+Depth 0 fetches only the seed and records its link decisions. Depth 1
+opens eligible links from the seed, and depths 2 and 3 may follow further
+links. Links found inside HTML are followed on the same origin. A profile
+may set `max_pages` from 0 to 20 (default 10) for linked pages. The seed
+and robots checks count toward the per-source and 40-request run limits.
+
+The report lists each fetch's outcome, HTML screening decision, and
+extraction result. Link observations carry their parent, locator, and HN
+story ID where applicable. `page_index` refers to a zero-based entry in
+`pages`. A successfully processed page without a rule match reports
+`no_candidates`. The CLI uses direct HTTP and records redirects without
+following them.
+
+### Answer reported-value questions
+
+Run the reusable extraction module against retained observation text or a
+saved crawl report. For crawl input, the output keeps the acquisition report
+and adds normalized value groups, exact evidence spans, section labels,
+historical reports, and source-lineage decisions in one JSON file. It contains
+no raw HTTP response bodies.
+
+```bash
+cargo run --locked -p extraction --bin paradis-answer -- \
+  --question 'How long does the article say users should wait after Audible refuses a license?' \
+  --crawl-report results/reported-value-automated-e2e.json \
+  --output /tmp/reported-value-replay.json
+```
+
+The optional `local-nli` feature accepts operator-provided ONNX weights and
+tokenizer files; its raw scores remain diagnostic until calibrated on a
+publisher-held-out set. The
+[reported-value benchmark notes](docs/extraction-benchmark-results.md#automated-reported-value-e2e)
+record the live HN result and current limitations.
+
+### Discover links from saved files
+
 The **Discovery** page scans a saved HTML snapshot or XML sitemap against
 the supplied origin, path prefixes, and target budget. It resolves relative
 HTML links, records duplicate and withheld positions, and distinguishes child
@@ -200,13 +257,13 @@ saved-page, CaRB, and Stanford OpenIE comparisons. [Benchmark report](docs/extra
 
 ```
 .
-├── server/        Rust API server (crate paradis-server)
-│   ├── config/        config_dev.yaml, config_prd.yaml
-│   ├── migrations/    SQL migrations
-│   └── src/           main.rs, lib.rs, config.rs, db.rs, error.rs, routes/
 ├── crates/
-│   ├── example/   example feature crate
-│   └── extraction/ evidence-backed extraction library
+│   ├── example/     example feature crate
+│   ├── extraction/  evidence-backed extraction library
+│   └── server/      Rust API server and crawl CLI
+│       ├── config/      server settings and crawl profiles
+│       ├── migrations/ SQL migrations
+│       └── src/        server, routes, and CLI source
 ├── web/           React frontend (Vite)
 ├── docs/
 │   └── style.md   Rust style guide
@@ -219,7 +276,7 @@ saved-page, CaRB, and Stanford OpenIE comparisons. [Benchmark report](docs/extra
 ### Code style
 
 Rust code follows [docs/style.md](docs/style.md), which also maps out where things
-live in `server/src`.
+live in `crates/server/src`.
 
 ### Using this template
 

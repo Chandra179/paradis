@@ -32,7 +32,7 @@ verify:
 # Needs sqlx-cli: cargo install sqlx-cli --no-default-features --features sqlite,rustls
 # mode=rwc creates the database file if it does not exist yet (goose did the same).
 migrate-up:
-	$(SQLX) migrate run --source server/migrations --database-url "sqlite:$(SQLITE_DSN)?mode=rwc"
+	$(SQLX) migrate run --source crates/server/migrations --database-url "sqlite:$(SQLITE_DSN)?mode=rwc"
 
 podman-build:
 	$(PODMAN) build -t paradis-server .

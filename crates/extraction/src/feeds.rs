@@ -250,6 +250,19 @@ pub const HACKER_NEWS_RSS: &str = "https://news.ycombinator.com/rss";
 /// # Errors
 /// Returns a reason if the feed is malformed, unsupported, or misaligned.
 pub fn parse_hacker_news_rss(input: &str) -> Result<ParsedFeed, FeedError> {
+    parse_hacker_news(input, false)
+}
+
+/// Reads Hacker News RSS story IDs and publisher links for crawl discovery.
+///
+/// # Errors
+///
+/// Returns the same feed and alignment errors as the title importer.
+pub fn parse_hacker_news_crawl_seeds(input: &str) -> Result<ParsedFeed, FeedError> {
+    parse_hacker_news(input, true)
+}
+
+fn parse_hacker_news(input: &str, crawl_links: bool) -> Result<ParsedFeed, FeedError> {
     let feed = model(input, Some(HACKER_NEWS_RSS))?;
     if feed.feed_type != FeedType::RSS2 {
         return Err(FeedError("unexpected_feed_format"));
@@ -296,7 +309,19 @@ pub fn parse_hacker_news_rss(input: &str) -> Result<ParsedFeed, FeedError> {
             title_locator: Some(format!("rss.channel.item[{}].title", index + 1)),
             published_at: None,
             updated_at: None,
-            links: Vec::new(),
+            links: if crawl_links {
+                discover(
+                    entry
+                        .links
+                        .iter()
+                        .filter(|link| link.rel.as_deref().is_none_or(|rel| rel == "alternate")),
+                )
+                .into_iter()
+                .take(1)
+                .collect()
+            } else {
+                Vec::new()
+            },
             fields: vec![(FeedField::Title, document)],
         });
     }

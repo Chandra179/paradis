@@ -118,7 +118,7 @@ mod tests {
 
     // `#[sqlx::test]` gives each test its own SQLite database with the
     // server's migrations already applied.
-    #[sqlx::test(migrations = "../../server/migrations")]
+    #[sqlx::test(migrations = "../server/migrations")]
     async fn create_persists_a_row(db: SqlitePool) {
         let created = create(&db, "alpha").await.unwrap();
 
@@ -133,7 +133,7 @@ mod tests {
         assert_eq!(stored, "alpha");
     }
 
-    #[sqlx::test(migrations = "../../server/migrations")]
+    #[sqlx::test(migrations = "../server/migrations")]
     async fn create_generates_distinct_ids(db: SqlitePool) {
         let first = create(&db, "a").await.unwrap();
         let second = create(&db, "b").await.unwrap();
@@ -141,7 +141,7 @@ mod tests {
         assert_ne!(first.id, second.id);
     }
 
-    #[sqlx::test(migrations = "../../server/migrations")]
+    #[sqlx::test(migrations = "../server/migrations")]
     async fn a_rejected_name_stores_nothing(db: SqlitePool) {
         assert!(create(&db, "admin").await.is_err());
 

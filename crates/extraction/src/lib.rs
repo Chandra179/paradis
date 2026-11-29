@@ -13,9 +13,12 @@ pub mod discovery;
 pub mod feeds;
 pub mod hacker_news;
 mod html;
+#[cfg(feature = "local-nli")]
+pub mod local_nli;
 mod metadata;
 mod normalize;
 mod quantity;
+pub mod reported_value;
 mod screening;
 pub mod sitemap;
 pub mod source_registry;

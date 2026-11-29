@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::normalize::excluded;
 
-const SCREENING_VERSION: &str = "html-screen-v1";
+const SCREENING_VERSION: &str = "html-screen-v2";
 // Positive signatures are short notices. Longer content is left to the normalizer.
 const MAX_FINGERPRINT_BYTES: usize = 1024;
 const MAX_FINGERPRINT_FRAGMENTS: usize = 128;
@@ -131,6 +131,22 @@ pub(crate) fn inspect(
             "" | "loading" | "loading application"
         )
     });
+    let browser_notice = |text: &str| {
+        text.len() <= 300
+            && text.contains("application supports most recent browsers")
+            && text.contains("view supported browsers")
+            && text.contains("web services")
+    };
+    if page.script
+        && modal == Some("")
+        && (body.is_some_and(browser_notice)
+            || (blank_or_loading && noscript.is_some_and(browser_notice)))
+    {
+        return PageScreening::new(
+            PageDecision::Uncertain("likely_javascript_shell"),
+            &["script_present", "browser_support_fallback"],
+        );
+    }
     if blank_or_loading
         && modal == Some("")
         && page.script

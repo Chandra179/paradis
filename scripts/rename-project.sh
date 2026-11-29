@@ -43,8 +43,8 @@ case "$new" in
 	;;
 esac
 
-if [ ! -f Cargo.toml ] || [ ! -f server/Cargo.toml ]; then
-	die "Cargo.toml or server/Cargo.toml not found; run this script from the repository root."
+if [ ! -f Cargo.toml ] || [ ! -f crates/server/Cargo.toml ]; then
+	die "Cargo.toml or crates/server/Cargo.toml not found; run this script from the repository root."
 fi
 
 if [[ "$(sed --version 2>/dev/null || true)" != *"GNU sed"* ]]; then
@@ -61,9 +61,9 @@ title_case() {
 }
 
 # Current names, read from the files that define them.
-old_kebab="$(sed -n '/^\[package\]/,/^\[/s/^name = "\(.*\)-server"$/\1/p' server/Cargo.toml | head -n 1)"
-old_snake="$(sed -n '/^\[lib\]/,/^\[/s/^name = "\(.*\)_server"$/\1/p' server/Cargo.toml | head -n 1)"
-[ -n "$old_kebab" ] || die "Could not read the current project name from the [package] name in server/Cargo.toml (expected <name>-server)."
+old_kebab="$(sed -n '/^\[package\]/,/^\[/s/^name = "\(.*\)-server"$/\1/p' crates/server/Cargo.toml | head -n 1)"
+old_snake="$(sed -n '/^\[lib\]/,/^\[/s/^name = "\(.*\)_server"$/\1/p' crates/server/Cargo.toml | head -n 1)"
+[ -n "$old_kebab" ] || die "Could not read the current project name from the [package] name in crates/server/Cargo.toml (expected <name>-server)."
 [ -n "$old_snake" ] || old_snake="${old_kebab//-/_}"
 old_title="$(title_case "$old_kebab")"
 for name in "$old_kebab" "$old_snake" "$old_title"; do

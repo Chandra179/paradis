@@ -54,3 +54,5 @@ pub fn app(pool: SqlitePool) -> Router {
         ))
         .with_state(pool)
 }
+
+pub use live::crawl;

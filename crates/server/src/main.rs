@@ -10,7 +10,7 @@ use tokio::net::TcpListener;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
     let environment = app_environment()?;
-    let config_path = Path::new("server/config").join(format!("config_{environment}.yaml"));
+    let config_path = Path::new("crates/server/config").join(format!("config_{environment}.yaml"));
     let config = Config::load(&config_path)
         .map_err(|e| format!("load config {}: {e}", config_path.display()))?;
 

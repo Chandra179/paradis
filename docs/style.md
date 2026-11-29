@@ -1,6 +1,6 @@
 # Rust style guide
 
-Style rules for the Rust code in this repo (`server/`, `crates/*`). The frontend is covered by
+Style rules for the Rust code in this repo (`crates/*`). The frontend is covered by
 `make web-lint` and `make web-typecheck`.
 
 Every rule is tagged by who enforces it:
@@ -67,7 +67,7 @@ When a rule here and a tool disagree, fix the tool config or this file in the sa
 ## 4. Code layout
 
 Rust has no mandated project layout. This workspace has two kinds of crate, as in the
-rust10x/rust-web-app template (a server crate plus library crates): `server/` is the executable,
+rust10x/rust-web-app template (a server crate plus library crates): `crates/server/` is the executable,
 and `crates/<name>/` holds a feature's data type, rules and SQL with no HTTP in it. Inside the
 server, files are named for their role (`config.rs`, `db.rs`). There are no `handlers/`,
 `services/` or `models/` layers.
@@ -91,14 +91,14 @@ server, files are named for their role (`config.rs`, `db.rs`). There are no `han
 - **Growing the server.** When endpoints come, the shape used by zero-to-production and
   realworld-axum-sqlx fits: a thin `main.rs` calling a `lib.rs`, one file per resource under
   `routes/`, state attached once when the router is built, middleware as tower layers (`from_fn` for
-  app-specific ones), and tests in `server/tests/api/main.rs` against a spawned app. **review**
+  app-specific ones), and tests in `crates/server/tests/api.rs` against a spawned app. **review**
 
 **Data**
 
 - **`sqlx` queries are runtime queries**: `sqlx::query_as` with `#[derive(sqlx::FromRow)]` structs,
   values passed with `.bind()`. The `query!` family of macros is not used, so `cargo build` needs no
   database and no `.sqlx/` cache. Never build SQL by formatting user input into a string. **review**
-- **Migrations** are plain SQL files in `server/migrations/` (`0001_create_examples.sql`, ...). They
+- **Migrations** are plain SQL files in `crates/server/migrations/` (`0001_create_examples.sql`, ...). They
   are embedded with `sqlx::migrate!("./migrations")` in `db.rs` (`build.rs` reruns the build when the
   folder changes) and applied at startup, so a fresh checkout runs with no extra tooling.
   `make migrate-up` (optional, needs `sqlx-cli`) applies the same files by hand. Never edit a
@@ -130,7 +130,7 @@ There is no logging or telemetry setup yet, on purpose. The server prints one li
 
 ## 7. Config and secrets
 
-- **YAML holds operational defaults** in `server/config/config_<env>.yaml`, selected by
+- **YAML holds operational defaults** in `crates/server/config/config_<env>.yaml`, selected by
   `APP_ENVIRONMENT` (`dev` by default, `prd`; letters, digits, `-` and `_` only, because it becomes
   part of a file name). **Environment variables hold deployment values**: today `SQLITE_DSN`
   (overrides `sqlite.dsn`). Deployment-only values are left empty in `config_prd.yaml`, so startup
@@ -153,7 +153,7 @@ There is no logging or telemetry setup yet, on purpose. The server prints one li
   rules (`validate_name`) are tested directly. **tool** `make test` = `cargo test --workspace`
 - **SQL is tested against a real database with `#[sqlx::test]`.** The macro gives each test its own
   fresh SQLite file with the migrations applied (`#[sqlx::test(migrations =
-  "../../server/migrations")]` in a crate under `crates/`), so a test takes a `SqlitePool` argument
+  "../server/migrations")]` in a crate under `crates/`), so a test takes a `SqlitePool` argument
   and calls the function under test (`create`). No mocks of our own queries. **tool** `make test`
 - There is no `tests/` directory yet. Add one with the first endpoint. **review**
 - Name tests for behaviour: `create_persists_a_row`. **review**
@@ -188,15 +188,17 @@ There is no logging or telemetry setup yet, on purpose. The server prints one li
 
 ```
 crates/
-└── example/              feature crate: Example type, rules, SQL, its own error enum
-server/
-├── build.rs              reruns the build when migrations/ changes (sqlx::migrate! embeds it)
-├── config/               config_dev.yaml, config_prd.yaml (selected by APP_ENVIRONMENT)
-├── migrations/           sqlx SQL migrations (0001_create_examples.sql, ...)
-└── src/
-    ├── main.rs           loads config, opens the database, applies migrations
-    ├── config.rs         serde structs, load() with the SQLITE_DSN override, validate()
-    └── db.rs             SQLite pool and embedded migrations
+├── example/              feature crate with its own types, rules, and SQL
+├── extraction/           document cleaning and evidence extraction
+└── server/
+    ├── build.rs          reruns the build when embedded migrations change
+    ├── config/           environment settings and crawl profiles
+    ├── migrations/       sqlx SQL migrations
+    ├── src/
+    │   ├── main.rs       loads config, opens the database, applies migrations
+    │   ├── config.rs     loads and validates settings with the SQLITE_DSN override
+    │   └── db.rs         SQLite pool and embedded migrations
+    └── tests/            API integration tests
 ```
 
 ## Sources

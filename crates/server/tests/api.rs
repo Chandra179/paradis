@@ -176,13 +176,12 @@ async fn typed_review_keeps_corrections_copies_and_conflicts_inspectable() {
     let extract_url = format!("{base}/documents/extract");
     let review_url = format!("{base}/reviews");
 
-    let original = include_str!("../../crates/extraction/benchmarks/provenance/original.txt");
-    let syndicated = include_str!("../../crates/extraction/benchmarks/provenance/syndicated.html");
-    let reprint = include_str!("../../crates/extraction/benchmarks/provenance/reprint.txt");
-    let correction = include_str!("../../crates/extraction/benchmarks/provenance/correction.txt");
-    let audit = include_str!("../../crates/extraction/benchmarks/provenance/independent-audit.txt");
-    let survey =
-        include_str!("../../crates/extraction/benchmarks/provenance/independent-survey.txt");
+    let original = include_str!("../../extraction/benchmarks/provenance/original.txt");
+    let syndicated = include_str!("../../extraction/benchmarks/provenance/syndicated.html");
+    let reprint = include_str!("../../extraction/benchmarks/provenance/reprint.txt");
+    let correction = include_str!("../../extraction/benchmarks/provenance/correction.txt");
+    let audit = include_str!("../../extraction/benchmarks/provenance/independent-audit.txt");
+    let survey = include_str!("../../extraction/benchmarks/provenance/independent-survey.txt");
     let claim = |lineage, revision, supersedes| {
         json!({
             "lineage_id": lineage, "revision_id": revision, "supersedes_revision_id": supersedes,
@@ -398,8 +397,8 @@ async fn saved_feed_import_retains_field_evidence_and_enforces_retention() {
     let (base, _dir) = spawn_test_app().await;
     let client = reqwest::Client::new();
     let import_url = format!("{base}/feeds/imports");
-    let rss = include_str!("../../crates/extraction/benchmarks/feeds/rss.xml");
-    let atom = include_str!("../../crates/extraction/benchmarks/feeds/atom.xml");
+    let rss = include_str!("../../extraction/benchmarks/feeds/rss.xml");
+    let atom = include_str!("../../extraction/benchmarks/feeds/atom.xml");
     let mut candidate_count = 0;
 
     for (source, xml, kind, expected_fields) in [
@@ -1096,13 +1095,13 @@ async fn reported_value_benchmark() {
     let (base, _dir) = spawn_test_app().await;
     let client = reqwest::Client::new();
     let gold: Value = serde_json::from_str(include_str!(
-        "../../crates/extraction/benchmarks/provenance/reported-value.json"
+        "../../extraction/benchmarks/provenance/reported-value.json"
     ))
     .unwrap();
     assert_eq!(gold["schema_version"], 1);
     let mut selections = Vec::new();
     let mut expected_evidence = Vec::new();
-    let mut withheld = 0;
+    let mut withheld_attempts = Vec::new();
 
     for observation in gold["observations"].as_array().unwrap() {
         let mut request = observation.clone();
@@ -1125,7 +1124,7 @@ async fn reported_value_benchmark() {
         if let Some(reason) = observation["withheld"].as_str() {
             assert_eq!(result["attempt"]["reason"], reason);
             assert!(result["document"].is_null());
-            withheld += 1;
+            withheld_attempts.push(result["attempt"].clone());
             continue;
         }
 
@@ -1170,7 +1169,7 @@ async fn reported_value_benchmark() {
     }
 
     let expected = &gold["expected_review"];
-    assert_eq!(json!(withheld), expected["withheld"]);
+    assert_eq!(json!(withheld_attempts.len()), expected["withheld"]);
     let url = format!("{base}/reviews");
     let review: Value = client
         .post(&url)
@@ -1228,6 +1227,18 @@ async fn reported_value_benchmark() {
         .unwrap();
     assert_eq!(unresolved["total_verified"], 0);
     assert_eq!(unresolved["unresolved"].as_array().unwrap().len(), 1);
+    if let Some(path) = std::env::var_os("PARADIS_E2E_REPORT") {
+        let report = json!({
+            "schema_version": 1,
+            "fixture": "crates/extraction/benchmarks/provenance/reported-value.json",
+            "review": review,
+            "withheld_attempts": withheld_attempts,
+            "ambiguous_selection_review": unresolved,
+        });
+        let mut output = serde_json::to_string_pretty(&report).unwrap();
+        output.push('\n');
+        std::fs::write(path, output).expect("write the reported-value benchmark result");
+    }
     println!(
         "{}",
         serde_json::to_string_pretty(&review["lineage_review"]).unwrap()

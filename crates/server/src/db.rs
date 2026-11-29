@@ -8,7 +8,7 @@ use sqlx::{
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions},
 };
 
-/// Migrations embedded from `server/migrations`.
+/// Migrations embedded from `crates/server/migrations`.
 pub static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
 
 /// Opens (creating if missing) the SQLite database at `path`.

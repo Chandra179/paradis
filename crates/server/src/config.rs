@@ -1,4 +1,4 @@
-//! Application configuration, loaded from `server/config/config_<env>.yaml`.
+//! Application configuration, loaded from `crates/server/config/config_<env>.yaml`.
 //!
 //! The database location can be overridden with the `SQLITE_DSN` environment
 //! variable.

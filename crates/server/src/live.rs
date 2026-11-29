@@ -207,7 +207,7 @@ pub(crate) enum CapturedTitles {
     },
 }
 
-fn client(host: &'static str) -> Result<Client, AppError> {
+fn client(host: &str) -> Result<Client, AppError> {
     Client::builder()
         .https_only(true)
         .no_proxy()
@@ -215,7 +215,9 @@ fn client(host: &'static str) -> Result<Client, AppError> {
         .retry(reqwest::retry::never())
         .connect_timeout(Duration::from_secs(4))
         .timeout(Duration::from_secs(8))
-        .dns_resolver(Arc::new(PublicDns { host }))
+        .dns_resolver(Arc::new(PublicDns {
+            host: host.to_owned(),
+        }))
         .user_agent(concat!("ParadisExtraction/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|_| AppError::Internal)
@@ -471,12 +473,32 @@ async fn request<Fut>(
 where
     Fut: Future<Output = Result<Reply, Failure>> + Send,
 {
+    let url = target.url();
+    let parent = matches!(target, Target::ApiItem(_)).then_some(API_INDEX);
+    observe_request(pool, trace, target.origin(), &url, parent, delay, || {
+        send(target)
+    })
+    .await
+}
+
+async fn observe_request<Fut>(
+    pool: &SqlitePool,
+    trace: &mut AcquisitionTrace,
+    origin: &str,
+    url: &str,
+    parent: Option<&str>,
+    delay: Duration,
+    send: impl FnOnce() -> Fut,
+) -> Result<Result<Reply, Failure>, AppError>
+where
+    Fut: Future<Output = Result<Reply, Failure>>,
+{
     let reserved = sqlx::query(
         "INSERT INTO acquisition_cooldowns (origin, next_request_at) VALUES (?, unixepoch('subsec') + ?) \
          ON CONFLICT(origin) DO UPDATE SET next_request_at = excluded.next_request_at \
          WHERE acquisition_cooldowns.next_request_at <= unixepoch('subsec')",
     )
-    .bind(target.origin())
+    .bind(origin)
     .bind(delay.as_secs_f64())
     .execute(pool)
     .await?
@@ -486,15 +508,15 @@ where
     }
 
     let mut observed = RequestObservation {
-        url: target.url().into_owned(),
-        discovered_from: matches!(target, Target::ApiItem(_)).then(|| API_INDEX.to_owned()),
+        url: url.to_owned(),
+        discovered_from: parent.map(str::to_owned),
         requested_at_unix_ms: timestamp_ms(),
         status: None,
         retry_after_seconds: None,
         disposition: "accepted".to_owned(),
         reason: None,
     };
-    let reply = send(target).await;
+    let reply = send().await;
     let mut next_delay = delay;
     let outcome = match &reply {
         Ok(reply) => {
@@ -512,7 +534,7 @@ where
         observed.disposition = error.disposition.to_owned();
         observed.reason = Some(error.reason.to_owned());
     }
-    extend_cooldown(pool, target.origin(), next_delay).await?;
+    extend_cooldown(pool, origin, next_delay).await?;
     trace.requests.push(observed);
     Ok(reply)
 }
@@ -529,8 +551,12 @@ async fn extend_cooldown(pool: &SqlitePool, origin: &str, delay: Duration) -> Re
 }
 
 async fn fetch(client: &Client, target: Target) -> Result<Reply, Failure> {
+    fetch_url(client, target, target.url().as_ref()).await
+}
+
+async fn fetch_url(client: &Client, target: Target, url: &str) -> Result<Reply, Failure> {
     let response = client
-        .get(target.url().as_ref())
+        .get(url)
         .header(ACCEPT, target.accept().join(", "))
         .header(ACCEPT_ENCODING, "identity")
         .send()
@@ -702,12 +728,12 @@ fn robots_ttl(headers: &HeaderMap) -> Duration {
 }
 
 struct PublicDns {
-    host: &'static str,
+    host: String,
 }
 
 impl Resolve for PublicDns {
     fn resolve(&self, name: Name) -> Resolving {
-        let host = self.host;
+        let host = self.host.clone();
         Box::pin(async move {
             if name.as_str() != host {
                 return Err(io::Error::new(
@@ -717,7 +743,7 @@ impl Resolve for PublicDns {
                 .into());
             }
             // The connector uses these vetted addresses with the original host for TLS.
-            let addresses = public_addresses(tokio::net::lookup_host((host, 0)).await?)?;
+            let addresses = public_addresses(tokio::net::lookup_host((host.as_str(), 0)).await?)?;
             Ok(Box::new(addresses.into_iter()) as reqwest::dns::Addrs)
         })
     }
@@ -1057,3 +1083,5 @@ mod tests {
         }
     }
 }
+
+pub mod crawl;

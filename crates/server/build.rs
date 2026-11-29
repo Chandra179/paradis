@@ -1,6 +1,6 @@
 //! Build script: re-embeds the SQL migrations when they change.
 
 fn main() {
-    // `sqlx::migrate!` embeds server/migrations; rebuild when it changes.
+    // `sqlx::migrate!` embeds crates/server/migrations; rebuild when it changes.
     println!("cargo:rerun-if-changed=migrations");
 }

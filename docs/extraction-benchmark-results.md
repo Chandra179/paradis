@@ -146,7 +146,7 @@ scalar, as in an index name followed by a percentage change.
 
 The HTTP replay verified `5–10 kg` and `between 5,000 and 10,000 g` from
 two declared lineages, grouped them under one normalized `5–10 kg` range,
-and reopened the saved review with both quotes. [Range review test](../server/tests/api.rs)
+and reopened the saved review with both quotes. [Range review test](../crates/server/tests/api.rs)
 
 ### Currency ranges and recurring amounts
 
@@ -302,7 +302,7 @@ and verified eight candidate quotes against their UTF-8 byte ranges. The
 import receipt retains the snapshot digest, item and field locators, and
 document IDs. Normalized fields can be inspected through document detail.
 Tests cover repeated import, Atom timestamps, link withholding, title-only
-and metadata-only retention, and DTD rejection. [Server integration test](../server/tests/api.rs)
+and metadata-only retention, and DTD rejection. [Server integration test](../crates/server/tests/api.rs)
 
 On 28 November 2026 at 19:54 Jakarta time, a Chrome smoke test used the
 current app's **Import Hacker News RSS titles** action. Both requests
@@ -316,7 +316,7 @@ and story links stayed out of storage. [Hacker News robots policy](https://news.
 Controlled tests exercise robots precedence and cache reuse, denials and
 failures before fetch, redirect rejection, `Retry-After` across service
 instances, public-address filtering, and response media and size checks.
-[Live acquisition tests](../server/src/live.rs)
+[Live acquisition tests](../crates/server/src/live.rs)
 
 ### Current server comparison across all three Hacker News channels
 
@@ -337,6 +337,20 @@ The extra candidates were from titles outside the 15-story API sample.
 Each candidate quote resolved to its cited normalized title version. The
 script also checks argument spans when present. This observation measures
 channel agreement for titles under the configured limits. [Comparison script](../scripts/compare-hacker-news.py)
+
+### Live crawl from Hacker News RSS to publisher articles
+
+The 29 November depth-one run made six HTTP requests, including three
+robots checks. Two RSS entries matched the publisher allowlist. The
+Consumer Rights Wiki page yielded 15,278 characters of normalized text
+and 94 candidates. Each candidate and argument quote resolved to its
+UTF-8 byte span. This check establishes that the quotes match the saved
+text. It does not measure semantic accuracy.
+
+The USGS event page returned HTTP 200 and a browser compatibility notice.
+HTML screening marked it as a likely JavaScript shell and withheld the
+text. The report records both publisher outcomes and the credit for the
+retained wiki article. [Crawl profile](../crates/server/config/crawl_hacker_news.json) · [Combined live crawl and extraction result](../results/reported-value-automated-e2e.json)
 
 ## Saved link discovery
 
@@ -383,7 +397,7 @@ review carries selected candidate types, quotes and byte offsets, rule and
 extractor versions, and the reporting status at review time. The test also
 checks that unknown lineage, conflicting current values, and metadata-only
 snapshots contribute no declared support, and that saved results round-trip
-through review history. [Server integration test](../server/tests/api.rs)
+through review history. [Server integration test](../crates/server/tests/api.rs)
 
 The retention integration test submitted an already-expired snapshot and
 confirmed that it produced an attempt without parsed metadata or evidence.
@@ -392,14 +406,14 @@ before the deadline, and checked that document, receipt, and review reads
 withheld that content afterward. The test inspected SQLite after a purge
 to confirm removal of candidates, review quotes and tallies, and feed entry
 metadata. An identical snapshot with a separate retention grant remained
-available. [Retention integration test](../server/tests/api.rs)
+available. [Retention integration test](../crates/server/tests/api.rs)
 
 The exact-copy review test cited four independently declared lineages. The
 original, a byte-identical archive copy, and an HTML reprint with identical
 normalized text formed one support group. A separate inspection with the same
 reported value formed a second group. All four citations remained inspectable,
 and reversing selection order produced the same groups. Edited copies with
-different text still rely on declared reporting lineage. [Review integration test](../server/tests/api.rs)
+different text still rely on declared reporting lineage. [Review integration test](../crates/server/tests/api.rs)
 
 ## Reported-value benchmark
 
@@ -427,8 +441,13 @@ fixture's declared lineages and exact-copy grouping. This synthetic benchmark
 measures the reviewer-assisted workflow with those declarations.
 [Inputs and expected output](../crates/extraction/benchmarks/provenance/reported-value.json)
 
+The API integration test still exercises the fixture review response, withheld
+attempt records, and ambiguous selection case. Its generated JSON is a test
+artifact, not a live-source result. To regenerate it outside `results/`, run:
+
 ```sh
-cargo test --locked -p paradis-server --test api reported_value_benchmark -- --nocapture
+PARADIS_E2E_REPORT="/tmp/paradis-reported-value-fixture-test.json" \
+  cargo test --locked -p paradis-server --test api reported_value_benchmark -- --nocapture
 ```
 
 The candidate replay test seeded a candidate from an earlier extractor
@@ -436,7 +455,7 @@ version, then submitted the same snapshot twice concurrently. Both requests
 reused the new candidate's ID, and the earlier candidate remained selectable
 in document detail and verifiable in review. The test also checked that a
 changed interpretation under the same version failed without overwriting
-the earlier evidence. [Replay integration test](../server/tests/api.rs)
+the earlier evidence. [Replay integration test](../crates/server/tests/api.rs)
 
 The passage-assessment test kept four verified quotes. The two
 `5 kg` reports supported the shelf limit. A `9 kg` case weight had a
@@ -446,7 +465,7 @@ support and produced zero conflicts or unknown supporting lineages.
 A request that assigned conflicting assessments to the same exact candidate
 was rejected. A Chrome smoke test selected the wrong-subject assessment,
 saved the review, and reopened the excluded quote while the support group
-count stayed at one. [Assessment integration test](../server/tests/api.rs)
+count stayed at one. [Assessment integration test](../crates/server/tests/api.rs)
 
 ## Dependency relationship comparison
 
@@ -599,3 +618,62 @@ runpy.run_path(str(checkout / "carb.py"), run_name="__main__")
     --out="$syntax_env/corenlp-$view.pr" --tabbed="$syntax_env/corenlp-$view.tsv"
 done
 ```
+
+## Automated reported-value E2E
+
+The single live-source answer artifact is
+[`results/reported-value-automated-e2e.json`](../results/reported-value-automated-e2e.json).
+It contains the crawl acquisition report and its reported-value analysis in one
+JSON document. The acquisition came from the Hacker News RSS seed and a
+retained depth-one article selected by the configured publisher profile:
+[Consumer Rights Wiki article](https://consumerrights.wiki/w/Audible_removes_download_option_for_purchased_audiobooks),
+HN story `50676723`. This analysis reused the saved live acquisition; it did
+not make a new HTTP request.
+
+The question was “How long does the article say users should wait after
+Audible refuses a license?” The analyzer emitted one range:
+
+| Reported value | Evidence and source | Lineage |
+| --- | --- | --- |
+| **24–48 hours** | The article quotes Libation release notes: users should “Wait 24 to 48 hours” when Audible refuses a license because an account is throttled. The report retains the full surrounding sentence and exact byte offsets. | One publisher passage; lineage unknown; independent-support count is zero. |
+
+This records what the article reports. It does not verify the wait time as
+advice or establish independent corroboration. The candidate is marked
+`direct_report` by the deterministic subject and assertion checks; calibrated
+confidence is null and NLI is not configured.
+
+The captured page contained 94 surface candidates. The section filter retained
+75 candidates under its References section as provenance only; they were
+bibliographic dates and did not become answer values. The acquisition report
+also records that the other publisher response was screened as a JavaScript
+shell. The retained normalized article text is included because this profile
+permits full retention; raw HTTP response bodies are absent.
+
+To repeat a fresh live crawl from the repository root:
+
+```sh
+cargo run --locked -p paradis-server --bin paradis-crawl -- \
+  --profile crates/server/config/crawl_hacker_news.json \
+  --question 'How long does the article say users should wait after Audible refuses a license?' \
+  --output results/reported-value-automated-e2e.json
+```
+
+To re-run only analysis against the acquisition embedded in the saved result:
+
+```sh
+cargo run --locked -p extraction --bin paradis-answer -- \
+  --question 'How long does the article say users should wait after Audible refuses a license?' \
+  --crawl-report results/reported-value-automated-e2e.json \
+  --output /tmp/reported-value-replay.json
+```
+
+The optional `local-nli` path compiles with Hugging Face Tokenizers and Sonos
+`tract`, and unit tests inject a mock classifier to verify that three-way
+scores remain diagnostic. No ONNX weights or tokenizer were loaded for this
+result. Publisher-held-out labels, calibrated thresholds, and measured
+support/lineage precision are unavailable, so the 95% precision gate remains
+unmeasured. Confidence stays withheld until a suitable development and held-out
+corpus is available.
+
+Synthetic gallery fixtures remain under `crates/extraction/benchmarks` for
+automated tests, but their generated result files are not kept in `results/`.
