@@ -648,16 +648,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "example"
-version = "0.1.0"
-dependencies = [
- "serde",
- "sqlx",
- "time",
- "uuid",
-]
-
-[[package]]
 name = "extraction"
 version = "0.1.0"
 dependencies = [
