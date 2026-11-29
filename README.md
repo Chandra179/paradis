@@ -2,6 +2,8 @@
 
 Paradis contains a Rust extraction and review server (`paradis-server`) and a React frontend. It processes saved snapshots and can import live titles from the approved Hacker News API, RSS feed, and front page.
 
+See [the architecture guide](docs/architecture.md) for the system diagram, data flows, extraction methods, evidence model, and persistence design.
+
 ### Prerequisites
 
 - Rust, installed with [rustup](https://rustup.rs). `rust-toolchain.toml` pins the
