@@ -1,7 +1,36 @@
-## Lux
+# Paradis
 
-Lux contains a Rust server and a React frontend. The server loads its
-configuration and opens the database; it has no HTTP endpoints yet.
+Paradis is a personal research tool for discovering connections you didn't know
+to ask about in **one factual nonfiction book at a time**. It will suggest
+findings on its own, show how each follows from the book, and let you challenge
+the interpretation.
+
+**Current state** — The repository contains the Lux starter application.
+The Rust executable loads configuration, migrates SQLite and exits. The React
+frontend runs in Vite. PDF ingestion, discovery, the graph explorer and HTTP
+endpoints are planned. See [local development](#local-development) for what
+runs today.
+
+## Project guide
+
+| Document | Purpose |
+| --- | --- |
+| [Vision](docs/vision.md) | Reader problem, example and scope boundaries |
+| [MVP](docs/mvp.md) | Requirements, discovery types and acceptance scenarios |
+| [Architecture](docs/architecture.md) | Evidence model, proposed crates and DuckDB decision |
+| [Roadmap](docs/roadmap.md) | Current milestone and required exit checks |
+| [Evaluation](docs/evaluation.md) | How to run checks, measure results and record a pass |
+| [Rust style](docs/style.md) | Existing implementation conventions |
+
+Before advancing a milestone, run its checks and record the results in the
+[roadmap](docs/roadmap.md). A successful build alone does not establish
+discovery quality.
+
+## Local development
+
+These instructions cover the current SQLite starter until M3.
+The existing package names, UI labels and database default still use Lux.
+Run commands from the repository root. The starter needs no model credentials.
 
 ### Prerequisites
 
@@ -47,8 +76,8 @@ make web-install
 make web-dev
 ```
 
-The frontend listens on `http://localhost:5173` and proxies `/api/*` to the Rust
-server. The API client can be pointed at another server with
+Vite defaults to `http://localhost:5173` and forwards `/api/*` to
+`http://localhost:8080` after stripping the prefix. The API client can be pointed at another server with
 `web/.env.local`:
 
 ```bash
@@ -75,9 +104,9 @@ make web-build
 │       └── src/           main.rs, config.rs, db.rs
 ├── web/           React frontend (Vite)
 ├── docs/
-│   └── style.md   Rust style guide
+│   └── ...        product, engineering and evaluation guides
 ├── scripts/
-│   └── rename-project.sh   renames the project (see "Using this template")
+│   └── rename-project.sh   renames the project
 ├── Cargo.toml     workspace root: shared dependencies and lints
 └── Makefile
 ```
@@ -87,18 +116,16 @@ make web-build
 Rust code follows [docs/style.md](docs/style.md), which also maps out where things
 live in `crates/server/src`.
 
-### Using this template
-
-To rename the project from Lux to your own name, run this from the repository root:
+### Backend checks
 
 ```bash
-scripts/rename-project.sh acme
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --workspace --locked
 ```
 
-The name is lowercase letters, digits, `-` and `_`. The script renames the crate and
-binary (`acme-server`), the library (`acme_server`), the web package, the default
-`acme.db` file name, and the visible "Lux" titles. It then refreshes
-`Cargo.lock` and runs `cargo fmt`. It needs GNU sed (on macOS, install `gnu-sed`) and
-is safe to run twice. Review `git diff` afterwards and run `make test`.
+Run `make verify` for the dependency audit and `make build` for a release build.
 
-This template does not include a `LICENSE`; add the one you want.
+## License
+
+[MIT](LICENSE)
