@@ -869,3 +869,65 @@ the repository root to reproduce all three summaries without inference.
 python crates/document/fresh.py "$p/labels.json" "$p/series"
 python crates/document/source_audit.py "$p/labels.json" "$p/series" "$p/verifiedmath" "$p/inline-labels.json"
 ```
+
+### Inline crop selection and corrected section order
+
+The [50-page serial CPU rerun](results/m1b-dev-3-sections.json) took
+9.96 page seconds for native and 36.39 for adaptive Tesseract. Adaptive
+retained 10/10 prose samples, 135/135 table cells and 5/5 footnote links.
+The original benchmark scores still use the unchanged draft targets.
+
+The [order correction](results/m1b-dev-3-order-v1.json) records every
+reversed pair as two zero-based indices into the original page anchors.
+We visually checked the three section breaks. On Physics p. 658 the
+summary ends before Conceptual Questions. On p. 659 question 12 precedes
+the Problems section starting at 13. On p. 662 problem 58 precedes
+Additional Problems starting at 59. These boundaries reverse three, six
+and three pairs respectively. No change was needed on pp. 660–661.
+
+All 40 anchors occur exactly once in the PDFium text stream after removing
+whitespace. Their stream positions give the same order as the visual
+sections. The scorer rejects ambiguous matches or disagreement between
+these two sources before checking predictions. Block assignments must
+remain identical. The resulting adaptive score is 140/140 versus 128/140
+on the draft. This is a reference correction. Human review is pending.
+
+For charts without grid lines the worker groups small colored components
+apart from the curve. It reads simple function labels and stacked fractions,
+checks dark text for numeric annotations and follows vertical leaders below
+the ticks to individual symbols. The parser treats an OCR capital I followed
+by n as a natural logarithm only in a supported function expression with
+the same argument on both sides. Results remain review candidates. The
+two calculus plots recovered their four draft annotations. The strict
+fixed-list chart test still cannot score dense traces.
+
+For inline math the worker prefers a bounded vector crop when it covers
+at least 90% of a single matching layout detection and the detection covers
+at least 40% of the crop. Minor edge overlaps alone no longer veto a gap.
+The decision retains the layout region and score. The worker skips that
+layout request only when the preferred crop produced output. A failed or
+empty crop leaves the layout fallback available. Broad detections and
+multiple matching detections retain priority.
+
+The [layout experiment](results/m1b-dev-3-selected.json) used the same
+ten equation pages as the [inline-only probe](results/m1b-dev-3-inline-selected.json).
+The router replaced 13 layout crops and kept the same 116 formula calls.
+With layout enabled, exact matches on the 17 selected gaps rose from 4
+to 16. The remaining difference is an extra period. The separate ink
+and notation count rose from 13 to 17. These match the inline-only run.
+All nine draft annotations matched, and all 20 chart estimates remained
+within tolerance. The original exact display formula score stayed at
+0/10 and the separate visual ink and notation check stayed at 10/10.
+
+Layout plus FormulaNet S took 160.30 page seconds. The inline-only probe
+took 25.99 seconds and omits display detection. The previous trial ran
+under concurrent load, so timing differences cannot establish a speedup.
+
+To rescore, unpack M1b-sections.zip privately, set `p` to the extracted
+directory and run these commands from the repository root.
+
+```sh
+python crates/document/fresh.py "$p/labels.json" "$p/sections"
+python crates/document/order_audit.py "$p/labels.json" "$p/sections"
+python crates/document/source_audit.py "$p/labels.json" "$p/sections" "$p/selected" "$p/inline-labels.json"
+```

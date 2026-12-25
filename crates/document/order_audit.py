@@ -1,9 +1,11 @@
-"""Post-hoc section-order diagnostic for the five m1b-dev-3 column pages."""
+"""Source-verified section order for the five m1b-dev-3 column pages."""
 
 import argparse
 import json
+from itertools import combinations
 from pathlib import Path
 
+import pypdfium2 as pdf
 from fresh import VERSION, load_rows, save, verify_packet
 from reference import PHYSICS, require
 from review_packet import digest
@@ -21,10 +23,45 @@ def section_order(anchors, heading):
     )
 
 
+def source_order(anchors, text, heading):
+    """Accept only unique anchors whose PDF stream agrees with visual sections."""
+    stream = "".join(text.split())
+    positions = []
+    for _, value in anchors:
+        key = "".join(value.split())
+        require(key and stream.count(key) == 1, "missing or ambiguous source anchor")
+        positions.append(stream.index(key))
+    indices = sorted(range(len(anchors)), key=positions.__getitem__)
+    ordered = [anchors[i] for i in indices]
+    require(
+        ordered == section_order(anchors, heading),
+        "stream disagrees with section order",
+    )
+    return indices
+
+
 def audit(root, labels):
     rows = load_rows(labels)
     verify_packet(root)
     source = digest(root / "input.pdf")
+    references = {}
+    with pdf.PdfDocument(root / "input.pdf") as doc:
+        for i, row in enumerate(rows):
+            if row["kind"] != "columns":
+                continue
+            page = doc[i]
+            top = HEADINGS.get(row["page"], page.get_height())
+            indices = source_order(
+                row["order"],
+                page.get_textpage().get_text_range(),
+                top / page.get_height(),
+            )
+            references[row["page"]] = {
+                "order": indices,
+                "reversed_pairs": [
+                    [a, b] for a, b in combinations(indices, 2) if a > b
+                ],
+            }
     runs = {}
     for mode in ("native", "tesseract"):
         folder = root / mode
@@ -43,7 +80,7 @@ def audit(root, labels):
             blocks = read_page(folder, doc, i)["blocks"]
             original = score_target(row, blocks)
             heading = HEADINGS.get(row["page"])
-            order = section_order(row["order"], heading / 792 if heading else 1)
+            order = [row["order"][j] for j in references[row["page"]]["order"]]
             revised = score_target(row | {"order": order}, blocks)
             require(
                 original["matches"]
@@ -74,7 +111,9 @@ def audit(root, labels):
         }
     return {
         "version": VERSION,
-        "scope": "Post-hoc AI section audit, pending independent review. Original scores unchanged.",
+        "scope": "Development correction v1. Zero-based draft anchor indices in source order, checked against visual sections. Original scores unchanged.",
+        "reference": references,
+        "corrected_pairs": sum(len(v["reversed_pairs"]) for v in references.values()),
         "input_sha256": source,
         "runs": runs,
     }

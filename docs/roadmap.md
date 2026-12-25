@@ -444,3 +444,13 @@ Prioritize the conflict between layout detections and inline outlines.
 The small model can read more selected gaps when the vector crop survives.
 Compare crop selection on separate pages and retain raw predictions for
 review. Keep native as the default.
+
+### M1b · Inline crops and section boundaries
+
+The [latest rerun](evaluation.md#inline-crop-selection-and-corrected-section-order)
+prefers complete inline outlines when the layout prediction falls inside
+them. It also recovers the four missing calculus annotations. The 12
+reading-order corrections agree with the PDF text stream and visible
+section breaks. These examples remain development data. Check held-out
+pages with different fonts, plot styles and overlapping formulas before
+changing defaults or moving to M1c.

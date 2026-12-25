@@ -203,7 +203,7 @@ class RoutingTests(TestCase):
             list(inline_boxes([line], curves, (0, 0, 40, 50))), [(5.5, 10, 22, 40)]
         )
 
-    def test_inline_candidates_preserve_native_and_defer_to_layout(self):
+    def test_inline_candidates_preserve_native_and_replace_matching_layout(self):
         page = self.page
         table = SimpleNamespace(
             bbox=(10, 20, 110, 110), rows=[SimpleNamespace(cells=[(10, 20, 110, 110)])]
@@ -247,7 +247,7 @@ class RoutingTests(TestCase):
         page.rects = [{}] * 2
         for model, detect, count in [
             ("PP-FormulaNet_plus-S", False, 3),
-            ("PP-FormulaNet_plus-S", True, 2),
+            ("PP-FormulaNet_plus-S", True, 3),
             ("PP-FormulaNet_plus-L", False, 0),
         ]:
             adapters = {"formula": (model, lambda: predict)}
@@ -263,7 +263,11 @@ class RoutingTests(TestCase):
                 if events[b["decision"]]["reason"] == "inline vector gap"
             ]
             self.assertEqual(len(inline), count)
-            self.assertEqual(len(blocks), 1 + count + int(detect))
+            self.assertEqual(len(blocks), 1 + count)
+            if detect:
+                self.assertEqual(
+                    events[inline[0]["decision"]]["layout_region"], (20, 28, 40, 42)
+                )
             for b in inline:
                 self.assertTrue(b["review"])
                 event = events[b["decision"]]
@@ -273,6 +277,48 @@ class RoutingTests(TestCase):
                 self.assertEqual(event["cell_bbox"], table.bbox)
                 self.assertEqual((event["row"], event["column"]), (0, 0))
             self.assertEqual(values, [["The value is positive"]])
+
+    def test_layout_fallback_after_empty_inline_and_broad_detection(self):
+        from unittest.mock import patch
+
+        page = self.page
+        page.rects = [{}, {}]
+        table = SimpleNamespace(bbox=(10, 20, 110, 110))
+
+        def predict(im):
+            if im.width <= 40:
+                yield "equation", (0, 0, *im.size), "z", None
+
+        for rect, expected in [
+            ((10, 8, 30, 22), ["inline vector gap", "layout detection"]),
+            ((2, 1, 42, 30), ["layout detection"]),
+        ]:
+
+            def layout(im, box=rect):
+                yield "formula", box, "", 0.99
+
+            adapters = {
+                "formula": ("PP-FormulaNet_plus-S", lambda: predict),
+                "layout": ("layout", lambda: layout),
+            }
+            blocks = self.blocks.copy()
+            with (
+                patch(
+                    "adaptive.cell_jobs",
+                    return_value=[("inline_math", table.bbox, "partial", {})],
+                ),
+                patch("adaptive.inline_boxes", return_value=[(20, 28, 40, 42)]),
+            ):
+                events = route_regions(
+                    page, blocks, [(table, [["a"]])], Specialists(adapters), []
+                )
+            self.assertEqual(
+                [e["reason"] for e in events if e["task"] == "formula"], expected
+            )
+            self.assertEqual(blocks[-1]["content"], "z")
+            self.assertEqual(
+                events[blocks[-1]["decision"]]["reason"], "layout detection"
+            )
 
     def test_invisible_native_text_prevents_skipping(self):
         from adaptive import visible_grid_text

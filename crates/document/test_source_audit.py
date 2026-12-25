@@ -123,3 +123,47 @@ class SourceTests(TestCase):
         self.assertEqual(inline_metrics([ref], page, mask), [(1, 0, 1, 1, 1, 1)])
         page["blocks"] = []
         self.assertEqual(inline_metrics([ref], page, mask), [(0, 0, 0, 0, 0, 0)])
+
+    def test_disputed_pairs_require_two_sources(self):
+        from order_audit import source_order
+
+        anchors = [
+            ([x, y, x + 0.1, y + 0.1], name)
+            for x, y, name in [(0, 0.1, "first"), (0, 0.7, "second"), (0.6, 0.1, "end")]
+        ]
+        self.assertEqual(source_order(anchors, "first e nd second", 0.5), [0, 2, 1])
+        for stream in ("first second end", "first first end second", "first second"):
+            with self.assertRaises(ValueError):
+                source_order(anchors, stream, 0.5)
+
+    def test_gap_must_bound_the_detection(self):
+        from adaptive import matching_inline
+
+        gap = (10, 20, 50, 40)
+        self.assertTrue(matching_inline(gap, (12, 22, 48, 38)))
+        for region in (
+            (0, 0, 80, 70),
+            (49, 20, 70, 40),
+            (11, 22, 15, 26),
+            (10, 41, 50, 60),
+        ):
+            self.assertFalse(matching_inline(gap, region))
+
+    def test_fraction_requires_aligned_operands(self):
+        from charts import expression_label
+
+        boxes = [
+            (1, 15, 10, 27),
+            (17, 16, 26, 17),
+            (32, 17, 44, 19),
+            (35, 4, 40, 13),
+            (35, 23, 40, 31),
+        ]
+        with patch("charts.plot_word", side_effect=["z=", "2", "u"]):
+            self.assertEqual(expression_label(None, boxes), "z = 2/u")
+        with patch("charts.plot_word", return_value="z=2"):
+            self.assertIsNone(expression_label(None, boxes[:-1]))
+        with patch("charts.plot_word", return_value="g(t)=Int"):
+            self.assertEqual(expression_label(None, boxes[:-1]), "g(t) = ln t")
+        with patch("charts.plot_word", return_value="g(t)=Inx"):
+            self.assertIsNone(expression_label(None, boxes[:-1]))

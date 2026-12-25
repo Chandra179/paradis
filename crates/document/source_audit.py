@@ -221,11 +221,26 @@ def audit(labels, root, output, inline_labels):
     captions = []
     formulas = []
     changes = 0
+    replacements = 0
     with pdf.PdfDocument(root / "input.pdf") as source:
         for i, row in enumerate(rows):
             if row["kind"] == "equation":
                 j = len(formulas)
                 page = read_page(layout, doc, j)
+                for d in page["decisions"]:
+                    if "layout_region" not in d or not d.get("outputs"):
+                        continue
+                    require(
+                        d["reason"] == "inline vector gap"
+                        and not any(
+                            other["reason"] == "layout detection"
+                            and other["task"] == "formula"
+                            and other["region"] == d["layout_region"]
+                            for other in page["decisions"]
+                        ),
+                        "duplicate formula inference",
+                    )
+                    replacements += 1
                 refs = [ref for ref in drafts if ref["index"] == j]
                 gap_page = read_page(output / "inline", inline, j)
                 mask = (
@@ -275,6 +290,7 @@ def audit(labels, root, output, inline_labels):
         "captions": captions,
         "formulas": formulas,
         "inline_outline_changes": changes,
+        **({"layout_crops_replaced": replacements} if replacements else {}),
         "inline_drafts": len(drafts),
         "gaps_only": gap_totals(gaps),
         "with_layout": gap_totals(combined),

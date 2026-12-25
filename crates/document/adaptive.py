@@ -643,6 +643,18 @@ def recover_digits(page, block, table_box, cells, specialists, events, image, wa
     return True
 
 
+def matching_inline(gap, region):
+    """Prefer bounded outlines when a detection fits mostly inside the gap."""
+    width = min(gap[2], region[2]) - max(gap[0], region[0])
+    height = min(gap[3], region[3]) - max(gap[1], region[1])
+    if width <= 0 or height <= 0:
+        return False
+    overlap = width * height
+    return overlap >= 0.9 * (region[2] - region[0]) * (
+        region[3] - region[1]
+    ) and overlap >= 0.4 * (gap[2] - gap[0]) * (gap[3] - gap[1])
+
+
 def route_regions(page, blocks, tables, specialists, warnings, rendered=None, lines=()):
     x, y, _, _ = page.bbox
     width, height = page.width, page.height
@@ -731,7 +743,7 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None, li
         reason = "embedded image" if embedded else "page layout"
         jobs.append(("layout", page.bbox, reason, {}))
 
-    # Schedule after layout so detected regions take precedence. Limit extra
+    # Schedule after layout and before its queued formula crops. Limit extra
     # work to three small-model crops per page, retaining all review flags.
     if specialists.adapters.get("formula", (None,))[0] == "PP-FormulaNet_plus-S":
         gaps = []
@@ -752,16 +764,39 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None, li
         jobs.extend(gaps)
 
     seen = set()
+    replaced = set()
     for task, box, why, context in jobs:
-        if why == "inline vector gap" and any(
-            name == "formula" and reason == "layout detection" and overlaps(box, region)
-            for name, region, reason, _ in jobs
-        ):
+        replacement = None
+        if why == "inline vector gap":
+            candidates = [
+                (region, meta)
+                for name, region, reason, meta in jobs
+                if name == "formula"
+                and reason == "layout detection"
+                and overlaps(box, region)
+            ]
+            matches = [c for c in candidates if matching_inline(box, c[0])]
+            if len(matches) == 1:
+                replacement, meta = matches[0]
+                context = dict(
+                    context,
+                    layout_region=replacement,
+                    layout_score=meta["layout_score"],
+                )
+            elif any(
+                (min(box[2], r[2]) - max(box[0], r[0]))
+                * (min(box[3], r[3]) - max(box[1], r[1]))
+                > 0.2 * (box[2] - box[0]) * (box[3] - box[1])
+                for r, _ in candidates
+            ):
+                continue
+        if why == "layout detection" and task == "formula" and tuple(box) in replaced:
             continue
         left_edge, t, r, bt = box
-        if (task, tuple(box)) in seen:
+        key = (task, tuple(box), why == "inline vector gap")
+        if key in seen:
             continue
-        seen.add((task, tuple(box)))
+        seen.add(key)
         record = dict(task=task, reason=why, region=box, **context)
         events.append(record)
         if task == "inline_math":
@@ -952,6 +987,8 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None, li
                     }
                 )
             record["outputs"] += 1
+        if replacement is not None and record["outputs"]:
+            replaced.add(tuple(replacement))
         record["status"] = "candidate" if record["outputs"] else "no new result"
         if not record["outputs"] and record.get("alternatives"):
             record["status"] = "native retained"

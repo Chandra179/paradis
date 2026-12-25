@@ -283,10 +283,127 @@ def swatch_stroke(image, box):
     return None
 
 
+def plot_word(image, box, mode="7"):
+    left, top, right, bottom = box
+    patch = (
+        image.crop((left - 2, top - 2, right + 2, bottom + 2))
+        .convert("L")
+        .point(lambda v: 255 if v > 190 else v)
+    )
+    factor = 6 if mode == "13" else 4
+    patch = ImageOps.expand(
+        patch.resize((patch.width * factor, patch.height * factor)), 16, 255
+    )
+    return "".join(w for _, _, w, _ in tesseract(patch, segmentation=("--psm", mode)))
+
+
+def expression_label(image, boxes):
+    left = min(a for a, _, _, _ in boxes)
+    top = min(t for _, t, _, _ in boxes)
+    right = max(r for _, _, r, _ in boxes)
+    bottom = max(b for _, _, _, b in boxes)
+    if not (36 <= right - left <= 180 and 9 <= bottom - top <= 36):
+        return None
+    # A fraction rule separates two aligned glyphs. Read each independently.
+    for a, t, r, b in boxes:
+        if r - a < 8 or b - t > 2:
+            continue
+        above = [g for g in boxes if a <= g[0] < g[2] <= r and g[3] <= t - 2]
+        below = [g for g in boxes if a <= g[0] < g[2] <= r and g[1] >= b + 2]
+        if len(above) != 1 or len(below) != 1 or a - left < 15:
+            continue
+        prefix = plot_word(
+            image,
+            (
+                left + 1,
+                min(g[1] for g in boxes if g[0] < a),
+                max(g[2] for g in boxes if g[0] < a) + 1,
+                max(g[3] for g in boxes if g[0] < a),
+            ),
+            "13",
+        )
+        num = plot_word(image, above[0], "10")
+        den = plot_word(image, below[0], "10")
+        if (
+            re.fullmatch("[a-zA-Z]=", prefix)
+            and num.isdecimal()
+            and re.fullmatch("[a-zA-Z]", den)
+        ):
+            return f"{prefix[0]} = {num}/{den}"
+        return None
+    raw = plot_word(image, (left, top, right, bottom))
+    match = re.fullmatch(r"([a-zA-Z]\(([a-z])\))=([Il]n|sin|cos|tan|log)\2", raw)
+    if match:
+        fn, arg, op = match.groups()
+        # Tesseract can read a vertical lowercase ell as capital I.
+        return f"{fn} = {'ln' if op == 'In' else op} {arg}"
+    return None
+
+
+def ungridded_labels(image, geo):
+    x, y, xt, yt, _ = geo
+    pixels = image.load()
+    mask = set()
+    for b in range(yt[0], yt[-1]):
+        for a in range(x + 9, xt[-1]):
+            rgb = pixels[a, b]
+            if max(rgb) - min(rgb) > 30:
+                mask.add((a, b))
+                if len(mask) > 100000:
+                    return []
+    groups = []
+    for blob in connected(mask):
+        xs, ys = zip(*blob, strict=True)
+        box = min(xs), min(ys), max(xs) + 1, max(ys) + 1
+        if box[2] - box[0] <= 20 and box[3] - box[1] <= 22 and len(blob) >= 5:
+            groups.append(box)
+    if len(groups) > 80:
+        return []
+    lines = []
+    for box in sorted(groups):
+        for line in lines:
+            if any(
+                0 <= box[0] - g[2] <= 14 and box[1] <= g[3] + 5 and g[1] <= box[3] + 5
+                for g in line
+            ):
+                line.append(box)
+                break
+        else:
+            lines.append([box])
+    names = []
+    for line in lines[:4]:
+        if word := expression_label(image, line):
+            names.append(word)
+    lines, _ = legend_lines(image, geo)
+    for box in lines[:3]:
+        if match := re.fullmatch(
+            r"([A-Za-z]+)=(-?\d+(?:\.\d+)?)", plot_word(image, box)
+        ):
+            names.append(f"{match[1]} = {match[2]}")
+    # Look below the tick labels for a symbol attached to a vertical leader.
+    if 35 <= image.height - y <= 100:
+        stems = [
+            a
+            for a in range(x + 10, xt[-1])
+            if all(max(pixels[a, b]) < 185 for b in range(y + 6, y + 26))
+        ]
+        for run in list(bands(stems))[:3]:
+            a = round(median(run))
+            end = next(
+                (b for b in range(y + 26, image.height) if max(pixels[a, b]) >= 185),
+                image.height,
+            )
+            if 10 <= image.height - end <= 26:
+                word = plot_word(image, (a - 7, end + 4, a + 7, image.height - 2), "10")
+                if re.fullmatch("[a-zA-Z]", word):
+                    names.append(word)
+    return names
+
+
 def identify_series(image, geo, readings, series):
     x, y, xt, yt, grid = geo
     if not grid:
-        return []
+        return ungridded_labels(image, geo)
     ox, sx = scale(xt, readings[0], x, 1)
     oy, sy = scale(yt, readings[1], y, -1)
     paths = {

@@ -1,0 +1,226 @@
+{
+  "version": "m1b-dev-3",
+  "scope": "Development correction v1. Zero-based draft anchor indices in source order, checked against visual sections. Original scores unchanged.",
+  "reference": {
+    "658": {
+      "order": [
+        0,
+        4,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "reversed_pairs": [
+        [
+          4,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          3
+        ]
+      ]
+    },
+    "659": {
+      "order": [
+        0,
+        4,
+        5,
+        1,
+        2,
+        3,
+        6,
+        7
+      ],
+      "reversed_pairs": [
+        [
+          4,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          5,
+          3
+        ]
+      ]
+    },
+    "660": {
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "reversed_pairs": []
+    },
+    "661": {
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "reversed_pairs": []
+    },
+    "662": {
+      "order": [
+        0,
+        4,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "reversed_pairs": [
+        [
+          4,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          3
+        ]
+      ]
+    }
+  },
+  "corrected_pairs": 12,
+  "input_sha256": "f426870fe28ece7d9f8d86b27908e5f48128f6860e0249deca40195fd0f0a63a",
+  "runs": {
+    "native": {
+      "pages": [
+        {
+          "page": 658,
+          "heading_top_pt": 162,
+          "anchors": 5,
+          "pairs_found": 10,
+          "original_correct": 7,
+          "section_correct": 9
+        },
+        {
+          "page": 659,
+          "heading_top_pt": 238,
+          "anchors": 1,
+          "pairs_found": 0,
+          "original_correct": 0,
+          "section_correct": 0
+        },
+        {
+          "page": 660,
+          "heading_top_pt": null,
+          "anchors": 7,
+          "pairs_found": 21,
+          "original_correct": 17,
+          "section_correct": 17
+        },
+        {
+          "page": 661,
+          "heading_top_pt": null,
+          "anchors": 2,
+          "pairs_found": 1,
+          "original_correct": 1,
+          "section_correct": 1
+        },
+        {
+          "page": 662,
+          "heading_top_pt": 156,
+          "anchors": 3,
+          "pairs_found": 3,
+          "original_correct": 1,
+          "section_correct": 2
+        }
+      ],
+      "totals": {
+        "anchors": 18,
+        "pairs_found": 35,
+        "original_correct": 26,
+        "section_correct": 29
+      }
+    },
+    "tesseract": {
+      "pages": [
+        {
+          "page": 658,
+          "heading_top_pt": 162,
+          "anchors": 8,
+          "pairs_found": 28,
+          "original_correct": 25,
+          "section_correct": 28
+        },
+        {
+          "page": 659,
+          "heading_top_pt": 238,
+          "anchors": 8,
+          "pairs_found": 28,
+          "original_correct": 22,
+          "section_correct": 28
+        },
+        {
+          "page": 660,
+          "heading_top_pt": null,
+          "anchors": 8,
+          "pairs_found": 28,
+          "original_correct": 28,
+          "section_correct": 28
+        },
+        {
+          "page": 661,
+          "heading_top_pt": null,
+          "anchors": 8,
+          "pairs_found": 28,
+          "original_correct": 28,
+          "section_correct": 28
+        },
+        {
+          "page": 662,
+          "heading_top_pt": 156,
+          "anchors": 8,
+          "pairs_found": 28,
+          "original_correct": 25,
+          "section_correct": 28
+        }
+      ],
+      "totals": {
+        "anchors": 40,
+        "pairs_found": 140,
+        "original_correct": 128,
+        "section_correct": 140
+      }
+    }
+  }
+}

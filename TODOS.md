@@ -42,8 +42,9 @@ as the default while evaluating adaptive routing.
   are development examples. The new sample uses five different pages.
 - [x] **Recover missing reading-order pairs.** Locate all 140 pairs and
   [audit section headings](docs/evaluation.md#outlined-numbers-and-column-order).
-- [ ] **Independently review section order.** Adjudicate the 12 disputed
-  pairs on Physics pp. 658, 659 and 662 before changing any labels. Check
+- [x] **Resolve 12 disputed pairs.** [Record corrected section order](docs/results/m1b-dev-3-order-v1.json)
+  on Physics pp. 658, 659 and 662 using visual boundaries and PDF stream order.
+- [ ] **Independently review section order.** Confirm the corrections and check
   additional pages with spanning tables, captions and footnotes.
 - [x] **Audit formula misses.** [Separate crop overlap and notation](docs/evaluation.md#formula-crop-audit)
   on all ten development equations. Preserve the strict scorer.
@@ -61,8 +62,10 @@ as the default while evaluating adaptive routing.
   with raw and outline-checked predictions, with and without layout detection.
 - [x] **Separate formula scoring discrepancies.** Measure original overlap,
   ink overlap and notation matches on automatic ten-page layout output.
+- [x] **Prefer complete inline crops.** [Compare 17 gaps with layout enabled](docs/results/m1b-dev-3-selected.json)
+  and keep the layout fallback when outline recognition yields no output.
 - [ ] **Verify inline math.** Independently label missed and incorrect symbols,
-  especially limits, subscripts and accents. Check when layout crops displace better outlined gaps.
+  especially limits, subscripts and accents. Check punctuation and conflicting regions on new pages.
 - [x] **Test assisted chart tracing.** [Measure 20 estimates and 108 tick positions](docs/evaluation.md#assisted-chart-tracing)
   using supplied x coordinates and manually chosen strokes.
 - [x] **Automate line chart tracing.** [Extract seven series](docs/evaluation.md#automatic-traces-and-source-links)
@@ -75,7 +78,9 @@ as the default while evaluating adaptive routing.
   Check multiple figures, rotated pages and ambiguous markers.
 - [x] **Identify plotted series.** Match four time labels to solid and dashed
   strokes. Test separate legend keys and ambiguous leaders synthetically.
-- [ ] **Expand chart coverage.** Recover the four missing calculus annotations.
+- [x] **Recover calculus annotations.** [Check all nine chart annotations](docs/evaluation.md#inline-crop-selection-and-corrected-section-order)
+  including the function, fraction, area and axis symbol.
+- [ ] **Expand chart coverage.**
   Test separate legends on real pages, crossings,
   missing ticks, nonlinear scales and uncolored lines on independent pages.
 - [ ] **Check tables and charts.** Compare ruled and borderless tables, units,
