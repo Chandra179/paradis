@@ -204,6 +204,48 @@ caption and footnote link to resolve correctly. Apply the accuracy and
 citation targets above. These choices are fixed for this release before
 prediction. Report full-page omissions separately after annotation.
 
+### Score an extraction
+
+Run from the repo root after preparing the subsets above. Use one new
+output root per configuration. Each book must have its own directory.
+For the Tesseract-only baseline, use `--mode adaptive --ocr tesseract`
+with `--models` pointing to an empty directory in place of `--mode native`.
+
+```bash
+set -e
+runs=../m1b-native
+for pdf in ../m1b-inputs/*.pdf
+do
+    name=$(basename "$pdf" .pdf)
+    target/debug/paradis extract "$pdf" --mode native --output "$runs/$name"
+done
+python crates/document/score.py ../M1b-reference.json ../m1b-inputs "$runs" --books ../bench > "$runs/score.json"
+```
+
+Keep reports private because they include expected and extracted text.
+The scorer rejects changed pages, incomplete runs, inconsistent worker
+settings and mismatched source renders. A successful process means the
+report was generated. Inspect `tests` for pass, fail and unmeasured results.
+No score here authorizes M1c.
+
+Match by block kind and geometry before comparing content. For text,
+combine fragments with more than half their area inside the target in
+emitted order when their enclosing box fits at least as well as the best
+single block. Each block can serve one anchor. Missing anchors invalidate
+every affected pair. Collapse whitespace for prose and remove whitespace
+and terminal sentence punctuation for LaTeX. Table comparisons use row
+and column positions. An absent cell cannot match a printed blank.
+HTML grids with row spans are unsupported and reported as misses.
+
+Correctness includes review candidates. Accepted coverage counts matched
+units with no review flag, independently of correctness. The units are
+excerpts, order pairs, cells, formulas, chart points and explicit links.
+A diagram box or footnote text alone earns no link credit. A structured
+link requires a target box and matching caption prefix or footnote marker.
+Chart points are compared in series order. Route records indicate spatial
+overlap only. Whole-page layout requests can touch several objects.
+The report leaves citation correctness and unlabeled regions unmeasured.
+
 ## Measurements by stage
 
 | Stage | Test design and report |

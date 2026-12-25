@@ -248,3 +248,30 @@ ten prose excerpts and five footnote links. AI visual review used Poppler
 text as a starting point for text and order anchors. The separate 2,194
 draft lines have no scoring authority. Full-page review, independent human
 verification and the extraction comparison remain open. **Blocked** for M1c.
+
+### M1b · First automated region scores
+
+**Blocked** for M1c. On 2026-12-25 UTC Codex evaluated revision `35d380c`
+with the working-tree [scorer](evaluation.md#score-an-extraction) on m1b-1.
+Native and adaptive with Tesseract 5.5.0 and no Paddle weights each
+completed all 50 pages on CPU. Their frozen scores were identical. Page
+processing summed to 7.04 s and 31.01 s respectively in one sequential
+trial. Startup and scoring are excluded.
+
+| Target | Observed in each run |
+| --- | --- |
+| Prose | 0 edits in 2,690 normalized characters across ten excerpts |
+| Order | 15/140 correct pairs, 8 reversed, 117 missing |
+| Tables | 15/253 exact cells, all flagged, 238 missing, no accepted sign sample |
+| Equations | 0/10 structured formulas |
+| Charts | 0/5 printed label sets and 0/20 points |
+| Diagrams | 5/5 boxes localized, 0/5 explicit caption links |
+| Footnotes | 4/5 exact texts in matching regions, 0/5 explicit marker links |
+
+The lightweight adaptive run recorded 14 unavailable layout requests and
+one unavailable formula request. OCR overlapped nine marked tables without
+returning their structure. The only matching grid came from Accounting
+page 712. Test the full specialist configuration before choosing a router.
+Sixteen additional accounting grids (242 cells) were transcribed from
+rendered pages by AI after extraction and kept separate. Full-page labels,
+independent human review and the remaining CPU comparisons are outstanding.

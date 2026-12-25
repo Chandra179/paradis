@@ -6,15 +6,19 @@ as the default while evaluating adaptive routing.
 
 - [x] **Prepare the region reference set.** Pin the 50 evaluation pages,
   seven categories, visual targets and [scoring policy](docs/evaluation.md#reference-set-m1b-1).
+- [x] **Automate region scoring.** [Score verified runs](docs/evaluation.md#score-an-extraction)
+  with separate recognition, review and accepted coverage counts.
 - [ ] **Complete the page review.** Check remaining text, reading order and
   unlabeled regions against the PDF. Record independent human corrections
-  separately. Keep the automatic drafts out of the scoring set.
+  separately. Keep automatic drafts and the 16 supplemental tables outside
+  the frozen m1b-1 score.
 - [ ] **Compare formula models.** Test more lightweight models and a small
   model with selective large-model verification. Count wrong expressions that
   bypass verification, including the known error on `cf(x)`.
 - [ ] **Recover inline math.** Extract missing symbols from partially populated
   cells. Preserve native text and link each candidate to its source region.
-- [ ] **Check tables and charts.** Compare ruled and borderless tables, units,
+- [ ] **Check tables and charts.** Test layout detection on embedded table
+  images using development pages before the next comparison. Compare ruled and borderless tables, units,
   signs, series labels and values against the rendered PDF. Separate printed
   values from estimates. Keep unverified chart results under review.
 - [ ] **Compare routing and performance.** Run all supported CPU modes on the

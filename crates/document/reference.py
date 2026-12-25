@@ -175,10 +175,9 @@ def load_release(path, books):
     return data
 
 
-def prepare_inputs(data, books, output):
-    """Keep each book separate and retain the mapping to original physical pages."""
+def verify_subset(source, target, pages):
+    """Recheck the mapping even when a manifest and subset were copied together."""
     import pypdfium2 as pdf
-    from pypdf import PdfReader, PdfWriter
 
     def render_hash(doc, index):
         page = doc[index]
@@ -187,6 +186,19 @@ def prepare_inputs(data, books, output):
             return image.size, hashlib.sha256(image.tobytes()).digest()
         finally:
             page.close()
+
+    with pdf.PdfDocument(source) as original, pdf.PdfDocument(target) as sample:
+        require(len(sample) == len(pages), "wrong subset size")
+        for index, n in enumerate(pages):
+            require(
+                render_hash(original, n - 1) == render_hash(sample, index),
+                f"render changed: {source.name} p. {n}",
+            )
+
+
+def prepare_inputs(data, books, output):
+    """Keep each book separate and retain the mapping to original physical pages."""
+    from pypdf import PdfReader, PdfWriter
 
     output.mkdir(exist_ok=False)
     manifest = {"reference": RELEASE, "policy": POLICY, "inputs": {}}
@@ -199,13 +211,7 @@ def prepare_inputs(data, books, output):
         for n in pages:
             writer.add_page(reader.pages[n - 1])
         writer.write(target)
-        with pdf.PdfDocument(source) as original, pdf.PdfDocument(target) as sample:
-            require(len(sample) == len(pages), "wrong subset size")
-            for index, n in enumerate(pages):
-                require(
-                    render_hash(original, n - 1) == render_hash(sample, index),
-                    f"render changed: {name} p. {n}",
-                )
+        verify_subset(source, target, pages)
         with target.open("rb") as stream:
             manifest["inputs"][name] = {
                 "original_sha256": digest,
