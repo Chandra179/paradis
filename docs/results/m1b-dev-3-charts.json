@@ -1,0 +1,81 @@
+{
+  "version": "m1b-dev-3",
+  "scope": "Assisted development probe, given chart pages, stroke choices and reference x coordinates. Review only.",
+  "source_sha256": "0d99c7cb26a186f0937f4f8f8eed88dcc93a3f945ed77a857874fb65a6ed6eb3",
+  "pages": [
+    {
+      "page": 768,
+      "book": "university-physics-volume-1",
+      "stroke": "solid",
+      "points": 4,
+      "within_tolerance": 4,
+      "max_axis_fraction_error": 0.007066875,
+      "ticks": 30,
+      "numeric_ticks_correct": 30,
+      "ticks_missing": 0,
+      "full_labels_correct": false,
+      "seconds": 0.4110599310006364
+    },
+    {
+      "page": 774,
+      "book": "university-physics-volume-1",
+      "stroke": "dashed",
+      "points": 4,
+      "within_tolerance": 4,
+      "max_axis_fraction_error": 0.024383333333333337,
+      "ticks": 28,
+      "numeric_ticks_correct": 28,
+      "ticks_missing": 0,
+      "full_labels_correct": false,
+      "seconds": 0.8225594690011349
+    },
+    {
+      "page": 775,
+      "book": "university-physics-volume-1",
+      "stroke": "solid",
+      "points": 4,
+      "within_tolerance": 4,
+      "max_axis_fraction_error": 0.0122,
+      "ticks": 18,
+      "numeric_ticks_correct": 18,
+      "ticks_missing": 0,
+      "full_labels_correct": false,
+      "seconds": 0.8690145639993716
+    },
+    {
+      "page": 636,
+      "book": "calculus-volume-1",
+      "stroke": "solid",
+      "points": 4,
+      "within_tolerance": 4,
+      "max_axis_fraction_error": 0.0032012500000000166,
+      "ticks": 16,
+      "numeric_ticks_correct": 13,
+      "ticks_missing": 3,
+      "full_labels_correct": false,
+      "seconds": 0.8499546500024735
+    },
+    {
+      "page": 638,
+      "book": "calculus-volume-1",
+      "stroke": "solid",
+      "points": 4,
+      "within_tolerance": 4,
+      "max_axis_fraction_error": 0.005787142857142856,
+      "ticks": 16,
+      "numeric_ticks_correct": 14,
+      "ticks_missing": 2,
+      "full_labels_correct": false,
+      "seconds": 0.3136172049999004
+    }
+  ],
+  "totals": {
+    "points": 20,
+    "within_tolerance": 20,
+    "ticks": 108,
+    "numeric_ticks_correct": 103,
+    "ticks_missing": 5,
+    "full_labels_correct": 0,
+    "seconds": 3.266205819003517
+  }
+}

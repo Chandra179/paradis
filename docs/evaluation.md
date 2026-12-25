@@ -718,3 +718,36 @@ nonblank selectable glyph box. Both previously skipped accounting grids
 passed this check on their saved regions. A generated invisible word
 failed it. Overprinted text can still pass, and faint text can trigger
 extra inference. Keep the tables under review.
+
+### Assisted chart tracing
+
+The [five-page probe](results/m1b-dev-3-charts.json) asks how accurately
+we can read a colored line at a given x coordinate. It uses the draft chart
+pages, their reference x coordinates and a manually chosen stroke. Physics
+p. 768 uses the solid line and p. 774 the dashed line. The other plots
+use a single solid curve. No reference y values or axis scales enter tracing.
+
+Each page has one native figure. At 144 dpi the probe finds long axes,
+checks for regularly spaced grid lines or ticks and reads tick crops with
+Tesseract. A majority of non-origin ticks must support a common scale.
+It retries inconsistent labels separately and leaves missing values blank.
+The probe samples colored strokes by connected component width, which can
+fail on annotations, intersections, other resolutions or broken lines.
+
+All 20 estimates fell within 5% of the axis span. The largest difference
+was 2.44%. Numeric OCR matched 103 of 108 draft tick positions. Four
+missing positions represent two shared origins, and one is an x tick on
+Calculus p. 636. Numeric equality ignores formatting. Axis names, units,
+annotations and series identities still require review. No chart had all
+printed labels extracted. The 3.27 s total covers geometry, OCR and tracing
+after rendering. The automatic CLI benchmark remains unchanged.
+
+Unpack M1b-charts.zip into a private directory and set `p` to that directory.
+Run from the repository root with Tesseract English available.
+
+```sh
+OMP_THREAD_LIMIT=1 python crates/document/chart_trial.py "$p/labels.json" "$p/ink" "$p/new"
+```
+
+The private predictions contain the source region, pixel geometry, tick
+readings and estimated points. Keep estimates separate from printed values.

@@ -4,6 +4,13 @@
 See the [M1b checklist](../TODOS.md) for next steps and the
 [architecture](architecture.md) for crate boundaries.
 
+## M1b chart probe
+
+[Assisted tracing](evaluation.md#assisted-chart-tracing) recovered 20/20
+estimates within tolerance on five development charts. The caller supplied
+x coordinates and selected the curves. Automatic series and label extraction
+remain open for DOC-002. Keep M1c blocked.
+
 ## M1b formula and inline review
 
 The [crop audit](evaluation.md#formula-crop-audit) found that seven of ten

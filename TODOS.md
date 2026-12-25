@@ -57,6 +57,10 @@ as the default while evaluating adaptive routing.
   in partially populated cells. Preserve native text and link review candidates.
 - [ ] **Verify inline math.** Independently label missed and incorrect symbols,
   especially limits, subscripts and accents. Measure coverage with layout enabled.
+- [x] **Test assisted chart tracing.** [Measure 20 estimates and 108 tick positions](docs/evaluation.md#assisted-chart-tracing)
+  using supplied x coordinates and manually chosen strokes.
+- [ ] **Automate chart selection.** Identify series, axes, units and annotations
+  without reference inputs. Test crossing lines, missing ticks and nonlinear scales.
 - [ ] **Check tables and charts.** Compare ruled and borderless tables, units,
   signs, series labels and values against the rendered PDF. Separate printed
   values from estimates. Keep unverified chart results under review.
