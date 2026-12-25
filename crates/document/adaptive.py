@@ -518,10 +518,33 @@ def route_regions(page, blocks, tables, specialists, warnings):
 
 def column_lines(page, lines, tables):
     """Read left then right within runs separated by spanning lines or grids."""
-    from pdfplumber.utils import extract_text, objects_to_bbox
+    from statistics import median
 
-    middle = page.bbox[0] + page.width / 2
+    from pdfplumber.utils import objects_to_bbox
+    from pdfplumber.utils.text import LIGATURES
+
+    if not lines:
+        return []
+    center = page.bbox[0] + page.width / 2
     margin = page.width * 0.015
+
+    # Unequal margins can put the gutter slightly off the page midpoint.
+    # Count interrupted lines, so a single wide heading has only one vote.
+    def interruptions(x):
+        return sum(
+            any(
+                c["x0"] < x + margin and c["x1"] > x - margin and c["text"].strip()
+                for c in line["chars"]
+            )
+            for line in lines
+            if line["x0"] < x + margin and line["x1"] > x - margin
+        )
+
+    middle = min(
+        (center + i * page.width / 200 for i in range(-7, 8)),
+        key=lambda x: (interruptions(x), abs(x - center)),
+    )
+    body_height = median(line["bottom"] - line["top"] for line in lines)
     grids = [table.bbox for table in tables]
     pending = []
     original = []
@@ -540,8 +563,29 @@ def column_lines(page, lines, tables):
         original.clear()
         pending.clear()
 
-    for line in lines:
-        if any(line["top"] < b and line["bottom"] > t for _, t, _, b in grids):
+    for index, line in enumerate(lines):
+        # Keep isolated running headers and footers outside the column flow.
+        if len(lines) > 1 and (
+            (index == 0 and lines[1]["top"] - line["bottom"] > 2 * body_height)
+            or (
+                index == len(lines) - 1
+                and line["top"] - lines[-2]["bottom"] > 2 * body_height
+            )
+        ):
+            flush()
+            ordered.append(line)
+            continue
+        # Decorative sidebars can look like full-height tables. Only stop
+        # at intersecting grids or a larger section heading above both columns.
+        if any(
+            line["top"] < b
+            and line["bottom"] > t
+            and line["x0"] < r
+            and line["x1"] > lft
+            for lft, t, r, b in grids
+        ) or (
+            line["x1"] <= middle and line["bottom"] - line["top"] > 1.2 * body_height
+        ):
             flush()
             ordered.append(line)
             continue
@@ -549,15 +593,28 @@ def column_lines(page, lines, tables):
             original.append(line)
             pending.append(line)
             continue
-        chars = [c for c in line["chars"] if c["text"].strip()]
-        left = [c for c in chars if c["x1"] <= middle - margin]
-        right = [c for c in chars if c["x0"] >= middle + margin]
-        if not left or not right or len(left) + len(right) != len(chars):
+        # Multi-character glyphs can repeat the same object once per character.
+        chars = list({id(c): c for c in line["chars"] if c["text"].strip()}.values())
+        left = [c for c in chars if c["x1"] <= middle]
+        right = [c for c in chars if c["x0"] >= middle]
+        # pdfplumber omits spaces from line["chars"]. Split the original
+        # string only when its non-space characters map to the two runs.
+        left_text = "".join(LIGATURES.get(c["text"], c["text"]) for c in left)
+        right_text = "".join(LIGATURES.get(c["text"], c["text"]) for c in right)
+        positions = [i for i, ch in enumerate(line["text"]) if not ch.isspace()]
+        if (
+            not left
+            or not right
+            or len(left) + len(right) != len(chars)
+            or min(c["x0"] for c in right) - max(c["x1"] for c in left) < 2 * margin
+            or "".join(line["text"][i] for i in positions) != left_text + right_text
+        ):
             flush()
             ordered.append(line)
             continue
         original.append(line)
-        for side in (left, right):
+        split = positions[len(left_text)]
+        for side, text in ((left, line["text"][:split]), (right, line["text"][split:])):
             x0, top, x1, bottom = objects_to_bbox(side)
             pending.append(
                 {
@@ -565,9 +622,7 @@ def column_lines(page, lines, tables):
                     "top": top,
                     "x1": x1,
                     "bottom": bottom,
-                    "text": extract_text(
-                        [c for c in line["chars"] if x0 <= c["x0"] and c["x1"] <= x1]
-                    ).strip(),
+                    "text": text.strip(),
                 }
             )
     flush()

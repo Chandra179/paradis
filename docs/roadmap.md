@@ -4,6 +4,13 @@
 See the [M1b checklist](../TODOS.md) for next steps and the
 [architecture](architecture.md) for crate boundaries.
 
+## M1b reading order trial
+
+The [five-page trial](results/openstax-columns.json) found 35 of 40 anchors
+after the adaptive routing fix. All 106 matched pairs were in order.
+Five marginal box misses cost 34 pairs. See the [method](evaluation.md#physics-column-trial).
+Use fresh pages with independent labels before deciding whether to advance.
+
 ## Prototype boundary
 
 Option B runs through M5b. Review a book-only report against the frozen

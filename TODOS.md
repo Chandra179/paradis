@@ -28,6 +28,8 @@ as the default while evaluating adaptive routing.
   and warn on conflicting cells.
 - [ ] **Reduce unnecessary inference.** Test incomplete native grids,
   raster tables, merged headings and signs before skipping a specialist.
+- [x] **Test real columns.** [Five physics pages](docs/results/openstax-columns.json)
+  now count as development examples. Replace them before held-out testing.
 - [ ] **Verify reading order.** Measure missing anchors and pair accuracy
   on real columns with spanning headings, tables, captions and footnotes.
 - [ ] **Audit formula misses.** Check box padding and equivalent LaTeX

@@ -1,0 +1,129 @@
+{
+  "scope": "AI visual draft, development only. Exclude these pages from future held-out evaluation.",
+  "source": "m1b-candidate-2",
+  "book": "university-physics-volume-1",
+  "anchors_sha256": "f8a012a02c20ac0418617b9138a09f35756904d176c13034572e3291da37ade2",
+  "input_sha256": "0aaeeb55a5a42b07be471d0ed424326fa5c0fe62e56c7752d9cffe9f6c7d6391",
+  "minimum_iou": 0.75,
+  "anchors_per_page": 8,
+  "pairs_per_page": 28,
+  "runs": {
+    "native": {
+      "page_seconds": 0.8037770390001242,
+      "worker_peak_rss_kib": 38756,
+      "pages": [
+        {
+          "page": 452,
+          "anchors": 3,
+          "found": 3,
+          "correct": 2
+        },
+        {
+          "page": 453,
+          "anchors": 2,
+          "found": 1,
+          "correct": 0
+        },
+        {
+          "page": 454,
+          "anchors": 2,
+          "found": 1,
+          "correct": 1
+        },
+        {
+          "page": 457,
+          "anchors": 4,
+          "found": 6,
+          "correct": 5
+        },
+        {
+          "page": 459,
+          "anchors": 4,
+          "found": 6,
+          "correct": 6
+        }
+      ],
+      "anchors": 15,
+      "found": 17,
+      "correct": 14
+    },
+    "before": {
+      "page_seconds": 4.647116276000361,
+      "worker_peak_rss_kib": 82420,
+      "pages": [
+        {
+          "page": 452,
+          "anchors": 3,
+          "found": 3,
+          "correct": 2
+        },
+        {
+          "page": 453,
+          "anchors": 2,
+          "found": 1,
+          "correct": 0
+        },
+        {
+          "page": 454,
+          "anchors": 2,
+          "found": 1,
+          "correct": 1
+        },
+        {
+          "page": 457,
+          "anchors": 4,
+          "found": 6,
+          "correct": 5
+        },
+        {
+          "page": 459,
+          "anchors": 4,
+          "found": 6,
+          "correct": 6
+        }
+      ],
+      "anchors": 15,
+      "found": 17,
+      "correct": 14
+    },
+    "adaptive": {
+      "page_seconds": 6.659387858000173,
+      "worker_peak_rss_kib": 98184,
+      "pages": [
+        {
+          "page": 452,
+          "anchors": 8,
+          "found": 28,
+          "correct": 28
+        },
+        {
+          "page": 453,
+          "anchors": 7,
+          "found": 21,
+          "correct": 21
+        },
+        {
+          "page": 454,
+          "anchors": 7,
+          "found": 21,
+          "correct": 21
+        },
+        {
+          "page": 457,
+          "anchors": 6,
+          "found": 15,
+          "correct": 15
+        },
+        {
+          "page": 459,
+          "anchors": 7,
+          "found": 21,
+          "correct": 21
+        }
+      ],
+      "anchors": 35,
+      "found": 106,
+      "correct": 106
+    }
+  }
+}

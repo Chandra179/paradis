@@ -471,3 +471,37 @@ python "$repo/crates/document/setup_models.py" ../models --formula-small
 python "$repo/crates/document/formula_bench.py" ../models/PP-FormulaNet_plus-S --batch 1 4 1
 python "$repo/crates/document/formula_bench.py" ../models/PP-FormulaNet_plus-L --batch 4
 ```
+
+### Physics column trial
+
+The [development results](results/openstax-columns.json) use PDF pages
+452, 453, 454, 457 and 459 from University Physics Volume 1 in the
+candidate packet. These five pages are now development data. Replace
+them for a held-out evaluation. The original m1b-1 results remain unchanged.
+
+An AI reviewer marked four single-line anchors per column from the images before
+examining predictions. These AI annotations await independent review.
+The private archive contains the labels, five-page PDF, runs and scores.
+To rescore, extract the archive to a private directory and run
+`PYTHONPATH=crates/document python /path/to/orders.py native before adaptive`
+from the repository root. The script uses the existing region scorer and
+checks each extracted page against its document manifest.
+
+| Mode | Anchors / 40 | Pairs found / 140 | Correct / 140 | Page time |
+| --- | ---: | ---: | ---: | ---: |
+| Native | 15 | 17 | 14 | 0.80 s |
+| Adaptive Tesseract at 0a29653 | 15 | 17 | 14 | 4.65 s |
+| Adaptive Tesseract with column fix | 35 | 106 | 106 | 6.66 s |
+
+Each timing sums five fresh CPU page times from one run with no Paddle
+models. Repeat under controlled load before drawing speed conclusions.
+Full-height margin decorations detected as grids previously blocked
+column processing. Adaptive mode now checks horizontal overlap, searches
+near the center for a gutter and preserves spaces when splitting lines.
+The counts of each whitespace-delimited native word matched the native
+baseline on every page. This check cannot establish transcription accuracy.
+
+The five remaining anchor misses had IoU between 0.722 and 0.748 against
+the draft boxes. The 0.75 cutoff stayed fixed. Missing anchors count
+against the overall 106/140 score (75.7%). Independently check the box
+boundaries and test pages with actual spanning tables and footnotes next.

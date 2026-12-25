@@ -227,6 +227,32 @@ class RoutingTests(TestCase):
             ["Chapter One", *expected, "Another heading", "One Two"],
         )
 
+    def test_offset_columns_ignore_sidebar_and_preserve_word_spaces(self):
+        stream = BytesIO()
+        canvas = Canvas(stream, pagesize=(480, 360))
+        canvas.setFont("Helvetica", 9)
+        for i in range(4):
+            canvas.drawRightString(245, 310 - i * 15, f"Left hand {i}")
+            canvas.drawString(265, 310 - i * 15, f"Right hand {i}")
+        canvas.save()
+        with pdfplumber.open(stream) as pdf:
+            page = pdf.pages[0]
+            raw = page.extract_text_lines()
+            # Simulate a glyph mapped to two characters. pdfplumber has
+            # one entry per character, both referencing the same object.
+            glyph = raw[0]["chars"][0]
+            glyph["text"] = "Le"
+            glyph["x1"] = raw[0]["chars"][1]["x1"]
+            raw[0]["chars"][1] = glyph
+            sidebar = SimpleNamespace(bbox=(0, 0, 20, 360))
+            lines = column_lines(page, raw, [sidebar])
+            grid = SimpleNamespace(bbox=(160, 0, 320, 360))
+            self.assertEqual(column_lines(page, raw, [grid]), raw)
+        self.assertEqual(
+            [line["text"] for line in lines],
+            [f"{side} hand {i}" for side in ("Left", "Right") for i in range(4)],
+        )
+
     def test_vector_chart_only_routes_printed_labels(self):
         self.page.rects = [{}, {}]
 
