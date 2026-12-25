@@ -5,11 +5,78 @@ to ask about in **one factual nonfiction book at a time**. It will suggest
 findings on its own, show how each follows from the book, and let you challenge
 the interpretation.
 
-**Current state** — The repository contains the Lux starter application.
-The Rust executable loads configuration, migrates SQLite and exits. The React
-frontend runs in Vite. PDF ingestion, discovery, the graph explorer and HTTP
-endpoints are planned. See [local development](#local-development) for what
-runs today.
+**Current state** — A standalone Rust CLI extracts local PDFs through a
+Python worker. The separate Lux starter still migrates SQLite and exits.
+The React frontend runs in Vite. Discovery, graph exploration and HTTP
+endpoints are planned.
+
+## Extract a PDF
+
+From the repository root on Linux with Rust and Python 3.12, create an
+environment outside the repository. Keep it active when running the CLI.
+
+```bash
+python3 -m venv ../ocr
+source ../ocr/bin/activate
+python -m pip install pdfplumber==0.11.11 reportlab==5.2.0
+cargo build --locked -p paradis-document
+python crates/document/smoke.py
+target/debug/paradis extract book.pdf --output ../results/native
+```
+
+Native mode reads selectable text, ruled tables and image locations. An
+image-only page needs OCR. For CPU OCR, install the extra dependencies and
+download models once while online. The two mobile models take about 21 MiB.
+
+```bash
+python -m pip install paddlepaddle==3.3.1 'paddleocr[doc-parser]==3.8.0' tokenizers==0.22.2
+python crates/document/setup_models.py ../models
+target/debug/paradis extract book.pdf --output ../results/hybrid --mode hybrid --models ../models
+```
+
+Use a separate output directory for each mode. `paddle` runs OCR on every
+page. `hybrid` keeps native results and uses OCR on pages with images or no
+selectable text. It skips OCR regions overlapping native lines. The experimental
+`structure` mode uses PP-StructureV3. Chart transcription is disabled because the tested
+checkpoint left model weights uninitialized. Run the model
+setup command with `--structure` for the full set (about 1.6 GiB).
+CPU is the default. `--device gpu` requires a compatible NVIDIA installation
+and GPU build of PaddlePaddle. GPU quality has not been evaluated.
+
+### Adaptive region extraction (M1b experiment)
+
+Install Tesseract 5 with English data for CPU text recognition, or use
+`--ocr paddle` with the mobile models above. For optional layout, table
+and formula recognition, use the Paddle dependencies above and run
+
+```bash
+python crates/document/setup_models.py ../models --structure
+target/debug/paradis extract book.pdf --mode adaptive --ocr tesseract --models ../models --output ../results/adaptive
+```
+
+For Tesseract alone, omit the setup and point `--models` at an empty
+directory. Missing specialists appear as `unavailable`. The router can miss
+regions. Check the PDF even if there are no warnings. Each specialist block
+references a zero-based entry in the page's `decisions` array and requires
+review. Native mode remains the CLI default.
+
+### Inspect results
+
+Open `document.json` to locate zero-based page files. Each block has a
+normalized bounding box in left, top, right, bottom order on the displayed
+page. Compare results against `source.pdf`. Figures are region references.
+Tables, equations and figures have separate JSON files when detected. Treat
+model output as untrusted data, including any table HTML. Read
+`diagnostics.json` for review flags and `benchmark.json` for worker timings
+and Linux peak RSS. The projection scales page time only. This includes
+lazy model loads in adaptive mode and excludes initial setup and file hashing.
+Worker RSS excludes subprocesses such as Tesseract.
+
+Re-run the identical command to resume a partial run. Use a fresh directory
+after changing the PDF, adapter or models. Keep output private because it
+includes the original PDF and extracted text. To try a generated fixture,
+run `python crates/document/fixture.py ../sample.pdf` and use that file as
+the input. No API key or database is needed.
 
 ## Project guide
 
@@ -119,10 +186,15 @@ live in `crates/server/src`.
 ### Backend checks
 
 ```bash
-cargo fmt --all --check
-cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --workspace --locked
+python -m pip install -r crates/document/requirements-check.txt
+make check
 ```
+
+Use Python 3.12 in the active virtual environment and install Tesseract
+with English data. This runs Rust formatting, linting and tests, Ruff,
+workspace and documentation checks, extraction fixtures and a Z3 proof.
+The proof covers the crop mapping over exact real numbers. Runtime checks
+and tests cover floating-point outputs. No Paddle weights are needed.
 
 Run `make verify` for the dependency audit and `make build` for a release build.
 

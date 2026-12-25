@@ -42,7 +42,7 @@ jobs:
         run: npm run build --prefix web
 
   ci:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -53,14 +53,16 @@ jobs:
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
-      - name: Format
-        run: cargo fmt --all --check
+      - name: Install extraction check dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+          python3.12 -m venv "$RUNNER_TEMP/checks"
+          "$RUNNER_TEMP/checks/bin/pip" install -r crates/document/requirements-check.txt
+          echo "$RUNNER_TEMP/checks/bin" >> "$GITHUB_PATH"
 
-      - name: Lint
-        run: cargo clippy --locked --workspace --all-targets -- -D warnings
-
-      - name: Test
-        run: cargo test --workspace --locked
+      - name: Check workspace and extraction
+        run: make check
 
   audit:
     runs-on: ubuntu-latest

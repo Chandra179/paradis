@@ -7,15 +7,18 @@ WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates/server/Cargo.toml crates/server/Cargo.toml
 COPY crates/example/Cargo.toml crates/example/Cargo.toml
-RUN mkdir crates/server/src crates/example/src \
+COPY crates/core/Cargo.toml crates/core/Cargo.toml
+COPY crates/document/Cargo.toml crates/document/Cargo.toml
+RUN mkdir crates/server/src crates/example/src crates/core/src crates/document/src \
     && echo 'fn main() {}' > crates/server/src/main.rs \
-    && touch crates/example/src/lib.rs \
+    && echo "fn main() {}" > crates/document/src/main.rs \
+    && touch crates/example/src/lib.rs crates/core/src/lib.rs \
     && cargo build --release --locked
 
 # Cargo decides freshness by mtime and COPY keeps the context's (older)
 # timestamps, so touch the sources to force a rebuild over the stubs.
 COPY crates/ crates/
-RUN find crates/server/src crates/example/src -type f -name '*.rs' -exec touch {} + \
+RUN find crates/server/src crates/example/src crates/core/src crates/document/src -type f -name '*.rs' -exec touch {} + \
     && cargo build --release --locked \
     && strip target/release/lux-server
 

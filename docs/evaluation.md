@@ -24,8 +24,9 @@ otherwise miss and can independently check them.
 
 The [roadmap](roadmap.md) is the release checklist. This is a manual review
 process. The [existing CI workflow](../.github/workflows/ci.yml) checks the
-starter build, tests, lint, dependency policy and container build. It cannot
-yet enforce the product benchmarks or reader judgments below.
+workspace, document extraction fixtures, coordinate proof, documentation,
+dependency policy and container build. Product benchmarks and reader
+judgments require separate evidence.
 
 1. **Before implementation**, select the requirement IDs and the positive,
    negative and failure cases. Specify expected outcomes and what to measure.
@@ -59,24 +60,130 @@ installed, run the applicable commands. Run `make web-install` first on a
 fresh checkout. Check each command's exit status.
 
 ```bash
-cargo fmt --all --check
-cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --workspace --locked
+make check
 make web-lint web-typecheck web-build
 ```
 
 Use `make verify` for dependency changes. Test migrations with an isolated
 database. Never run destructive recovery tests on a reader's library.
 
+## Prototype gates
+
+**Required invariants.** Resolve 100% of presented references to the right
+snapshot and retain 100% of prior citations after correction and restore.
+Accept zero fabricated, dangling, cross-book or circular justifications.
+Require zero annotation leaks and zero candidate, token or spending limit
+violations. Check supported arithmetic against exact expected results on
+all applicable fixtures. Abstaining on a required positive case fails it.
+
+**Provisional targets.** Calibrate on development books, then freeze sample
+sizes and thresholds before held-out evaluation. Start with at least 90%
+candidate recall for each active type and 90% D4 precision. These are
+proposals, not measured results. Predeclare D2 and D5 quality thresholds and
+the minimum worthwhile reader benefit for the M5b comparison.
+Freeze book-wide caps before M5a. An empty denominator
+supplies no evidence of passing.
+
+### M5a retrieval benchmark
+
+Label relevant unordered statement pairs independently of retrieval. Include
+distant chapters, paraphrases, common terms, aliases and misleading matches.
+Compare lexical, lexical plus structured, and optionally embedding-assisted
+retrieval under equal limits. Keep tuning books separate. Divide unique gold
+pairs retrieved after truncation by all labeled positive pairs per type.
+Report counts, missed pairs and low-vocabulary-overlap recall separately.
+For multi-passage findings also count complete sets of required links.
+
+Scale from 1,000 to 5,000 and 10,000 statements, including a frequent-key
+stress case. Enforce at most 20 candidates per statement and the total book
+cap. Record index build time, postings and edges visited, unique comparisons,
+actual LLM calls, tokens, latency, memory and cost. Inspect query plans for
+full scans per statement or all-pairs joins even when output is capped.
+Measure how much recall is lost at each limit.
+
+### Discovery checks by type
+
+Use the [prototype fixtures](mvp.md#mvp-acceptance-checks) and later the
+[full workflow](mvp.md#later-workflow-checks). For each active type record
+true positives, false positives, misses, abstentions and skips. Calculate
+precision as correct findings divided by findings shown and recall as known
+findings recovered divided by known findings. Review unexpected valid finds
+separately. Distinguish retrieval misses from reasoning and ranking errors.
+
+| Gate | Type | Additional check |
+| --- | --- | --- |
+| M5b | D2 | Count distinct corroborated events and false recurrences from retellings. |
+| M5b | D4 | Check comparability of entity, metric, basis, period and scope. Count false contradictions. |
+| M5b | D5 | Verify signs, headers, units, dates and trend direction. Report arithmetic errors separately. |
+| M5c | D1 | Check each proposed causal step, competing explanations and unjustified claims of proof. |
+| M5c | D3 | Remove a necessary bridge and count dependencies still asserted without support. |
+| M5c | D6 | Validate direction and evidence for each edge independently of the feedback loop. |
+| M5c | D8 | Restore a withheld record and count false gaps. Incomplete search must remain explicit. |
+| M5d | D7 | Review the mapped relationships and where the analogy breaks. Include shared-word decoys. |
+| M5d | D9 | Rate grounding, plausibility, alternatives and whether an observation could distinguish them. |
+
+## Extraction benchmark
+
+Use a proposed 50 manually annotated pages for the initial comparison.
+Assign each page one primary category to keep the total auditable. Label
+all relevant regions, reading order, printed text and expected values.
+
+| Primary content | Pages | Compare against the PDF |
+| --- | ---: | --- |
+| Prose | 10 | Character edits divided by reference characters |
+| Multiple columns | 5 | Correctly ordered reference block pairs |
+| Financial tables | 10 | Cell values, row and column headers, units, signs and merged cells |
+| Equations | 10 | Exact transcription after fixed whitespace normalization, including subscripts |
+| Charts | 5 | Series labels, printed values and error of estimates by series |
+| Diagrams | 5 | Region overlap and caption links |
+| Mixed layouts and footnotes | 5 | Reading order and footnote links |
+
+Compare adaptive routing with both OCR providers, native extraction,
+page-level hybrid and PP-StructureV3 with chart parsing where available
+on the same inputs. Include PaddleOCR-VL where hardware permits. Test without
+network access after installing models. Record engine, model, runtime,
+hardware, device, rendering settings and fixture versions. Require a complete
+CPU trial. Repeat supported modes on NVIDIA when available. Compare changes
+in text, numbers, regions and review flags against CPU results. Report any
+unavailable combination as untested with a reason. An unavailable GPU does
+not block the CPU path. Require the same quality gates before enabling a GPU
+path for readers.
+
+Score routing separately from recognition. For each labeled region record
+whether the correct specialist was requested, whether it ran and whether
+its result was correct. Count duplicate and unnecessary requests. Compare
+cold wall time, page time, lazy loads, cache hits, unavailable tasks and
+peak memory including child processes. Run [the automated checks](../README.md#backend-checks) before comparing real PDFs.
+
+**Provisional quality targets** are ≤1% prose character error, ≥98% correct
+reading-order pairs, ≥98% exact table cells and ≥95% exact formulas. Count
+omissions as errors. Require 100% correct financial signs for accepted values
+and 100% correct page references and valid source regions for accepted
+citations. Check that each highlighted region contains its intended evidence.
+Report accepted, flagged, missed and spurious items per category. Divide
+accepted reference matches by all reference items for coverage. Freeze
+minimum coverage by category, region tolerances and other quality cutoffs
+before scoring held-out pages. Empty samples cannot pass.
+
+**Measurement only** for the first run includes cold model load time,
+installed model size, warm time per page, throughput, peak RAM and VRAM
+where applicable. Include subprocess resources. Label 500-page projections
+separately from measured full-book times. Compare eligible strategies on
+coverage and accuracy first, then runtime and memory. Record why the selected
+strategy won and which content still requires review.
+
 ## Measurements by stage
 
 | Stage | Test design and report |
 | --- | --- |
-| M1 | Build an in-memory claim with two premises. Resolve both to the correct document version and page. Change one premise and verify the old claim still resolves. Count invalid references correctly rejected. |
-| M2 | Start with a proposed 50 annotated pages across prose, multi-column layouts, financial tables, charts, equations and diagrams. Measure character error rate, reading order, exact signed cell values with headers, table structure, chart error by series, formula fidelity, region overlap, pages per second and peak memory. Report failures by content type. |
+| M1a | Round-trip valid anchors, including rotated and cropped pages. Reject invalid page indices, non-finite, inverted, empty and out-of-bounds boxes. Distinguish identical coordinates in different documents and versions. |
+| M1b | Run the extraction benchmark. Simulate missing models, unavailable GPU, malformed subprocess output and interruption. Verify explicit diagnostics and intact completed pages. |
+| M1c | Apply frozen criteria to held-out annotations. Verify that the normalized format preserves raw values, source locations, method and uncertainty. Document the decision in the roadmap. |
+| M1d | Build an in-memory claim with two premises. Resolve both to the correct document version and page. Change one premise and verify the old claim still resolves. Reject self-support and multi-hop support cycles while permitting descriptive cycles. Reject notes as premises. Count invalid references correctly rejected. |
+| M2 | Repeat the chosen strategy offline on a 500-page book. Compare interrupted and clean runs for omitted or duplicate pages, byte-identical source and correct citations. Recheck signed cells, units, chart estimates and subscripts. Report actual time and memory. |
 | M3 | Use identical graph fixtures from 1,000 nodes and 5,000 edges to 100,000 nodes and 1 million edges. Compare known paths, cycles and evidence ancestry. Record load time, memory and p95 lookup latency. Verify offline extension loading, index refresh, crash recovery and backup integrity. |
-| M4 | Record input, output, cached and billable reasoning tokens, calls, retries and price units. Reconcile estimated and actual charges, including external tools. Simulate exhausting the cap before retry. |
-| M5–M6 | Use the [paired scenarios](mvp.md#mvp-acceptance-checks). Include an unrelated passage sharing keywords. Record valid citation count, passage support, unsupported links, counterevidence found out of known examples, duplicates, ranking stability and abstentions by type. |
+| M4 | Record input, output, cached and billable reasoning tokens, calls, retries and price units. Reconcile estimated and actual charges, including external tools. Simulate exhausting each cap before retry. Check attribution, premise links and uncertainty against labeled passages. |
+| M5a–M6 | Apply the type checks above as each search becomes active. Include an unrelated passage sharing keywords. Record valid citation count, passage support, unsupported links, counterevidence found out of known examples, duplicates, ranking stability and abstentions by type. |
 | M7 | Exercise 25, 100, 500 and 1,000 visible nodes with labels. Record node and edge counts, initial layout time, p95 selection latency, pan and zoom frame rate, and memory on the named browser and hardware. |
 | M8–M9 | Compare saved assessments before and after annotations, repeated evidence and a genuine correction. Include a fabricated citation, a real but irrelevant theory and a metadata-only source. Count false acceptances, false rejections and inappropriate reopenings. |
 | M10 | Run the full workflow on held-out books one at a time. Record time to first useful finding, useful findings per book, cost per useful finding and blinded preferences. Report zero useful findings explicitly when the ratio is undefined. |
@@ -89,7 +196,7 @@ warm caches and report repeats and variability.
 ## Reader review
 
 Agree on sample size, acceptable error rates, spending limits and the minimum
-improvement worth pursuing before M10. These values are still open. For each
+improvement worth pursuing before M5b and again before M10. These values are still open. For each
 book, give both systems the same access to evidence and disable external
 enrichment for the internal comparison. Test enrichment separately.
 
@@ -114,35 +221,89 @@ Decision (Passed, Failed, Blocked) / limitations / fix and rerun reference
 
 ## Documentation check
 
-Run this from the repository root with Python 3. It checks local Markdown
-links and headings, discovery IDs and coverage of requirements in the roadmap.
-Review the prose for contradictions separately.
+Run `make check-docs` to validate links, headings, discovery groups and
+roadmap coverage. Review the prose for contradictions separately.
+
+## OpenStax exploratory benchmark
+
+Use a private working directory outside the repository. The public OpenStax
+editions are [Principles of Finance](https://openstax.org/details/books/principles-finance),
+[Calculus Volume 1](https://openstax.org/details/books/calculus-volume-1) and
+[University Physics Volume 1](https://openstax.org/details/books/university-physics-volume-1).
+Keep downloaded material and derivatives out of version control. The
+[benchmark script](../crates/document/benchmark.py) checks the edition
+fingerprints and selects 30, 10 and 10 physical pages respectively.
+The combined sample is only for extraction. Do not use the combined PDF
+for book-level discovery.
+
+Build the [CLI](../README.md#extract-a-pdf) first. Start from the repo root
+with the extraction environment active. Use Poppler's pdftotext and install
+pypdf 7.4.2, RapidOCR 3.10.1 and ONNX Runtime 1.32.0 in the evaluation
+environment. The separate CPU comparison uses RapidOCR's packaged PP-OCRv6
+small detection and recognition weights at 108 dpi with angle classification
+off. It is independent of the CLI's PaddleOCR v5 mobile mode.
 
 ```bash
-python3 - <<'PY'
-import re
-from pathlib import Path
+repo="$PWD"
+bench="$repo/crates/document/benchmark.py"
+cli="$repo/target/debug/paradis"
+mkdir -p ../openstax-eval
+cd ../openstax-eval
+for title in principles-finance calculus-volume-1 university-physics-volume-1
+do
+    curl -fSL "https://assets.openstax.org/oscms-prodcms/media/documents/${title}_-_WEB.pdf" -o "$title.pdf"
+done
+python "$bench" prepare
+"$cli" extract principles-finance.pdf --output full
+"$cli" extract sample.pdf --output sample-native
+python "$bench" ocr
+python "$bench" compare
+```
 
-docs = {name: Path("docs", name + ".md").read_text()
-        for name in ("vision", "mvp", "architecture", "roadmap", "evaluation")}
-for path in [Path("README.md"), *(Path("docs", n + ".md") for n in docs)]:
-    text = path.read_text()
-    assert all(line == line.rstrip() for line in text.splitlines()), path
-    for ref in re.findall(r"\]\(([^)]+)\)", text):
-        if "://" in ref:
-            continue
-        name, _, fragment = ref.partition("#")
-        target = path.parent / name if name else path
-        assert target.is_file(), (path, ref)
-        if fragment:
-            headings = re.findall(r"^#+ (.+)$", target.read_text(), re.M)
-            assert fragment in {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-")
-                                for h in headings}, (path, ref)
-ids = re.findall(r"^\| ([A-Z]+-\d{3}) ", docs["mvp"], re.M)
-assert ids and len(ids) == len(set(ids))
-assert set(ids) == set(re.findall(r"\b[A-Z]+-\d{3}\b", docs["roadmap"]))
-assert re.findall(r"^\| D(\d+) ", docs["mvp"], re.M) == list("123456789")
-print("Checked six documents,", len(ids), "requirements and nine discovery types")
-PY
-git diff --check
+Run in a fresh directory. Each page is compared to its own Poppler text
+using the multiset intersection of case-folded word tokens. Divide the sum
+of matches by the number of reference tokens for each book. Count native
+text lines once, excluding structured tables that repeat the same lines.
+This measures agreement with embedded text. It favors native extraction,
+ignores word order and most punctuation, and can miss a wrong financial
+sign or a missing formula. It cannot replace manual annotation or decide
+M1c. Evaluate figure values, signed cells, formula structure and reading
+order separately against the rendered page.
+
+For optional CPU region tests, install the [OCR dependencies](../README.md#extract-a-pdf)
+and run the commands below from the same evaluation directory. Setup downloads
+several GiB. The probes use the same 144 dpi render of Finance PDF page 81.
+Compare the extracted cells with Table 3.2 and the chart with Figure 3.2.
+These regions were supplied manually and measure recognition only.
+
+```bash
+python "$repo/crates/document/setup_models.py" ../models --probes
+python "$bench" table --models ../models
+python "$bench" chart --models ../models
+```
+
+For the adaptive comparison, install Tesseract with English data and run
+the following from the same directory. This fixture selects a finance chart,
+a calculus table and a full physics page. Check Table 1.7 against Calculus
+PDF page 56, including signs, parentheses and the text in the right column.
+These are development examples. Reserve separate pages for acceptance.
+
+```bash
+python "$bench" regions
+python "$repo/crates/document/setup_models.py" ../models --structure
+"$cli" extract regions.pdf --mode adaptive --models ../models --output adaptive
+"$cli" extract regions.pdf --mode hybrid --models ../models --output hybrid
+"$cli" extract sample.pdf --mode adaptive --models empty-models --output lightweight
+```
+
+Compare formula recognition on the same eight Table 1.7 regions using the
+local models. Each JSON line reports model startup separately from the
+timed predictions. Repeat with reversed batch order on an idle machine
+before drawing speed conclusions. This development probe ignores only
+whitespace and LaTeX delimiter sizing.
+
+```bash
+python "$repo/crates/document/setup_models.py" ../models --formula-small
+python "$repo/crates/document/formula_bench.py" ../models/PP-FormulaNet_plus-S --batch 1 4 1
+python "$repo/crates/document/formula_bench.py" ../models/PP-FormulaNet_plus-L --batch 4
 ```

@@ -9,3 +9,7 @@ lcov.info
 .env
 *.db
 *.db-*
+
+# Extraction development tools
+__pycache__/
+.ruff_cache/

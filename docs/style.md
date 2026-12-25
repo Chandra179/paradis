@@ -3,24 +3,18 @@
 Style rules for the Rust code in this repo (`crates/*`). The frontend is covered by
 `make web-lint` and `make web-typecheck`.
 
-Every rule is tagged by who enforces it:
+Run [the backend checks](../README.md#backend-checks) before review.
+The workspace manifest defines Rust lints. The toolchain and formatter
+configuration live in `rust-toolchain.toml` and `rustfmt.toml`.
+`make check` verifies that member crates inherit workspace lints, package
+metadata and dependency versions. Use `#[expect(lint, reason = "...")]`
+for a justified exception and review its scope. Test modules may use
+`unwrap` and `expect`. Run `make verify` for the dependency audit.
 
-- **tool**: a command fails CI when the rule is broken.
-- **review**: nothing checks it automatically; reviewers do.
+## 1. Review scope
 
-When a rule here and a tool disagree, fix the tool config or this file in the same PR.
-
-## 1. Tooling is the baseline
-
-| Rule | Enforced by |
-|---|---|
-| Formatting is `rustfmt` with the Rust Style Guide defaults. `rustfmt.toml` only sets `edition`, `newline_style` and `use_field_init_shorthand`; do not add other style options. | **tool** `cargo fmt --all --check` (`make fmt` rewrites) |
-| `clippy` runs on all targets with warnings denied. | **tool** `make lint` = `cargo clippy --workspace --all-targets -- -D warnings` |
-| The lint set is declared once in `[workspace.lints]` in the root `Cargo.toml`, and each crate opts in with `[lints] workspace = true`. Add or relax a lint there, not with crate-level attributes. There is no `clippy.toml`. | **tool** clippy (above) |
-| Today's set: `unsafe_code = forbid`, `missing_debug_implementations`, `missing_docs`, clippy `all`, `mod_module_files`, `unwrap_used`, `expect_used`, `dbg_macro`, `todo` and `unimplemented` (all `warn`, so `-D warnings` makes them errors). `Cargo.toml` is the source of truth. | **tool** clippy / rustc |
-| Edition 2024 and Rust 1.100.1 are pinned: the edition and `rust-version` in `[workspace.package]`, the toolchain (with `rustfmt` and `clippy`) in `rust-toolchain.toml`. Raising either is its own PR. | **tool** rustup selects the pinned toolchain in this repo |
-| Override a lint locally with `#[expect(lint, reason = "...")]`, not `#[allow]`; a stale `expect` then warns on its own. The test-code exemption in section 3 is the only crate-level `allow`. | **review** |
-| Dependency policy (advisories, licences, duplicates) is checked in CI. | **tool** `make verify` = `cargo deny check` |
+Reviewers check intent, API choices and error context. The remaining
+**tool** annotations identify checks that cover only part of a rule.
 
 ## 2. Naming and API shape
 
@@ -53,10 +47,6 @@ When a rule here and a tool disagree, fix the tool config or this file in the sa
   passes any error up. Library code (`crates/*`) returns its own error enum that implements
   `Display`, `std::error::Error` (with `source()` for a wrapped error) and `From` for the errors it
   wraps. Add `thiserror` or `anyhow` only if hand-written errors become a burden. **review**
-- **No `unwrap()` or `expect()` outside tests.** `unwrap_used` and `expect_used` are `warn` in
-  `[workspace.lints]`, so `-D warnings` fails the build. **tool** Startup code does not need them:
-  it returns errors with `?`. Test code is exempt through one attribute at the top of each crate's
-  root file: `#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]`.
 - **Always add context.** Startup failures use `.map_err(|e| format!("what failed: {e}"))` and say
   which file, key or address failed. An error's `Display` text says what failed and with which value.
   **review**
@@ -66,7 +56,7 @@ When a rule here and a tool disagree, fix the tool config or this file in the sa
 
 ## 4. Code layout
 
-Rust has no mandated project layout. This workspace has two kinds of crate, as in the
+Rust has no mandated project layout. The extraction crates follow [the document architecture](architecture.md#rust-workspace). The Lux starter follows the
 rust10x/rust-web-app template (a server crate plus library crates): `crates/server/` is the executable,
 and `crates/<name>/` holds a feature's data type, rules and SQL with no HTTP in it. Inside the
 server, files are named for their role (`config.rs`, `db.rs`). There are no `handlers/`,
@@ -78,9 +68,6 @@ server, files are named for their role (`config.rs`, `db.rs`). There are no `han
   To add one: create `crates/<name>/`, add it to `members` and `[workspace.dependencies]` in the root
   `Cargo.toml`, depend on it from `server`, and add its `Cargo.toml` and a stub `src/lib.rs` to the
   dependency layer of the `Containerfile`.
-- **No `mod.rs`.** A module `foo` is `foo.rs`, and its children are `foo/bar.rs`. The Rust Book calls
-  this the idiomatic style, and it keeps editor tabs distinguishable. **tool** clippy
-  `mod_module_files`.
 - **Keep visibility narrow.** An item marked `pub` inside a private module is only crate-wide, so
   use `pub` where another module needs it and leave the rest private. **review**
 - **Concrete types, no traits by default.** Add a trait only when there is a real second
@@ -157,7 +144,6 @@ There is no logging or telemetry setup yet, on purpose. The server prints one li
   and calls the function under test (`create`). No mocks of our own queries. **tool** `make test`
 - There is no `tests/` directory yet. Add one with the first endpoint. **review**
 - Name tests for behaviour: `create_persists_a_row`. **review**
-- Tests may `unwrap()` and `expect()`; see section 3.
 
 ## 9. Docs and comments
 
