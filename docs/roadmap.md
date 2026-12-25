@@ -4,6 +4,12 @@
 See the [M1b checklist](../TODOS.md) for next steps and the
 [architecture](architecture.md) for crate boundaries.
 
+## M1b recovery rerun
+
+Adaptive Tesseract recovered [135/135 cells and 128/140 ordered pairs](evaluation.md#outlined-numbers-and-column-order).
+The remaining disagreements involve section boundaries. Independent review,
+formula recognition, chart points and explicit links remain open.
+
 ## M1b fresh development sample
 
 The [50-page development comparison](evaluation.md#fresh-openstax-development-benchmark)

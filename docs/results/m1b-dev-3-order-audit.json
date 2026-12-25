@@ -1,0 +1,107 @@
+{
+  "version": "m1b-dev-3",
+  "scope": "Post-hoc AI section audit, pending independent review. Original scores unchanged.",
+  "input_sha256": "0d99c7cb26a186f0937f4f8f8eed88dcc93a3f945ed77a857874fb65a6ed6eb3",
+  "runs": {
+    "native": {
+      "pages": [
+        {
+          "page": 658,
+          "heading_top_pt": 162,
+          "anchors": 5,
+          "pairs_found": 10,
+          "original_correct": 7,
+          "section_correct": 9
+        },
+        {
+          "page": 659,
+          "heading_top_pt": 238,
+          "anchors": 1,
+          "pairs_found": 0,
+          "original_correct": 0,
+          "section_correct": 0
+        },
+        {
+          "page": 660,
+          "heading_top_pt": null,
+          "anchors": 7,
+          "pairs_found": 21,
+          "original_correct": 17,
+          "section_correct": 17
+        },
+        {
+          "page": 661,
+          "heading_top_pt": null,
+          "anchors": 2,
+          "pairs_found": 1,
+          "original_correct": 1,
+          "section_correct": 1
+        },
+        {
+          "page": 662,
+          "heading_top_pt": 156,
+          "anchors": 3,
+          "pairs_found": 3,
+          "original_correct": 1,
+          "section_correct": 2
+        }
+      ],
+      "totals": {
+        "anchors": 18,
+        "pairs_found": 35,
+        "original_correct": 26,
+        "section_correct": 29
+      }
+    },
+    "tesseract": {
+      "pages": [
+        {
+          "page": 658,
+          "heading_top_pt": 162,
+          "anchors": 8,
+          "pairs_found": 28,
+          "original_correct": 25,
+          "section_correct": 28
+        },
+        {
+          "page": 659,
+          "heading_top_pt": 238,
+          "anchors": 8,
+          "pairs_found": 28,
+          "original_correct": 22,
+          "section_correct": 28
+        },
+        {
+          "page": 660,
+          "heading_top_pt": null,
+          "anchors": 8,
+          "pairs_found": 28,
+          "original_correct": 28,
+          "section_correct": 28
+        },
+        {
+          "page": 661,
+          "heading_top_pt": null,
+          "anchors": 8,
+          "pairs_found": 28,
+          "original_correct": 28,
+          "section_correct": 28
+        },
+        {
+          "page": 662,
+          "heading_top_pt": 156,
+          "anchors": 8,
+          "pairs_found": 28,
+          "original_correct": 25,
+          "section_correct": 28
+        }
+      ],
+      "totals": {
+        "anchors": 40,
+        "pairs_found": 140,
+        "original_correct": 128,
+        "section_correct": 140
+      }
+    }
+  }
+}

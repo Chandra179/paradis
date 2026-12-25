@@ -32,14 +32,17 @@ as the default while evaluating adaptive routing.
   while preserving review. The [paired trial](docs/results/m1b-dev-3-tables.json) reduced calls
   from eight to six with identical blocks. Test incomplete grids, raster content, merged
   headings, vector marks and signs.
-- [ ] **Check missed table content.** Recover the 14 blank numeric cells
-  on Calculus p. 645. Test invisible text layers and plausible but incorrect
-  native words before expanding the skip rule.
+- [x] **Recover outlined numbers.** One adaptive Tesseract batch recovered
+  [14/14 missing values](docs/results/m1b-dev-3-recovery.json) on Calculus p. 645.
+- [ ] **Verify table safety.** Test signs, decimal points, invisible text
+  layers and plausible but incorrect native words on independent pages.
 - [x] **Test real columns.** [Five physics pages](docs/results/openstax-columns.json)
   are development examples. The new sample uses five different pages.
-- [ ] **Verify reading order.** Investigate the 26 missing pairs and
-  11 inversions on the new sample. Measure missing anchors and pair accuracy
-  on real columns with spanning headings, tables, captions and footnotes.
+- [x] **Recover missing reading-order pairs.** Locate all 140 pairs and
+  [audit section headings](docs/evaluation.md#outlined-numbers-and-column-order).
+- [ ] **Independently review section order.** Adjudicate the 12 disputed
+  pairs on Physics pp. 658, 659 and 662 before changing any labels. Check
+  additional pages with spanning tables, captions and footnotes.
 - [ ] **Audit formula misses.** Check box padding and equivalent LaTeX
   encodings on development examples. Keep the m1b-1 scoring rules frozen.
 - [ ] **Compare formula models.** Test more lightweight models and a small

@@ -202,6 +202,8 @@ def build_specialists(options, device, ocr, structure):
             )
             key = "verify_formula" if small and task == "formula" else task
             adapters[key] = (name, lambda t=task: paddle_adapter(t, options, device))
+    if ocr == "tesseract":
+        adapters["digits"] = ("tesseract", lambda: digit_words)
     if ocr == "tesseract" and "table" not in adapters:
         adapters["grid"] = ("tesseract", lambda: ruled_image_table)
     return Specialists(adapters)
@@ -385,12 +387,180 @@ def complete_text_grid(page, table, values, region):
     return top == bottom
 
 
-def route_regions(page, blocks, tables, specialists, warnings):
+def digit_words(image):
+    # Keep punctuation and signs visible to OCR. A digit whitelist could hide them.
+    yield from tesseract(image, segmentation=("--psm", "6"))
+
+
+# Doubled 216 dpi crops with a white border between successive words.
+TILE_WIDTH, TILE_HEIGHT = 420, 180
+
+
+def digit_sheet(image, page, cells):
+    """Pack a regular grid of outlined glyphs into one bounded OCR request."""
+    from PIL import Image
+
+    rows = max(c["row"] for c in cells)
+    cols = max(c["column"] for c in cells) + 1
+    sheet = Image.new("L", (TILE_WIDTH * cols, TILE_HEIGHT * rows), 255)
+    sx, sy = image.width / page.width, image.height / page.height
+    curves = sorted(page.curves, key=lambda c: c["x0"])
+    for cell in cells:
+        x, y, r, b = cell["cell_bbox"]
+        if (r - x) * sx <= 12 or (b - y) * sy <= 12:
+            return None
+        if any(
+            m["x0"] < r - 1
+            and m["x1"] > x + 1
+            and m["top"] < b - 1
+            and m["bottom"] > y + 1
+            and not (
+                m.get("object_type") == "rect"
+                and m["x0"] <= x + 1
+                and m["x1"] >= r - 1
+                and m["top"] <= y + 1
+                and m["bottom"] >= b - 1
+            )
+            for m in page.images + page.lines + page.rects
+        ):
+            return None
+        tile = image.crop(
+            (
+                round((x - page.bbox[0]) * sx) + 6,
+                round((y - page.bbox[1]) * sy) + 6,
+                round((r - page.bbox[0]) * sx) - 6,
+                round((b - page.bbox[1]) * sy) - 6,
+            )
+        ).convert("L")
+        mask = tile.point(lambda p: 255 if p < 175 else 0)
+        bounds = mask.getbbox()
+        if not bounds:
+            return None
+        ink = mask.crop(bounds)
+        if ink.width > 150 or not 8 <= ink.height <= 40:
+            return None
+        # Group contours by horizontal overlap before rasterization. Thin
+        # strokes can break into several disconnected pixels at OCR resolution.
+        spans = []
+        for mark in curves:
+            if not (
+                x < mark["x0"] <= mark["x1"] < r
+                and y < mark["top"] <= mark["bottom"] < b
+            ):
+                continue
+            if spans and mark["x0"] < spans[-1][0]:
+                end, height = spans.pop()
+                spans.append((max(end, mark["x1"]), max(height, mark["height"])))
+            else:
+                spans.append((mark["x1"], mark["height"]))
+        if not spans or any(h * sy < 0.75 * ink.height for _, h in spans):
+            return None
+        cell["glyph_count"] = len(spans)
+        sheet.paste(
+            tile.crop(bounds).resize((2 * ink.width, 2 * ink.height)),
+            (60 + TILE_WIDTH * cell["column"], 50 + TILE_HEIGHT * (cell["row"] - 1)),
+        )
+    return sheet
+
+
+def fill_digits(values, cells, words):
+    """Commit a batch only if every target has one confident unsigned integer."""
+    targets = {(c["row"], c["column"]): c for c in cells}
+    grid = [row.copy() for row in values]
+    for _, (x, y, r, b), text, confidence in words:
+        key = (y // TILE_HEIGHT + 1, x // TILE_WIDTH)
+        cell = targets.pop(key, None)
+        if (
+            not cell
+            or (b - 1) // TILE_HEIGHT != y // TILE_HEIGHT
+            or (r - 1) // TILE_WIDTH != x // TILE_WIDTH
+            or not re.fullmatch("[0-9]+", text)
+            or len(text) != cell["glyph_count"]
+            or not confidence >= 0.85
+        ):
+            return None
+        i, j = key
+        grid[i][j] = text
+        cell.update(confidence=confidence, text=text)
+    return None if targets else grid
+
+
+def recover_digits(page, block, table_box, cells, specialists, events, image, warnings):
+    start = time.monotonic()
+    record = {
+        "task": "digits",
+        "region": table_box,
+        "reason": "outlined grid body",
+        "cells": cells,
+    }
+    try:
+        sheet = digit_sheet(image(), page, cells)
+        if sheet is None:
+            return False
+        words = specialists.run("digits", sheet, record)
+        grid = fill_digits(block["content"], cells, words)
+    except (subprocess.SubprocessError, RuntimeError, ValueError, OSError) as error:
+        record.update(error=type(error).__name__, status="failed")
+        warnings.append("digit OCR failed, review source")
+        grid = None
+    record.update(seconds=time.monotonic() - start, outputs=int(grid is not None))
+    events.append(record)
+    if grid is None:
+        record.setdefault("status", "review")
+        return False
+    record.update(status="candidate", native_grid=block["content"])
+    block.update(
+        method="specialist",
+        content=grid,
+        review=True,
+        provider=record["provider"],
+        decision=len(events) - 1,
+    )
+    return True
+
+
+def route_regions(page, blocks, tables, specialists, warnings, rendered=None):
     x, y, _, _ = page.bbox
     width, height = page.width, page.height
+
+    def render():
+        nonlocal rendered
+        if rendered is None:
+            rendered = page.to_image(resolution=216).original.convert("RGB")
+        return rendered
+
+    events = []
     jobs = []
     for table, values in tables:
-        for task, box, why, cell in cell_jobs(table, values, page.curves):
+        tasks = list(cell_jobs(table, values, page.curves))
+        if (
+            "digits" in specialists.adapters
+            and len(values) >= 3
+            and len(values[0]) >= 2
+            and all(isinstance(v, str) and v.strip() for v in values[0])
+            and all(
+                len(row) == len(values[0]) and all(v == "" for v in row)
+                for row in values[1:]
+            )
+            and len(tasks) == (len(values) - 1) * len(values[0]) <= 100
+            and all(task == "formula" and cell["row"] > 0 for task, _, _, cell in tasks)
+        ):
+            block = next(
+                (b for b in blocks if b["kind"] == "table" and b["content"] is values),
+                None,
+            )
+            if block and recover_digits(
+                page,
+                block,
+                table.bbox,
+                [cell.copy() for _, _, _, cell in tasks],
+                specialists,
+                events,
+                render,
+                warnings,
+            ):
+                continue
+        for task, box, why, cell in tasks:
             jobs.append((task, box, why, dict(cell, table_bbox=table.bbox)))
 
     def coords(b):
@@ -437,8 +607,6 @@ def route_regions(page, blocks, tables, specialists, warnings):
         reason = "embedded image" if embedded else "page layout"
         jobs.append(("layout", page.bbox, reason, {}))
 
-    events = []
-    rendered = None
     seen = set()
     for task, box, why, context in jobs:
         left_edge, t, r, bt = box
@@ -484,8 +652,7 @@ def route_regions(page, blocks, tables, specialists, warnings):
                     outputs=0,
                 )
                 continue
-        if rendered is None:
-            rendered = page.to_image(resolution=216).original.convert("RGB")
+        render()
         sx, sy = rendered.width / width, rendered.height / height
         left, top = (
             max(0, math.floor((left_edge - x) * sx)),
@@ -609,6 +776,32 @@ def route_regions(page, blocks, tables, specialists, warnings):
     return events
 
 
+def fit_column_ink(page, lines, image):
+    """Fit column line heights to visible ink, preserving a small edge margin."""
+    sx, sy = image.width / page.width, image.height / page.height
+    x, y = page.bbox[:2]
+    mask = image.convert("L").point(lambda v: 255 if v < 175 else 0)
+    for line in lines:
+        if not line.get("column"):
+            continue
+        top, bottom = line["top"], line["bottom"]
+        height = bottom - top
+        start = max(0, math.floor((top - y - height * 0.15) * sy))
+        end = min(image.height, math.ceil((bottom - y) * sy))
+        left = max(0, math.floor((line["x0"] - x) * sx))
+        right = min(image.width, math.ceil((line["x1"] - x) * sx))
+        if end <= start or right <= left:
+            continue
+        bounds = mask.crop((left, start, right, end)).getbbox()
+        if not bounds:
+            continue
+        _, a, _, b = bounds
+        if a > 0 and b < end - start and 0.55 * height * sy <= b - a <= height * sy:
+            pad = height * 0.08
+            line["top"] = max(y, y + (start + a) / sy - pad)
+            line["bottom"] = min(page.bbox[3], y + (start + b) / sy + pad)
+
+
 def column_lines(page, lines, tables):
     """Read left then right within runs separated by spanning lines or grids."""
     from statistics import median
@@ -650,7 +843,7 @@ def column_lines(page, lines, tables):
             max(left[0]["top"], right[0]["top"])
             < min(left[-1]["bottom"], right[-1]["bottom"])
         ):
-            ordered.extend(left + right)
+            ordered.extend(line | {"column": True} for line in left + right)
         else:
             ordered.extend(original)
         original.clear()
@@ -677,7 +870,17 @@ def column_lines(page, lines, tables):
             and line["x1"] > lft
             for lft, t, r, b in grids
         ) or (
-            line["x1"] <= middle and line["bottom"] - line["top"] > 1.2 * body_height
+            line["x1"] <= middle
+            # A superscript increases the line box without enlarging the body font.
+            and line["chars"]
+            and median(c["bottom"] - c["top"] for c in line["chars"])
+            >= 1.2 * body_height - 1e-6
+            and not any(
+                other["x0"] >= middle
+                and other["top"] < line["bottom"]
+                and other["bottom"] > line["top"]
+                for other in lines
+            )
         ):
             flush()
             ordered.append(line)

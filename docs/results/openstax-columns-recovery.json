@@ -1,0 +1,52 @@
+{
+  "scope": "Earlier five-page development sample, original boxes and order",
+  "pages": [
+    {
+      "page": 452,
+      "found": 28,
+      "correct": 28,
+      "units": 28
+    },
+    {
+      "page": 453,
+      "found": 28,
+      "correct": 28,
+      "units": 28
+    },
+    {
+      "page": 454,
+      "found": 28,
+      "correct": 28,
+      "units": 28
+    },
+    {
+      "page": 457,
+      "found": 28,
+      "correct": 28,
+      "units": 28
+    },
+    {
+      "page": 459,
+      "found": 28,
+      "correct": 28,
+      "units": 28
+    }
+  ],
+  "benchmark": {
+    "load_seconds": 2.3349999537458643e-05,
+    "page_seconds": 3.793970189000902,
+    "pages": 5,
+    "projected_500_page_seconds": 379.3970189000902,
+    "reused_pages": 0,
+    "routing": {
+      "cache_hits": 0,
+      "lazy_load_seconds": 4.658999387174845e-06,
+      "outcomes": {
+        "candidate": 5,
+        "no new result": 11
+      }
+    },
+    "seconds_per_page": 0.7587940378001804,
+    "worker_peak_rss_kib": 98088
+  }
+}

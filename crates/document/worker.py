@@ -32,7 +32,7 @@ import pdfplumber  # noqa: E402 - install the offline audit hook first
 
 # Rust embeds adaptive.py before this script.
 if TYPE_CHECKING:
-    from adaptive import build_specialists, column_lines, route_regions  # noqa: TC004
+    from adaptive import build_specialists, column_lines, fit_column_ink, route_regions  # noqa: TC004
 
 MOBILE = {
     "text_detection": "PP-OCRv5_mobile_det",
@@ -151,8 +151,12 @@ def extract(page, engine):
             warnings.append("unrecognized character in native text")
         grids = crop.find_tables()
         lines = crop.extract_text_lines(return_chars=mode == "adaptive")
+        rendered = None
         if mode == "adaptive":
             lines = column_lines(crop, lines, grids)
+            if any(line.get("column") for line in lines):
+                rendered = crop.to_image(resolution=216).original.convert("RGB")
+                fit_column_ink(crop, lines, rendered)
         for line in lines:
             add(
                 "text",
@@ -176,7 +180,7 @@ def extract(page, engine):
     route = "native"
     has_text = any(b["kind"] == "text" for b in blocks)
     if mode == "adaptive":
-        decisions = route_regions(crop, blocks, tables, engine, warnings)
+        decisions = route_regions(crop, blocks, tables, engine, warnings, rendered)
         route = "adaptive"
     elif engine and (mode != "hybrid" or not has_text or crop.images):
         import numpy as np

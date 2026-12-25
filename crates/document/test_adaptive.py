@@ -25,6 +25,162 @@ class RoutingTests(TestCase):
         self.blocks = [{"kind": "text", "bbox": [0, 0, 1, 0.1], "content": "Original"}]
         self.warnings = []
 
+    def test_superscript_is_not_a_section_break(self):
+        def line(x, y, text):
+            return {
+                "x0": x,
+                "x1": x + 30,
+                "top": y,
+                "bottom": y + 10,
+                "text": text,
+                "chars": [{"top": y, "bottom": y + 10} for _ in text],
+            }
+
+        lines = [
+            line(x, 30 + 15 * i, f"{name}{i}")
+            for i in range(4)
+            for x, name in ((20, "L"), (75, "R"))
+        ]
+        elevated = line(20, 90, "km2")
+        elevated["top"] -= 3
+        elevated["chars"][-1] = {"top": 87, "bottom": 93}
+        lines.append(elevated)
+        lines.extend(
+            line(x, 105 + 15 * i, f"{name}{i + 4}")
+            for i in range(4)
+            for x, name in ((20, "L"), (75, "R"))
+        )
+        ordered = column_lines(self.page, lines, [])
+        self.assertEqual([item["text"] for item in ordered][4:6], ["km2", "L4"])
+
+    def test_section_audit_leaves_original_order_intact(self):
+        from order_audit import section_order
+
+        anchors = [
+            ([x, y, x + 0.1, y + 0.1], name + str(i))
+            for x, name in ((0.1, "L"), (0.6, "R"))
+            for i, y in enumerate((0.1, 0.6))
+        ]
+        self.assertEqual(
+            [a[1] for a in section_order(anchors, 0.5)], ["L0", "R0", "L1", "R1"]
+        )
+        self.assertEqual([a[1] for a in anchors], ["L0", "L1", "R0", "R1"])
+
+    def test_digit_batch_is_atomic_and_retains_native_grid(self):
+        from adaptive import fill_digits
+
+        original = [["First", "Second"], ["", ""]]
+        cells = [{"row": 1, "column": j, "glyph_count": 2} for j in (0, 1)]
+        first = ("text", (60, 50, 95, 86), "01", 0.97)
+        second = ("text", (480, 50, 515, 86), "24", 0.93)
+        self.assertEqual(fill_digits(original, cells, [second, first])[1], ["01", "24"])
+        for words in (
+            [first],
+            [first, first, second],
+            [first, (*second[:2], "-2", 0.99)],
+            [first, (*second[:2], "4", 0.99)],
+            [first, (*second[:3], 0.4)],
+            [first, ("text", (406, 50, 439, 86), "24", 0.95)],
+        ):
+            self.assertIsNone(fill_digits(original, cells, words))
+        self.assertEqual(original[1], ["", ""])
+
+    def test_outlined_grid_recovers_only_reviewable_cells(self):
+        from PIL import ImageDraw
+
+        image = Image.new("RGB", (300, 300), "white")
+        draw = ImageDraw.Draw(image)
+        self.page.to_image = lambda resolution: SimpleNamespace(original=image)
+        self.page.images = []
+        self.page.lines = []
+        self.page.rects = []
+        rows = []
+        for y in (20, 50, 80):
+            rows.append(
+                SimpleNamespace(cells=[(x, y, x + 50, y + 30) for x in (10, 60)])
+            )
+            if y == 20:
+                continue
+            for x in (10, 60):
+                for left in (x + 10, x + 15):
+                    self.page.curves.append(
+                        {
+                            "x0": left,
+                            "x1": left + 3,
+                            "top": y + 9,
+                            "bottom": y + 15,
+                            "height": 6,
+                            "width": 3,
+                        }
+                    )
+                    draw.rectangle(
+                        ((left - 10) * 3, (y - 11) * 3, (left - 7) * 3, (y - 5) * 3),
+                        fill="black",
+                    )
+        table = SimpleNamespace(bbox=(10, 20, 110, 110), rows=rows)
+        values = [["First", "Second"], ["", ""], ["", ""]]
+        block = {
+            "kind": "table",
+            "bbox": [0, 0, 1, 0.9],
+            "content": values,
+            "method": "native",
+            "review": True,
+        }
+        self.blocks.append(block)
+
+        def predict(sheet):
+            for y in (50, 230):
+                for x in (60, 480):
+                    yield "text", (x, y, x + 36, y + 36), "11", 0.94
+
+        engine = Specialists({"digits": ("test", lambda: predict)})
+        events = route_regions(
+            self.page, self.blocks, [(table, values)], engine, self.warnings
+        )
+        self.assertEqual(len(events), 1)
+        self.assertEqual(
+            events[0]["native_grid"], [["First", "Second"], ["", ""], ["", ""]]
+        )
+        self.assertEqual(block["content"][2], ["11", "11"])
+        self.assertEqual(block["method"], "specialist")
+        self.assertTrue(block["review"])
+        self.assertEqual(events[block["decision"]]["status"], "candidate")
+        self.assertEqual(len(events[0]["cells"]), 4)
+
+    def test_column_ink_respects_crop_and_ignores_empty_regions(self):
+        from adaptive import fit_column_ink
+
+        image = Image.new("L", (300, 300), 255)
+        image.paste(0, (33, 60, 140, 81))
+        line = {"column": True, "x0": 20, "x1": 60, "top": 40, "bottom": 50}
+        empty = line | {"top": 65, "bottom": 75}
+        fit_column_ink(self.page, [line, empty], image)
+        self.assertAlmostEqual(line["top"], 39.2)
+        self.assertAlmostEqual(line["bottom"], 47.8)
+        self.assertEqual(empty["bottom"], 75)
+
+    def test_left_heading_starts_new_column_section(self):
+        stream = BytesIO()
+        canvas = Canvas(stream, pagesize=(480, 360))
+        for section, y in enumerate((310, 150)):
+            canvas.setFont("Helvetica", 10)
+            for x, side in ((25, "L"), (265, "R")):
+                for i in range(4):
+                    canvas.drawString(x, y - i * 25, f"{section}{side}{i}")
+            if section == 0:
+                canvas.setFont("Helvetica", 12)
+                canvas.drawString(25, 190, "New section")
+        canvas.save()
+        with pdfplumber.open(stream) as pdf:
+            page = pdf.pages[0]
+            lines = column_lines(page, page.extract_text_lines(), [])
+        self.assertEqual(
+            [line["text"] for line in lines],
+            [f"0{s}{i}" for s in "LR" for i in range(4)]
+            + ["New section"]
+            + [f"1{s}{i}" for s in "LR" for i in range(4)],
+        )
+
     def test_skip_only_complete_native_word_grids(self):
         page = self.page
         page.images = []

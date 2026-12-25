@@ -604,3 +604,50 @@ emitted identical blocks and matched 50/50 labeled cells, all under review.
 The three raster regions on p. 637 still returned no new table. This
 single CPU comparison measures a small development subset. It cannot
 establish general speedup or accuracy on other documents.
+
+### Outlined numbers and column order
+
+The [recovery rerun](results/m1b-dev-3-recovery.json) uses the same
+m1b-dev-3 pages, label digest and scoring rules as the [first run](results/m1b-dev-3-scores.json).
+These are CPU development measurements with no Paddle models and no reused
+pages. Times include page processing only. Single runs vary with host load.
+
+| Metric | Native rerun | Adaptive Tesseract before | Adaptive Tesseract rerun |
+| --- | ---: | ---: | ---: |
+| Exact table cells | 121/135 | 121/135 | 135/135 |
+| Reading-order pairs located | 35/140 | 114/140 | 140/140 |
+| Reading-order pairs correct | 26/140 | 103/140 | 128/140 |
+| Page time | 7.15 s | 19.10 s | 22.71 s |
+
+Calculus p. 645 uses outlined digits. Adaptive Tesseract packs a grid's
+blank body cells into one OCR request when the header is selectable and
+each body cell contains vector marks. It requires a single unsigned
+integer per cell, matching glyph counts and confidence of at least 0.85
+throughout. Failure leaves the native grid and ordinary routing intact.
+The review decision preserves the native grid, source cell boxes and
+individual predictions. The recovered 14 values matched the draft.
+All 135 cells still require review. Verify signs against the page because
+a missing or touching mark can change a number.
+
+Column boxes now follow visible ink when clear boundaries exist. Median
+character height prevents a superscript from acting as a section heading.
+The [earlier five-page sample](results/openstax-columns-recovery.json)
+improved from 106 to 140 correct pairs under its existing labels.
+
+The new sample's 12 remaining disagreements all cross headings on Physics
+pp. 658, 659 and 662. The draft orders every left anchor before every
+right anchor. The page layout and exercise numbering indicate that both
+columns of the preceding section finish before the next heading. The
+[post-hoc audit](results/m1b-dev-3-order-audit.json) uses visually marked
+heading positions and checks that every anchor still matches the same
+block. It gives adaptive Tesseract 140/140. This interpretation needs
+independent review. Keep 128/140 as the original-label score.
+
+To rescore the private M1b-recovery.zip archive, set PACKET to the
+extracted directory and run from the repository root.
+
+```bash
+python crates/document/fresh.py "$PACKET/labels.json" "$PACKET/ink"
+python crates/document/order_audit.py "$PACKET/labels.json" "$PACKET/ink"
+PYTHONPATH=crates/document python "$PACKET/orders.py" fixedink
+```
