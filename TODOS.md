@@ -4,9 +4,11 @@ M1b stays open until the [extraction benchmark](docs/evaluation.md#extraction-be
 has enough evidence for DOC-001 through DOC-003. Keep native extraction
 as the default while evaluating adaptive routing.
 
-- [ ] **Prepare the reference set first.** Manually label the proposed 50
-  pages across seven content categories. Reserve unseen pages for evaluation.
-  Freeze coverage thresholds and region tolerances before scoring them.
+- [x] **Prepare the region reference set.** Pin the 50 evaluation pages,
+  seven categories, visual targets and [scoring policy](docs/evaluation.md#reference-set-m1b-1).
+- [ ] **Complete the page review.** Check remaining text, reading order and
+  unlabeled regions against the PDF. Record independent human corrections
+  separately. Keep the automatic drafts out of the scoring set.
 - [ ] **Compare formula models.** Test more lightweight models and a small
   model with selective large-model verification. Count wrong expressions that
   bypass verification, including the known error on `cf(x)`.

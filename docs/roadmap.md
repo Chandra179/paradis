@@ -233,3 +233,18 @@ eight right-column cells for review. It does not recover missing symbols.
 19 Rust tests, six routing tests, the CLI smoke test and the exact-real
 crop proof. Removing the horizontal offset in a temporary copy produced
 a counterexample. This proof covers coordinate arithmetic only.
+
+### M1b · Reference set m1b-1
+
+On 2026-12-25 UTC Codex visually checked selected regions on 50 pages
+outside the earlier development sample. The set uses 25 Financial Accounting,
+20 University Physics Volume 1 and five Calculus Volume 1 pages. The
+overlap check rejected Physics page 64 during preparation. Page 74 replaced
+it. All 50 generated pages matched their original PDF renders at 108 dpi.
+
+The [region packet](evaluation.md#reference-set-m1b-1) contains 253 table
+cells, ten formulas, five charts, five diagrams, 40 column reading anchors,
+ten prose excerpts and five footnote links. AI visual review used Poppler
+text as a starting point for text and order anchors. The separate 2,194
+draft lines have no scoring authority. Full-page review, independent human
+verification and the extraction comparison remain open. **Blocked** for M1c.

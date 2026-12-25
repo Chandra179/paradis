@@ -172,6 +172,38 @@ separately from measured full-book times. Compare eligible strategies on
 coverage and accuracy first, then runtime and memory. Record why the selected
 strategy won and which content still requires review.
 
+### Reference set m1b-1
+
+The private `M1b-reference.json` contains visual targets on 50 physical
+pages. The [validator](../crates/document/reference.py) pins its SHA-256,
+book editions, category counts and thresholds. Use the original OpenStax
+PDFs from the [exploratory benchmark](#openstax-exploratory-benchmark)
+for calculus and physics plus [Financial Accounting](https://assets.openstax.org/oscms-prodcms/media/documents/principles-financial-accounting_-_WEB.pdf).
+Keep the packet, PDFs and generated subsets outside Git. Use Python 3.12
+with the extraction environment and pypdf 7.4.2.
+
+```bash
+python crates/document/reference.py ../M1b-reference.json --books ../bench --prepare ../m1b-inputs
+```
+
+Omit `--prepare` to validate only. Each generated PDF contains one book's
+pages in physical order. Look up the zero-based extraction index in
+`manifest.json` under `inputs[book].original_pdf_pages` to recover the
+one-based source page. Preparation checks every subset page against its
+original at 108 dpi. Never provide the labels or draft text to extractors.
+
+**Frozen region policy.** Require ≥90% accepted coverage in each category
+and ≥0.75 intersection over union for each matched target. Match once per
+target and count missing items as errors. For prose use the marked lines,
+for columns all ordered pairs of the eight anchors, and for tables the
+rectangular grid including intentional blanks. Evaluate merged headings
+separately. Formula labels omit terminal sentence punctuation. Compare
+printed chart text exactly after whitespace normalization. For each
+estimated point allow 5% of the printed span on each axis. Require every
+caption and footnote link to resolve correctly. Apply the accuracy and
+citation targets above. These choices are fixed for this release before
+prediction. Report full-page omissions separately after annotation.
+
 ## Measurements by stage
 
 | Stage | Test design and report |
