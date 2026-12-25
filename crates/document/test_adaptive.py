@@ -234,7 +234,12 @@ class RoutingTests(TestCase):
                 )
 
         def predict(image):
-            yield "equation", (0, 0, *image.size), "x+y", None
+            yield (
+                "equation",
+                (0, 0, *image.size),
+                "x_" if image.width > 30 else "x+y",
+                None,
+            )
 
         def layout(image):
             yield "formula", (10, 8, 30, 22), "", 0.99
@@ -262,6 +267,9 @@ class RoutingTests(TestCase):
             for b in inline:
                 self.assertTrue(b["review"])
                 event = events[b["decision"]]
+                self.assertEqual(event["scaled_predictions"], ["x_"])
+                self.assertEqual(b["content"], "x+y")
+                self.assertEqual(event["input_scale"], 2)
                 self.assertEqual(event["cell_bbox"], table.bbox)
                 self.assertEqual((event["row"], event["column"]), (0, 0))
             self.assertEqual(values, [["The value is positive"]])

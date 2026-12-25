@@ -1,0 +1,416 @@
+{
+  "version": "m1b-dev-3",
+  "manifest_sha256": "80e71cf1d164276e412df9823c6ccce2c7f8d79dd1539d17ca844d92ab083be2",
+  "source_sha256": "8fc66a1c0f772659c8a6397626f1f19e0ca199ad9c5e5682abc3d063247d3bdb",
+  "runs": {
+    "native": {
+      "worker": "6246566d91cff12dfd9dc9249fa73abe834eee9943cda3c7993f1f7687233825",
+      "categories": {
+        "prose": {
+          "units": 10,
+          "accepted": 10,
+          "review": 0,
+          "missed": 0,
+          "correct": 10,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 10
+        },
+        "table": {
+          "units": 135,
+          "accepted": 0,
+          "review": 135,
+          "missed": 0,
+          "correct": 121,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 10,
+          "merged_headers": []
+        },
+        "footnote": {
+          "units": 5,
+          "accepted": 0,
+          "review": 0,
+          "missed": 5,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 5,
+          "localized": 5,
+          "exact_text": 5
+        },
+        "equation": {
+          "units": 10,
+          "accepted": 0,
+          "review": 0,
+          "missed": 10,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 10
+        },
+        "diagram": {
+          "units": 5,
+          "accepted": 0,
+          "review": 0,
+          "missed": 5,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 5,
+          "localized": 5
+        },
+        "columns": {
+          "units": 140,
+          "accepted": 35,
+          "review": 0,
+          "missed": 105,
+          "correct": 26,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 5
+        },
+        "chart": {
+          "units": 20,
+          "accepted": 0,
+          "review": 0,
+          "missed": 20,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 5,
+          "point_tolerance": 0.05
+        }
+      },
+      "tests": {
+        "prose_coverage": {
+          "numerator": 10,
+          "denominator": 10,
+          "rate": 1.0,
+          "threshold": 0.9,
+          "status": "pass"
+        },
+        "prose_cer": {
+          "numerator": 0,
+          "denominator": 1062,
+          "rate": 0.0,
+          "threshold": 0.01,
+          "status": "pass"
+        },
+        "table_coverage": {
+          "numerator": 0,
+          "denominator": 135,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "table_cell": {
+          "numerator": 121,
+          "denominator": 135,
+          "rate": 0.8962962962962963,
+          "threshold": 0.98,
+          "status": "fail"
+        },
+        "accepted_signs": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null,
+          "threshold": 1.0,
+          "status": "unmeasured"
+        },
+        "footnote_coverage": {
+          "numerator": 0,
+          "denominator": 5,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "footnote_link": {
+          "numerator": 0,
+          "denominator": 5,
+          "rate": 0.0,
+          "threshold": 1.0,
+          "status": "fail"
+        },
+        "equation_coverage": {
+          "numerator": 0,
+          "denominator": 10,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "formula": {
+          "numerator": 0,
+          "denominator": 10,
+          "rate": 0.0,
+          "threshold": 0.95,
+          "status": "fail"
+        },
+        "diagram_coverage": {
+          "numerator": 0,
+          "denominator": 5,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "caption_link": {
+          "numerator": 0,
+          "denominator": 5,
+          "rate": 0.0,
+          "threshold": 1.0,
+          "status": "fail"
+        },
+        "columns_coverage": {
+          "numerator": 35,
+          "denominator": 140,
+          "rate": 0.25,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "order_pair": {
+          "numerator": 26,
+          "denominator": 140,
+          "rate": 0.18571428571428572,
+          "threshold": 0.98,
+          "status": "fail"
+        },
+        "chart_coverage": {
+          "numerator": 0,
+          "denominator": 20,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "chart_labels": {
+          "numerator": 0,
+          "denominator": 5,
+          "rate": 0.0,
+          "threshold": 1.0,
+          "status": "fail"
+        }
+      },
+      "calls": {},
+      "benchmark": {
+        "load_seconds": 5.95299934502691e-06,
+        "page_seconds": 7.0517709869964165,
+        "pages": 50,
+        "projected_500_page_seconds": 70.51770986996416,
+        "reused_pages": 0,
+        "seconds_per_page": 0.14103541973992834,
+        "worker_peak_rss_kib": 56152
+      }
+    },
+    "tesseract": {
+      "worker": "6246566d91cff12dfd9dc9249fa73abe834eee9943cda3c7993f1f7687233825",
+      "categories": {
+        "prose": {
+          "units": 10,
+          "accepted": 10,
+          "review": 0,
+          "missed": 0,
+          "correct": 10,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 10
+        },
+        "table": {
+          "units": 135,
+          "accepted": 0,
+          "review": 135,
+          "missed": 0,
+          "correct": 135,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 10,
+          "merged_headers": []
+        },
+        "footnote": {
+          "units": 5,
+          "accepted": 0,
+          "review": 5,
+          "missed": 0,
+          "correct": 5,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 5,
+          "localized": 5,
+          "exact_text": 5
+        },
+        "equation": {
+          "units": 10,
+          "accepted": 0,
+          "review": 0,
+          "missed": 10,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 10
+        },
+        "diagram": {
+          "units": 5,
+          "accepted": 0,
+          "review": 5,
+          "missed": 0,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 5,
+          "localized": 5
+        },
+        "columns": {
+          "units": 140,
+          "accepted": 140,
+          "review": 0,
+          "missed": 0,
+          "correct": 128,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 5
+        },
+        "chart": {
+          "units": 20,
+          "accepted": 0,
+          "review": 0,
+          "missed": 20,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 5,
+          "point_tolerance": 0.05
+        }
+      },
+      "tests": {
+        "prose_coverage": {
+          "numerator": 10,
+          "denominator": 10,
+          "rate": 1.0,
+          "threshold": 0.9,
+          "status": "pass"
+        },
+        "prose_cer": {
+          "numerator": 0,
+          "denominator": 1062,
+          "rate": 0.0,
+          "threshold": 0.01,
+          "status": "pass"
+        },
+        "table_coverage": {
+          "numerator": 0,
+          "denominator": 135,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "table_cell": {
+          "numerator": 135,
+          "denominator": 135,
+          "rate": 1.0,
+          "threshold": 0.98,
+          "status": "pass"
+        },
+        "accepted_signs": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null,
+          "threshold": 1.0,
+          "status": "unmeasured"
+        },
+        "footnote_coverage": {
+          "numerator": 0,
+          "denominator": 5,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "footnote_link": {
+          "numerator": 5,
+          "denominator": 5,
+          "rate": 1.0,
+          "threshold": 1.0,
+          "status": "pass"
+        },
+        "equation_coverage": {
+          "numerator": 0,
+          "denominator": 10,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "formula": {
+          "numerator": 0,
+          "denominator": 10,
+          "rate": 0.0,
+          "threshold": 0.95,
+          "status": "fail"
+        },
+        "diagram_coverage": {
+          "numerator": 0,
+          "denominator": 5,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "caption_link": {
+          "numerator": 0,
+          "denominator": 5,
+          "rate": 0.0,
+          "threshold": 1.0,
+          "status": "fail"
+        },
+        "columns_coverage": {
+          "numerator": 140,
+          "denominator": 140,
+          "rate": 1.0,
+          "threshold": 0.9,
+          "status": "pass"
+        },
+        "order_pair": {
+          "numerator": 128,
+          "denominator": 140,
+          "rate": 0.9142857142857143,
+          "threshold": 0.98,
+          "status": "fail"
+        },
+        "chart_coverage": {
+          "numerator": 0,
+          "denominator": 20,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "chart_labels": {
+          "numerator": 0,
+          "denominator": 5,
+          "rate": 0.0,
+          "threshold": 1.0,
+          "status": "fail"
+        }
+      },
+      "calls": {
+        "ocr": 35,
+        "grid": 35,
+        "chart": 5,
+        "digits": 1
+      },
+      "benchmark": {
+        "load_seconds": 2.546500036260113e-05,
+        "page_seconds": 29.055591037013073,
+        "pages": 50,
+        "projected_500_page_seconds": 290.55591037013073,
+        "reused_pages": 0,
+        "routing": {
+          "cache_hits": 0,
+          "lazy_load_seconds": 8.892002369975671e-06,
+          "outcomes": {
+            "candidate": 29,
+            "no new result": 47,
+            "review": 14,
+            "unavailable": 12
+          }
+        },
+        "seconds_per_page": 0.5811118207402615,
+        "worker_peak_rss_kib": 123040
+      }
+    }
+  }
+}

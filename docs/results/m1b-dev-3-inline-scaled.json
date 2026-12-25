@@ -1,0 +1,89 @@
+{
+  "version": "m1b-dev-3",
+  "scope": "Unlabeled inline gaps on equation pages, no layout model or verifier",
+  "worker": "6246566d91cff12dfd9dc9249fa73abe834eee9943cda3c7993f1f7687233825",
+  "engine": {
+    "count": 10,
+    "device": "cpu",
+    "mode": "adaptive",
+    "models": {
+      "PP-FormulaNet_plus-S": "1c92888f1755309ebeb255c98f7774e35ac67fe5ac44711c2663145d784f129d",
+      "eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+      "tesseract": "tesseract 5.5.0"
+    },
+    "ocr": "tesseract",
+    "versions": {
+      "Pillow": "13.0.0",
+      "paddleocr": "3.8.0",
+      "paddlepaddle": "3.3.1",
+      "paddlex": "3.8.0",
+      "pdfminer.six": "20260107",
+      "pdfplumber": "0.11.11",
+      "pypdfium2": "5.16.0",
+      "tokenizers": "0.22.2"
+    }
+  },
+  "page_seconds": 33.81265799700486,
+  "pages": [
+    {
+      "page": 612,
+      "gaps": 0,
+      "calls": 0,
+      "review_candidates": 0
+    },
+    {
+      "page": 751,
+      "gaps": 0,
+      "calls": 0,
+      "review_candidates": 0
+    },
+    {
+      "page": 613,
+      "gaps": 1,
+      "calls": 1,
+      "review_candidates": 1
+    },
+    {
+      "page": 619,
+      "gaps": 0,
+      "calls": 0,
+      "review_candidates": 0
+    },
+    {
+      "page": 620,
+      "gaps": 2,
+      "calls": 2,
+      "review_candidates": 2
+    },
+    {
+      "page": 621,
+      "gaps": 3,
+      "calls": 3,
+      "review_candidates": 3
+    },
+    {
+      "page": 624,
+      "gaps": 3,
+      "calls": 3,
+      "review_candidates": 3
+    },
+    {
+      "page": 626,
+      "gaps": 3,
+      "calls": 3,
+      "review_candidates": 3
+    },
+    {
+      "page": 635,
+      "gaps": 3,
+      "calls": 3,
+      "review_candidates": 3
+    },
+    {
+      "page": 639,
+      "gaps": 2,
+      "calls": 2,
+      "review_candidates": 2
+    }
+  ]
+}

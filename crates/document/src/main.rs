@@ -16,6 +16,8 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const WORKER: &str = concat!(
     include_str!("../adaptive.py"),
     "\n",
+    include_str!("../charts.py"),
+    "\n",
     include_str!("../worker.py")
 );
 const USAGE: &str = "paradis extract BOOK.pdf --output DIR [--mode native|paddle|hybrid|structure|adaptive] [--ocr tesseract|paddle] [--models DIR] [--device cpu|gpu]";

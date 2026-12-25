@@ -4,6 +4,14 @@
 See the [M1b checklist](../TODOS.md) for next steps and the
 [architecture](architecture.md) for crate boundaries.
 
+## M1b automatic traces and links
+
+The [50-page rerun](evaluation.md#automatic-traces-and-source-links)
+recovered 5/5 footnote links and all five caption starts. Adaptive Tesseract
+traced seven series without reference inputs. Strict caption and chart
+scores remain zero. Series identity, inline errors and independent
+validation still block M1c. Keep native as the default.
+
 ## M1b chart probe
 
 [Assisted tracing](evaluation.md#assisted-chart-tracing) recovered 20/20

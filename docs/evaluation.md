@@ -751,3 +751,50 @@ OMP_THREAD_LIMIT=1 python crates/document/chart_trial.py "$p/labels.json" "$p/in
 
 The private predictions contain the source region, pixel geometry, tick
 readings and estimated points. Keep estimates separate from printed values.
+
+### Automatic traces and source links
+
+The [50-page CPU rerun](results/m1b-dev-3-linked.json) used the pinned
+development packet. Native took 7.05 page seconds and adaptive Tesseract
+29.06. Adaptive preserved 10/10 prose targets, 135/135 table cells and
+128/140 ordered pairs. Five footnotes linked to the correct raised number
+with matching PDFium glyph bounds. Ambiguous markers remain unresolved.
+The marker lookup requires an unrotated page with compatible coordinates.
+
+A caption link records the first full numbered caption line below a unique
+overlapping figure. All five localized diagrams have the expected caption
+prefix. Four line boxes miss the draft overlap threshold. The fifth has
+extra text beyond the draft prefix. Strict matches remain 0/5.
+
+Adaptive Tesseract now checks embedded figures for linear axes and a
+colored trace. It samples every two horizontal pixels and emits separate
+solid and dashed series as JSON in the chart block. Null samples indicate
+missing or ambiguous values. The worker never receives page labels, stroke
+choices or reference coordinates. Five charts produced seven series.
+All ten axis labels matched, including printed units. Numeric OCR matched
+103/108 ticks. Stroke types do not establish series names or legend links.
+
+The [separate audit](results/m1b-dev-3-linked-audit.json) uses the previously
+reviewed stroke for each reference and checks the nearest sample at each x.
+All 20 estimates met the 5% tolerance. The unchanged strict scorer expects
+one ordered list of target points and all printed annotations. It gives
+0/20 for these dense series. Review crossings, short segments, color noise
+and scale assumptions on independent pages before accepting values.
+
+The [ten-page inline probe](results/m1b-dev-3-inline-scaled.json) used
+FormulaNet S alone with adaptive Tesseract. Double-size crops with a
+four-pixel border preserve the original coordinates. Suspicious expressions
+get a second pass at original size. Inspection of the same 17 gaps found
+a corrected upper limit and a removed spurious accent. Incorrect case and
+ambiguous logarithm notation remain. These gaps have no independent
+labels. The 50-page baselines use no formula model and score 0/10 on the
+separate display-equation targets.
+
+Unpack M1b-linked.zip privately and set `p` to the extracted directory.
+Run the following from the repository root to rescore.
+
+```sh
+python crates/document/fresh.py "$p/labels.json" "$p/linkedfinal"
+python crates/document/linked_audit.py "$p/labels.json" "$p/linkedfinal"
+python crates/document/inline_trial.py "$p/labels.json" "$p/linkedfinal" "$p/inlinefinal"
+```

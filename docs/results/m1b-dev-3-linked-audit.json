@@ -1,0 +1,87 @@
+{
+  "version": "m1b-dev-3",
+  "scope": "Post-hoc diagnostic. Score nearest automatic samples by the previously reviewed stroke. Compare caption prefixes on localized figures.",
+  "worker": "6246566d91cff12dfd9dc9249fa73abe834eee9943cda3c7993f1f7687233825",
+  "all_chart_blocks": 5,
+  "charts": [
+    {
+      "page": 768,
+      "series": 2,
+      "axes": 2,
+      "ticks": 30,
+      "sampled": 4,
+      "within_tolerance": 4,
+      "max_error": 0.006625625000000024
+    },
+    {
+      "page": 774,
+      "series": 2,
+      "axes": 2,
+      "ticks": 28,
+      "sampled": 4,
+      "within_tolerance": 4,
+      "max_error": 0.024383333333333337
+    },
+    {
+      "page": 775,
+      "series": 1,
+      "axes": 2,
+      "ticks": 18,
+      "sampled": 4,
+      "within_tolerance": 4,
+      "max_error": 0.008133333333333333
+    },
+    {
+      "page": 636,
+      "series": 1,
+      "axes": 2,
+      "ticks": 13,
+      "sampled": 4,
+      "within_tolerance": 4,
+      "max_error": 0.0032012500000000166
+    },
+    {
+      "page": 638,
+      "series": 1,
+      "axes": 2,
+      "ticks": 14,
+      "sampled": 4,
+      "within_tolerance": 4,
+      "max_error": 0.005787142857142856
+    }
+  ],
+  "captions": [
+    {
+      "page": 613,
+      "caption_iou": 0.2128387826275614,
+      "prefix": true
+    },
+    {
+      "page": 614,
+      "caption_iou": 0.5344844002797499,
+      "prefix": true
+    },
+    {
+      "page": 615,
+      "caption_iou": 0.6071907086624332,
+      "prefix": true
+    },
+    {
+      "page": 725,
+      "caption_iou": 0.5691570227312375,
+      "prefix": true
+    },
+    {
+      "page": 753,
+      "caption_iou": 0.7568664397636699,
+      "prefix": true
+    }
+  ],
+  "chart_totals": {
+    "series": 7,
+    "axes": 10,
+    "ticks": 103,
+    "sampled": 20,
+    "within_tolerance": 20
+  }
+}

@@ -782,7 +782,27 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None, li
         image = rendered.crop((left, top, end_x, end_y))
         start = time.monotonic()
         try:
-            results = specialists.run(task, image, record)
+            if why == "inline vector gap":
+                from PIL import ImageOps
+
+                padded = ImageOps.expand(
+                    image.resize((2 * image.width, 2 * image.height)), 4, "white"
+                )
+                record["input_scale"] = 2
+                record["border_pixels"] = 4
+                results = specialists.run(task, padded, record)
+                if any(needs_verification(v, None) for _, _, v, _ in results):
+                    record["scaled_predictions"] = [v for _, _, v, _ in results]
+                    retry = {}
+                    results = specialists.run(task, image, retry)
+                    record["original_retry"] = retry
+                # Formula recognition covers the entire source gap.
+                results = [
+                    (kind, (0, 0, *image.size), v, score)
+                    for kind, _, v, score in results
+                ]
+            else:
+                results = specialists.run(task, image, record)
             if task == "formula" and "verify_formula" in specialists.adapters:
                 prediction = results[0][2] if results else ""
                 if needs_verification(prediction, context.get("layout_score")):
@@ -1036,3 +1056,97 @@ def column_lines(page, lines, tables):
             )
     flush()
     return ordered
+
+
+def link_sources(page, blocks, pdf_page):
+    """Associate explicit caption labels and unique raised footnote markers."""
+    text = [b for b in blocks if b["kind"] == "text" and b["method"] == "native"]
+    figures = [b for b in blocks if b["kind"] == "figure"]
+    for line in text:
+        if not re.match(r"(?i)^fig(?:ure|\.)\s+\d", line["content"]):
+            continue
+        a, t, r, b = line["bbox"]
+        matches = [
+            f
+            for f in figures
+            for x, _, right, bottom in [f["bbox"]]
+            if 0 <= (t - bottom) * page.height <= 16 and min(right, r) > max(a, x)
+        ]
+        if len(matches) == 1 and "link" not in matches[0]:
+            matches[0]["link"] = {
+                "kind": "caption",
+                "text": line["content"],
+                "bbox": line["bbox"],
+                "review": True,
+            }
+
+    notes = {}
+    for line in text:
+        a, t, _, b = line["bbox"]
+        match = re.match(r"^(\d{1,3})\s+\S", line["content"])
+        if match and t >= 0.75 and (b - t) * page.height <= 10:
+            notes.setdefault(match[1], []).append(line)
+    if (
+        not notes
+        or page.rotation
+        or page.bbox[:2] != (0, 0)
+        or any(
+            abs(u - v) > 0.1
+            for u, v in zip(pdf_page.get_size(), (page.width, page.height), strict=True)
+        )
+    ):
+        return
+    markers = {}
+    chars = page.chars
+    for pos, (previous, c) in enumerate(zip(chars, chars[1:], strict=False), 1):
+        if (
+            not c["text"].isdigit()
+            or previous["text"].isspace()
+            or not 0.5 * previous["size"] <= c["size"] < 0.94 * previous["size"]
+            or not 1 < previous["top"] - c["top"] < previous["size"]
+            or abs(previous["x1"] - c["x0"]) > 2
+        ):
+            continue
+        digits = [c]
+        for nxt in chars[pos + 1 : pos + 4]:
+            if (
+                not nxt["text"].isdigit()
+                or abs(nxt["top"] - c["top"]) > 0.5
+                or abs(nxt["x0"] - digits[-1]["x1"]) > 1
+            ):
+                break
+            digits.append(nxt)
+        number = "".join(g["text"] for g in digits)
+        if number in notes:
+            markers.setdefault(number, []).append(c)
+    textpage = pdf_page.get_textpage()
+    try:
+        for number, candidates in markers.items():
+            if len(candidates) != 1 or len(notes[number]) != 1:
+                continue
+            note = notes[number][0]
+            char = candidates[0]
+            if char["bottom"] >= note["bbox"][1] * page.height:
+                continue
+            width, height = page.width, page.height
+            index = textpage.get_index(
+                (char["x0"] + char["x1"]) / 2,
+                height - (char["top"] + char["bottom"]) / 2,
+                1,
+                1,
+            )
+            if index is None or textpage.get_text_range(index, len(number)) != number:
+                continue
+            boxes = [textpage.get_charbox(index + j) for j in range(len(number))]
+            xs, ys, rs, tops = zip(*boxes, strict=True)
+            x, y, r, top = min(xs), min(ys), max(rs), max(tops)
+            if 0 <= x < r <= width and 0 <= y < top <= height:
+                note["link"] = {
+                    "kind": "marker",
+                    "text": number,
+                    "bbox": [x / width, 1 - top / height, r / width, 1 - y / height],
+                    "review": True,
+                }
+                note["review"] = True
+    finally:
+        textpage.close()

@@ -32,7 +32,14 @@ import pdfplumber  # noqa: E402 - install the offline audit hook first
 
 # Rust embeds adaptive.py before this script.
 if TYPE_CHECKING:
-    from adaptive import build_specialists, column_lines, fit_column_ink, route_regions  # noqa: TC004
+    from adaptive import (  # noqa: TC004
+        build_specialists,
+        column_lines,
+        fit_column_ink,
+        link_sources,
+        route_regions,
+    )
+    from charts import chart_blocks  # noqa: TC004
 
 MOBILE = {
     "text_detection": "PP-OCRv5_mobile_det",
@@ -103,7 +110,7 @@ def load(options):
     return PaddleOCR(**options)
 
 
-def extract(page, engine):
+def extract(page, engine, pdf_page):
     # pdfplumber reports displayed coordinates relative to the MediaBox.
     crop = page.crop(page.cropbox) if page.cropbox != page.bbox else page
     blocks, warnings = [], []
@@ -183,6 +190,9 @@ def extract(page, engine):
         decisions = route_regions(
             crop, blocks, tables, engine, warnings, rendered, lines
         )
+        link_sources(crop, blocks, pdf_page)
+        if ocr == "tesseract":
+            chart_blocks(pdf_page, crop, blocks, decisions, warnings)
         route = "adaptive"
     elif engine and (mode != "hybrid" or not has_text or crop.images):
         import numpy as np
@@ -301,7 +311,18 @@ def main():
                 hashes["eng.traineddata"] = hashlib.file_digest(
                     stream, "sha256"
                 ).hexdigest()
-    with pdfplumber.open(root / "source.pdf") as pdf:
+    from contextlib import nullcontext
+
+    import pypdfium2
+
+    with (
+        pdfplumber.open(root / "source.pdf") as pdf,
+        (
+            pypdfium2.PdfDocument(root / "source.pdf")
+            if mode == "adaptive"
+            else nullcontext()
+        ) as sample,
+    ):
         emit(
             {
                 "count": len(pdf.pages),
@@ -321,7 +342,12 @@ def main():
         emit({"load_seconds": time.monotonic() - before})
         for page in pdf.pages[start:]:
             before = time.monotonic()
-            data = extract(page, engine)
+            pdf_page = sample[page.page_number - 1] if sample is not None else None
+            try:
+                data = extract(page, engine, pdf_page)
+            finally:
+                if pdf_page is not None:
+                    pdf_page.close()
             data.update(
                 seconds=time.monotonic() - before,
                 peak_rss_kib=resource.getrusage(0).ru_maxrss,

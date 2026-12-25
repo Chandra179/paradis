@@ -2,7 +2,7 @@
 
 from unittest import TestCase
 
-from chart_trial import geometry, scale, trace
+from charts import geometry, scale, trace
 from PIL import Image, ImageDraw
 
 
