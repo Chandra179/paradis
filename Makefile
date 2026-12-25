@@ -18,10 +18,10 @@ run:
 	APP_ENVIRONMENT="$(APP_ENVIRONMENT)" SQLITE_DSN="$(SQLITE_DSN)" $(CARGO) run -p lux-server
 
 test:
-	$(CARGO) test --workspace
+	$(CARGO) test --locked --workspace
 
 lint:
-	$(CARGO) clippy --workspace --all-targets -- -D warnings
+	$(CARGO) clippy --locked --workspace --all-targets -- -D warnings
 
 fmt:
 	$(CARGO) fmt --all
@@ -51,3 +51,22 @@ web-lint:
 
 web-typecheck:
 	$(NPM) --prefix web run typecheck
+
+.PHONY: check check-docs check-document
+
+check: lint test check-docs check-document
+	$(CARGO) fmt --all --check
+	python3 scripts/check_workspace.py
+
+check-docs:
+	python3 -I scripts/check_docs.py
+	git diff --check
+
+check-document:
+	ruff check crates/document scripts
+	ruff format --check crates/document scripts
+	python3 crates/document/prove_bounds.py
+	python3 -m unittest discover -s crates/document
+	$(CARGO) build --locked -p paradis-document
+	tesseract --list-langs | grep -Fx eng
+	python3 -I crates/document/smoke.py

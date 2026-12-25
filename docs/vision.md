@@ -9,13 +9,32 @@ The first audience is an individual reading factual nonfiction. A discovery
 can be new to that reader even if the idea is familiar to a specialist.
 We make no claim to scientific novelty.
 
+## First prototype
+
+Start by checking what survives extraction. A reader should be able to
+compare a reported loss, an equation or a chart with its original PDF region
+before trusting a discovery built on it. After model setup, extraction runs
+offline on a CPU. Optional GPU acceleration must preserve that same ability
+to inspect the evidence.
+
+Can Paradis surprise a reader with a finding they can check in one digital
+PDF? Start with recurring patterns (D2), contradictions (D4) and quantitative
+patterns (D5). Show the relevant passages together, explain the comparison
+and identify uncertainty. Compare the results with a general-purpose model
+on the same book and budget before expanding to the other six types.
+
 ## What a useful discovery looks like
 
 Imagine a business history describes bonuses tied to production on page 17,
 manufacturing driven by quarterly targets on page 83, inventory piling up on
 page 214 and obsolete stock at liquidation on page 479.
 
-Paradis might ask **Did the bonus policy encourage overproduction?** The
+Suppose pages 83 and 214 each document a different factory accelerating
+production just before quarter-end despite rising inventory. The prototype
+can show the repeated behavior, the two sites and dates, and any exceptions.
+If both passages retell one incident, there is only one example.
+
+Later, with causal mechanisms and hypothesis generation, Paradis might ask **Did the bonus policy encourage overproduction?** The
 reader can inspect each passage, see where the argument assumes the unsold
 stock came from those factories, and compare a competing explanation on
 page 251 about a technological change. A record linking production batches to

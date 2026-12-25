@@ -1,8 +1,15 @@
 # Roadmap
 
-**Next milestone: M1, stable evidence references.** M0 covers documentation
-only. The current executable is still the Lux starter. See the
-[architecture](architecture.md) for the proposed boundaries.
+**M1b is open.** The standalone PDF extraction CLI is ready for experiments.
+See the [M1b checklist](../TODOS.md) for next steps and the
+[architecture](architecture.md) for crate boundaries.
+
+## Prototype boundary
+
+Option B runs through M5b. Review a book-only report against the frozen
+LLM baseline before expanding scope. The report needs inspectable evidence
+and basic verification and ranking. The graph UI and later discovery types
+are independent of this first product decision.
 
 ## When to advance
 
@@ -15,12 +22,18 @@ Reopen affected rows if a later change invalidates earlier evidence.
 | Milestone | Status | Requirements | Required demonstration and measurement |
 | --- | --- | --- | --- |
 | M0 · Scope | Passed | Documentation | Check links, D1–D9, requirement coverage and consistency with the starter. |
-| M1 · Core | Planned | EVD-001 | Resolve a derived claim to two versioned passages. Reject dangling references, cross-book evidence and circular support. Preserve the old citation after correction. |
-| M2 · Document | Planned | DOC-001, DOC-002 | Extract representative pages and compare native text with OCR. Check exact PDF bytes, highlighted regions, signed cells, units, chart estimates and subscripts. Record errors and resources. |
-| M3 · Storage | Planned | NFR-001, DOC-001 | Replace SQLite and SQLx with DuckDB. Restart, retry, interrupt and restore a real database and artifacts. Verify zero lost or duplicate records and measure graph retrieval and concurrent writes. |
-| M4 · Intelligence | Planned | NFR-002, NFR-003 | Exercise provider success, malformed responses, cancellation and retries. Account for charges, reject over-budget calls and inspect logs for leaked test content. |
-| M5 · Discovery | Planned | DSC-001, EVD-001 | Run D1–D9 on individual books without hints. Record per-type coverage, misses, costs and the initial LLM baseline. Every candidate presented must resolve to source evidence. |
-| M6 · Verification | Planned | VER-001, RNK-001 | Run the paired bonus examples and negative controls. Check counterevidence, duplicate suppression, justified abstention and the ten-result cap. Score the ranked list. |
+| M1a · Source anchors | Passed | DOC-001 | Define minimal in-memory anchors in `paradis-core`. Test document and version identity, page indices and region bounds. |
+| M1b · Extraction experiments | Blocked | DOC-001, DOC-002, DOC-003 | Build the `paradis-document` experiment. Compare native, PaddleOCR and hybrid runs offline. Save inspectable artifacts and [benchmark results](evaluation.md#extraction-benchmark). |
+| M1c · Strategy selection | Planned | DOC-001, DOC-002, DOC-003 | Select a qualifying CPU path and normalized format. Record quality, coverage, resource tradeoffs and GPU validation status. Block if no CPU strategy qualifies. |
+| M1d · Evidence integrity | Planned | EVD-001 | Resolve a derived claim to two versioned passages. Reject dangling references, cross-book evidence and circular support. Allow descriptive feedback loops and exclude personal notes from premise inputs. Preserve the old citation after correction. |
+| M2 · Production extraction | Planned | DOC-001, DOC-002, DOC-003 | Run the selected pipeline on a 500-page PDF offline. Verify original bytes, regions, normalized values, diagnostics and interruption recovery. Repeat quality checks on held-out pages. |
+| M3 · Storage | Planned | NFR-001, DOC-001 | Replace SQLite and SQLx with DuckDB. Restart, retry, interrupt and restore a real database and artifacts. Resolve prior anchors after re-extraction. Verify zero lost or duplicate records and measure graph retrieval and concurrent writes. |
+| M4 · Intelligence | Planned | NFR-002, NFR-003 | Extract attributed statements with passage references. Exercise provider success, malformed responses, cancellation and retries. Account for charges, reject over-budget calls and inspect logs for leaked test content. |
+| M5a · Retrieval | Planned | DSC-001, NFR-002 | Benchmark lexical and structured candidates on D2, D4 and D5. Measure recall, scaling, truncation and cost. Freeze the comparable LLM baseline. |
+| M5b · Option B prototype | Planned | DSC-001, EVD-001, VER-001, RNK-001 | Run the three paired searches and a real book without hints. Check citations, counterevidence, abstention and ranking in the report. Compare usefulness and cost with the baseline. Decide whether to expand. |
+| M5c · Mechanisms and gaps | Planned | DSC-001, EVD-001 | Test D1, D3, D6 and D8 individually. Trace intermediate premises and distinguish missing evidence from incomplete search. |
+| M5d · Analogies and hypotheses | Planned | DSC-001, EVD-001 | Test D7 and D9 against superficially similar passages and unsupported speculation. Require explicit limits and discriminating observations. |
+| M6 · Verification | Planned | VER-001, RNK-001 | Repeat retrieval, verification and ranking across D1–D9, including the bonus example. Check duplicate suppression, justified abstention and the ten-result cap. Score the ranked list. |
 | M7 · Explorer | Planned | UI-001 | Follow a graph edge to the exact source region and return. Expand and filter without losing focus. Measure interaction latency and layout stability. |
 | M8 · Investigation | Planned | INV-001, ANN-001 | Challenge a finding, compare versions and reopen saved notes. Replay with and without a note and confirm identical analytical inputs and unchanged ranking. |
 | M9 · Enrichment and revision | Planned | EXT-001, HYP-001 | Test accurate, misapplied and inaccessible sources. Reopen only for a relevant change or explicit request. Preserve prior assessments and the book-only result. |
@@ -44,3 +57,179 @@ The [local checks](evaluation.md#local-checks) also passed on the starter
 with Rust 1.100.1 and Node 22.24.0. All ten unit tests ran (six example,
 four configuration). Cargo warned about the unused workspace dependency
 `example`. These tests provide no coverage of M1–M10.
+
+### M1a · Source anchors
+
+**Passed** for the in-memory portion of DOC-001 on 2026-12-25 UTC. Codex
+reviewed the working tree based on `165ed0b` on Linux x86_64 with Rust
+1.100.1. Run `cargo test --locked -p paradis-core` for the six synthetic
+cases in [the core crate](../crates/core/src/lib.rs). All six passed with
+zero failures, skips or unrun cases.
+
+The tests distinguish sources, extraction versions and physical pages.
+They verify expected bounds and round trips for cropped pages at all four
+quarter turns, plus fractional coordinates within 1e-10 engine units.
+All invalid page, crop and rectangle cases were rejected. The workspace
+suite passed 16 tests including the ten starter tests. Formatting, Clippy
+and `make verify` with cargo-deny 0.22.3 passed. Cargo still warns about
+the unused workspace dependency `example`.
+
+These fixtures exercise geometry and identity only. The caller supplies
+the page count and extraction version. Actual PDF alignment, extraction
+quality and performance remain to be measured in M1b and later stages.
+
+### M1b · CPU extraction experiment
+
+**Blocked** pending representative accuracy measurements for DOC-001,
+DOC-002 and DOC-003. On 2026-12-25 UTC Codex tested the working tree based
+on `165ed0b` on Linux x86_64, AMD EPYC 9V74, four CPU quota, 32 GiB RAM.
+Use the [CLI instructions](../README.md#extract-a-pdf) and the four-page
+[synthetic fixture](../crates/document/fixture.py) for each mode in its
+own directory. Python 3.12, pdfplumber 0.11.11, PaddleOCR and PaddleX 3.8.0,
+PaddlePaddle 3.3.1, mobile v5 detection and recognition, 144 dpi OCR.
+The worker blocks Python network connections during extraction. No paid calls.
+
+| CPU mode | Pages completed | Model load (s) | Total page processing (s) | Peak worker RSS (KiB) |
+| --- | --- | --- | --- | --- |
+| native | 4/4 | 0.00 | 0.011 | 31,664 |
+| paddle | 4/4 | 7.06 | 11.323 | 929,380 |
+| hybrid | 4/4 | 6.83 | 2.220 | 893,560 |
+| structure | 4/4 | 22.74 | 79.957 | 2,956,516 |
+
+Measurement only. Single runs shared CPU resources with other work. Native
+and hybrid preserved the signed table cell `($8M)`. Both OCR modes recovered
+the embedded sentence on page three. Native flagged the gap. The equation superscript became plain text in those three modes.
+The structure retry retained the exponent, recovered the embedded sentence
+and preserved the signed table cell in HTML. Chart labels alone do not establish the
+series. No engine selected.
+
+All 18 workspace tests passed. The CLI smoke test verified source bytes,
+recovery from a simulated two-page checkpoint and rejection of a tampered
+page, changed input, invalid PDF and missing models. Rust tests rejected
+malformed worker output. An explicit GPU request failed as expected. GPU
+execution and PaddleOCR-VL remain untested. The four synthetic pages do
+not cover the proposed 50 annotated pages or a full book.
+
+PP-StructureV3 required pinning tokenizers 0.22.2 for formula recognition
+and supplying the local text-line orientation model. The chart-enabled trial
+failed with incompatible PP-Chart2Table weights. Keep chart transcription
+disabled until a compatible checkpoint is verified and rerun that benchmark.
+
+### M1b · OpenStax CPU trials
+
+**Blocked** for DOC-001 through DOC-003. Codex tested the working tree based
+on `165ed0b` on 2026-12-25 UTC, Linux x86_64, four shared CPU cores and
+32 GiB RAM. See the [sample and procedure](evaluation.md#openstax-exploratory-benchmark).
+These are development probes. No acceptance cutoffs were calibrated on them.
+Measurements include contention from overlapping runs.
+
+**Full book.** Native mode processed 629/629 physical pages of OpenStax
+*Principles of Finance* in 110.15 s elapsed, including 104.49 s of page
+work, with peak worker RSS of 99,968 KiB. Source fingerprints matched.
+627 pages yielded text. Pages 1 and 2 had none. Of 338 proposed tables
+on 256 pages, 173 had only one column. Inspect these before treating them
+as financial data. The worker returned 259 image regions and reported 137
+omissions across 134 pages. Images on PDF pages 6 and 21 extend beyond
+the visible page. Test intersection with the visible area before dropping
+such regions. Vector warnings on 548 pages were too broad to route charts.
+
+**Model coverage.** Used [PaddleOCR 3.8.0](https://github.com/PaddlePaddle/PaddleOCR/releases/tag/v3.8.0)
+and PaddleX 3.8.0 with local models. Only native extraction ran on the
+entire book. The following small tests have different inputs and timings.
+
+| Probe | Result and limits |
+| --- | --- |
+| PP-DocLayout_plus-L and PP-DocBlockLayout | On Finance p. 81, Calculus p. 56 and Physics p. 54, the first identified the finance chart and table and calculus formula regions. The second produced one broad region per page. No box-overlap score yet. |
+| Table classification, structure and cell detection | PP-LCNet classified two synthetic 3×3 tables with and without rules and the ruled Finance Table 3.2 crop correctly. SLANeXt_wired and wired RT-DETR-L each returned 9 and 14 cells on the ruled examples. SLANet_plus and wireless RT-DETR-L each returned 9 on the borderless example. Counts alone do not check cell boundaries or assignment. |
+| PP-OCRv5 mobile and server | The 3.3.1 oneDNN path raised a PIR attribute conversion error. Non-accelerated runs were stopped for resource cost. With PaddlePaddle 3.2.2 and oneDNN, mobile read all 12 numeric cells on Finance p. 81 and ran on two other pages. Server read those values from a crop and transcribed a separate formula crop. No full-book OCR comparison. |
+| PP-StructureV3 | Two real crops completed in 172.98 s including startup. Finance Table 3.2 retained all 14 cells as HTML. The first expression in Calculus Table 1.7 became just `+c`. Chart recognition remained disabled in the CLI. |
+| FormulaNet_plus-L | On four manually cropped rows from Calculus p. 56 at 216 dpi, three expressions were equivalent after ignoring LaTeX spacing and delimiters. The fourth, f(x−c), gained a fraction with an empty denominator. |
+| Hybrid | Two cropped pages and one full physics page completed in 223.24 s. The finance chart gained 22 OCR blocks including erroneous labels. The calculus table stayed on the native route and lost the expressions in its first column. |
+| PaddleOCR-VL 1.8 | Direct 0.9B recognition with a table prompt reproduced all 14 cells in 89.55 s after loading. This used a manually supplied region. |
+
+The VL 1.8 pipeline with PP-DocLayoutV4 also yielded the correct 14 HTML
+cells on the finance crop, taking 105.38 s after startup. Neither VL trial
+establishes page-wide table recall.
+
+**Chart retry.** The official [safetensors checkpoint](https://huggingface.co/PaddlePaddle/PP-Chart2Table_safetensors)
+used all supplied weights. PaddleX still logged a missing token embedding
+key. The config ties embeddings to the output weights. Verify that loading
+behavior before deployment. Direct chart inference matched the two printed
+bar heights in the synthetic fixture (174.83 s) and sampled six points on
+Finance Figure 3.2 (153.05 s). Comparing to the rendered line confirmed the
+endpoints (0 pizzas, $30) and (50 pizzas, $5). Intermediate values are
+estimates. The nearby Table 3.2 describes a different demand schedule.
+It would be incorrect to use that table as ground truth for this chart.
+These trials do not enable automatic chart transcription in the CLI.
+
+**50-page comparison.** Both methods finished 50/50 pages. Poppler 25.03.0
+provided the reference text. Counts are word-token occurrences matched on
+the same page. Native took 7.73 s wall time. RapidOCR with PP-OCRv6 small
+took 568.40 s summed across renders and inference, excluding startup.
+Hardware was shared. These timings are illustrative.
+
+| Book | Pages | Reference | Native matched / emitted | OCR matched / emitted |
+| --- | ---: | ---: | ---: | ---: |
+| Finance | 30 | 12,439 | 12,339 / 12,448 | 12,402 / 13,151 |
+| Calculus | 10 | 2,308 | 2,308 / 2,308 | 2,302 / 3,249 |
+| Physics | 10 | 3,182 | 3,182 / 3,182 | 3,176 / 3,832 |
+
+The calculus result shows why this is not an accuracy score. A perfect
+native match still omitted expressions absent from the reference layer.
+Additional OCR tokens mix real figure content with errors. Before M1c,
+annotate representative regions, evaluate automatic routing against those
+annotations and rerun the competing pipelines under isolated conditions.
+GPU, complete book OCR and a full 50-page comparison of the CLI hybrid and
+structure modes remain unmeasured.
+
+### M1b · Adaptive region extraction
+
+**Blocked** pending representative annotations and the quality gates above.
+On 2026-12-25 UTC, Codex tested option 4 in the same CPU environment.
+The lightweight Tesseract 5.5.0 run preserved the ordered native text
+strings on all 50 OpenStax sample pages. It spent 66.68 s in page processing.
+16 pages requested no specialist. Of 32 OCR requests, 20 produced review
+candidates and 12 produced no new result. The run deliberately omitted
+Paddle models, leaving 73 formula requests and 10 layout requests unserved.
+No OCR crops hit the cache. These counts measure routing and coverage only.
+
+Both Tesseract and PP-OCRv5 mobile recovered the scanned fixture sentence.
+The automated checks also cover lazy reuse, cached crop placement, cell
+provenance, missing chart recognition and checkpoint validation.
+
+On the three-input fixture, the first adaptive run found all eight empty
+first-column cells in Calculus Table 1.7. FormulaNet interpreted table rules
+as notation. Moving each crop edge inward by two PDF points yielded 8/8
+matching expressions after ignoring whitespace and LaTeX delimiter sizing.
+This is a tuned development example. Inline math in partially populated
+right-column cells remains missing. The updated run also used layout
+detection on Physics p. 54 and returned two unverified formula candidates.
+Finance chart OCR produced labels without verified series data.
+
+The updated run took 199.11 s elapsed, including 151.02 s of calculus page
+work and 22.44 s of lazy loading across all pages (already in page times).
+The routing rules also changed between runs. No speedup claim follows.
+Benchmark formula batching and lighter models on held-out pages before
+adding parallel workers or selecting a default.
+
+### M1b · Formula batching and validation
+
+**Blocked** pending held-out evaluation. On 2026-12-25 UTC Codex ran the
+[formula probe](evaluation.md#openstax-exploratory-benchmark) on the same
+eight development cells with PaddlePaddle 3.3.1 and four CPU threads.
+Prediction times exclude startup. Other checks overlapped the large run.
+
+| Model | Batch sizes in order | Seconds per eight cells | Matches |
+| --- | --- | --- | --- |
+| PP-FormulaNet_plus-S | 1, 4, 1 | 5.11, 5.07, 4.64 | 7/8 each |
+| PP-FormulaNet_plus-L | 4 | 162.16 | 8/8 |
+
+The small model read `cf(x)` as `c f^x(x)` every time. Keep the large
+model and single-region inference until broader comparisons justify a
+change. The new inline-content heuristic flagged both headers and all
+eight right-column cells for review. It does not recover missing symbols.
+
+`make check` passed locally in a clean Python 3.12 environment, including
+19 Rust tests, six routing tests, the CLI smoke test and the exact-real
+crop proof. Removing the horizontal offset in a temporary copy produced
+a counterexample. This proof covers coordinate arithmetic only.
