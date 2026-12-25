@@ -4,6 +4,14 @@
 See the [M1b checklist](../TODOS.md) for next steps and the
 [architecture](architecture.md) for crate boundaries.
 
+## M1b fresh development sample
+
+The [50-page development comparison](evaluation.md#fresh-openstax-development-benchmark)
+uses new OpenStax pages and provisional labels. Adaptive Tesseract ordered
+103/140 pairs correctly. Both modes recovered 121/135 cells with all grids
+under review. Neither established chart, formula or link quality. M1b stays
+open pending independent validation, higher coverage and specialist testing.
+
 ## M1b reading order trial
 
 The [five-page trial](results/openstax-columns.json) found 35 of 40 anchors

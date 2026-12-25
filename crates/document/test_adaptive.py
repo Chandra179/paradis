@@ -25,6 +25,79 @@ class RoutingTests(TestCase):
         self.blocks = [{"kind": "text", "bbox": [0, 0, 1, 0.1], "content": "Original"}]
         self.warnings = []
 
+    def test_skip_only_complete_native_word_grids(self):
+        page = self.page
+        page.images = []
+        page.rects = []
+        page.lines = []
+        table = SimpleNamespace(
+            bbox=(20, 30, 100, 110),
+            rows=[
+                SimpleNamespace(cells=[(20, y, 60, y + 40), (60, y, 100, y + 40)])
+                for y in (30, 70)
+            ],
+        )
+        values = [["Asset", "Term"], ["Patent", "Years"]]
+
+        def layout(image):
+            yield "table", (10, 10, 90, 90), "", 0.95
+
+        def run():
+            blocks = [
+                *self.blocks,
+                {
+                    "kind": "table",
+                    "bbox": [0.1, 0.1, 0.9, 0.9],
+                    "content": values,
+                    "method": "native",
+                    "review": True,
+                },
+            ]
+            engine = Specialists(
+                {
+                    "layout": ("layout", lambda: layout),
+                    "table": ("structure", lambda: lambda image: []),
+                }
+            )
+            page.lines = [{"x0": 20, "x1": 100, "top": 30, "bottom": 30}] * 4
+            events = route_regions(page, blocks, [(table, values)], engine, [])
+            self.assertTrue(blocks[1]["review"])
+            decision = next(e for e in events if e["task"] == "table")
+            self.assertEqual("table" in engine.loaded, decision["status"] != "skipped")
+            return decision["status"]
+
+        self.assertEqual(run(), "skipped")
+        values[1][1] = "paid-in capital"
+        self.assertEqual(run(), "skipped")
+        for value in (
+            "",
+            None,
+            "A-B",
+            "-term",
+            "(90)",
+            "−10",
+            "+10",
+            "�",
+            "10%",
+            "A − B",
+        ):
+            values[1][1] = value
+            self.assertEqual(run(), "no new result")
+        values[1][1] = "Years"
+        page.images = [{"x0": 24, "x1": 55, "top": 42, "bottom": 52}]
+        self.assertEqual(run(), "no new result")
+        page.images = []
+        page.curves = [
+            {"x0": 24, "x1": 32, "top": 42, "bottom": 43, "width": 8, "height": 1}
+        ]
+        self.assertEqual(run(), "no new result")
+        page.curves = []
+        table.bbox = (20, 30, 90, 110)
+        self.assertEqual(run(), "no new result")
+        table.bbox = (20, 30, 100, 110)
+        table.rows[0].cells = [(20, 30, 100, 70), None]
+        self.assertEqual(run(), "no new result")
+
     def test_lazy_reuse_and_cache_across_locations(self):
         calls = []
 

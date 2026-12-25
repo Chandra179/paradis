@@ -54,6 +54,59 @@ class ReferenceTests(unittest.TestCase):
                     }
                 )
 
+    def test_fresh_excludes_previous_and_reserved_pages(self):
+        from fresh import validate_rows
+
+        rows = self.data["pages"]
+        validate_rows(rows)
+        for n in (218, 697, 104, 2):
+            rows[0]["page"] = n
+            with self.assertRaises(ValueError):
+                validate_rows(rows)
+
+    def test_development_packet_integrity(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from fresh import load_rows, score_run, verify_packet
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            labels = root / "labels.json"
+            labels.write_text(json.dumps(self.data["pages"]))
+            with self.assertRaisesRegex(ValueError, "wrong development labels"):
+                load_rows(labels)
+            (root / "manifest.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "wrong development manifest"):
+                verify_packet(root)
+            (root / "document.json").write_text('{"complete":false}')
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                score_run(root, root / "input.pdf", self.data["pages"])
+
+    def test_development_inventory_and_digest(self):
+        import json
+        from pathlib import Path
+
+        from fresh import LABELS, RESERVE, VERSION
+        from review_packet import check_selection, digest
+
+        results = Path(__file__).resolve().parents[2] / "docs/results"
+        manifest = results / "m1b-dev-3.json"
+        data = json.loads(manifest.read_text())
+        scores = json.loads((results / "m1b-dev-3-scores.json").read_text())
+        self.assertEqual(scores["manifest_sha256"], digest(manifest))
+        self.assertEqual(data["labels_sha256"], LABELS)
+        self.assertEqual(data["sources"], EDITIONS)
+        self.assertEqual(data["version"], VERSION)
+        self.assertEqual(data["reserve"], RESERVE)
+        check_selection([(p["book"], p["kind"], [p["page"]]) for p in data["pages"]])
+        for run in scores["runs"].values():
+            self.assertEqual(run["benchmark"]["reused_pages"], 0)
+            self.assertEqual(
+                {k: v["pages"] for k, v in run["categories"].items()}, COUNTS
+            )
+
     def test_inventory(self):
         validate(self.data)
         self.data["pages"].pop()

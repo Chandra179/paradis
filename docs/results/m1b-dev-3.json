@@ -1,0 +1,343 @@
+{
+  "version": "m1b-dev-3",
+  "scope": "development only, mixed visual AI and PDFium drafts, no independent review",
+  "sources": {
+    "principles-financial-accounting": "a98ed7dcb92eec2bd70f32b150aa4f1d3140ad78bb1477e86a31682ec5ac31e5",
+    "university-physics-volume-1": "93652b69c43197d10dc83438b813b5f7515e61e7ea4336da8636ff902cb4aba8",
+    "calculus-volume-1": "7303513c1927b9b6d04d150502e769cc1821638a24c774e2f6bba82bf9875990"
+  },
+  "labels_sha256": "ae115ceb10594dce0918471d895141fddc36645a49941932aa5b5b85628f75e1",
+  "policy": {
+    "minimum_coverage_per_category": 0.9,
+    "minimum_region_iou": 0.75,
+    "maximum_chart_error_fraction_of_axis_span": 0.05,
+    "maximum_prose_cer": 0.01,
+    "minimum_order_pair_accuracy": 0.98,
+    "minimum_table_cell_accuracy": 0.98,
+    "minimum_formula_accuracy": 0.95,
+    "minimum_caption_link_accuracy": 1.0,
+    "minimum_footnote_link_accuracy": 1.0,
+    "minimum_printed_chart_label_accuracy": 1.0,
+    "minimum_accepted_sign_accuracy": 1.0,
+    "minimum_accepted_citation_accuracy": 1.0
+  },
+  "dpi": 144,
+  "pages": [
+    {
+      "book": "principles-financial-accounting",
+      "page": 611,
+      "kind": "prose",
+      "rgb_sha256": "30d8af648aedee6bebc32db92c7f4a477e99629261d53e49056c0e608fc5a2a6"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 619,
+      "kind": "prose",
+      "rgb_sha256": "9d31e1835bd77a9e4e0ca4b1e9d7661d74882d078638e84636799d08a336e5ec"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 625,
+      "kind": "prose",
+      "rgb_sha256": "1e074c1e43e888d0e8ff2bec92e8449e7ceb0887390b03a5f2686a8a140be43b"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 630,
+      "kind": "prose",
+      "rgb_sha256": "47751714a5b2e0b431a7615649ec48dadf9feff03a14fbc44ac293e9a14dc40f"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 631,
+      "kind": "prose",
+      "rgb_sha256": "a879acd5c89dc93d4dce625dc2a7ffdfff1944ed8e62bedf52fa4fc7db994bbe"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 637,
+      "kind": "table",
+      "rgb_sha256": "307cabb8a896b152859a523a1b8180f71a1e1cedaf4289cbc07a5423e6eabb16"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 640,
+      "kind": "table",
+      "rgb_sha256": "16e87b426a060531a55f60a3b52b7fde339797c14e39c4934ad260c043567700"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 652,
+      "kind": "footnote",
+      "rgb_sha256": "359a068402143f9b7d1e0e565a6c9cdef8c6cc095dab828e4d372bb54151dc8c"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 654,
+      "kind": "table",
+      "rgb_sha256": "0a99cc42d19100973fae5222662d5ad96df9cb26ed5ee89acbcd916fee46df49"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 657,
+      "kind": "footnote",
+      "rgb_sha256": "998573040a052b7d80050215588718d7ad55906bb7c75e0ed5c68fa2433b5b9c"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 659,
+      "kind": "prose",
+      "rgb_sha256": "657d1a5c3138cb6db55f6f239cdd7de643607aa1e2e290403677b7a5e1a53247"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 667,
+      "kind": "footnote",
+      "rgb_sha256": "44f29189f8faf1177996167399035e773e8e339d984909ea831e203c5c553f98"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 668,
+      "kind": "footnote",
+      "rgb_sha256": "ab502f596737c624cd9d3bb815ed0106528f8ae83b7726ced4390c84b41a62c9"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 669,
+      "kind": "prose",
+      "rgb_sha256": "bb121671b6118f1bb6863d9b70b48ee9e7b72adbc29dc00b2afa3cd392f621e3"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 676,
+      "kind": "prose",
+      "rgb_sha256": "cc1f82b82d304db1d20bce82a2102536bb6d69deea3c670b3c9d4c0be9e83253"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 685,
+      "kind": "prose",
+      "rgb_sha256": "465b6c6f2329a8830be4c49c9fb02ca98bceefdd56f3d7eea7ce888f51666743"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 689,
+      "kind": "prose",
+      "rgb_sha256": "e1e06bf902c39e2d85e4da9e304e49049f453e2cf5f60b333a2c29a84ab18e9c"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 712,
+      "kind": "table",
+      "rgb_sha256": "49a07ee52dc21daa34fca3c87293653c8858c1cef21039fb9b9acc1832f80fe4"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 752,
+      "kind": "footnote",
+      "rgb_sha256": "0dbc93ce9dd5c61976fe22aa4e43d96b7728b99dc14b6269a575bf45939d7da2"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 825,
+      "kind": "table",
+      "rgb_sha256": "5aba1dfaf357948aefaceeb5c0b228596eaf43909496a380c98ae5f838b8eba2"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 826,
+      "kind": "table",
+      "rgb_sha256": "4b6b261cd58e408a8a83fdab58437a1df059aa8347a909bfd69a225d2b6ef691"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 860,
+      "kind": "table",
+      "rgb_sha256": "d4485530967e0f19218c7a91c2e07f7ea0f8456c0c0015063b9662ac01195c64"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 903,
+      "kind": "table",
+      "rgb_sha256": "27fb74506ff9914d411678a2b7877c715cf7f92ddd4df07f82a28be12edc9c3a"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 966,
+      "kind": "table",
+      "rgb_sha256": "ebadfeee5f627aeca2aca7770c3cb43af0d9c8a0b2573e0bd6f413928c49e643"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 612,
+      "kind": "equation",
+      "rgb_sha256": "c8705affa71824368f2b61a6336b5a0beaf47f9c5946a8de718367e307df2679"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 613,
+      "kind": "diagram",
+      "rgb_sha256": "34e7d8b110c63e272e005e82555fd64a0e1b3529e0e74cf93c32f1e6c6d63fb2"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 614,
+      "kind": "diagram",
+      "rgb_sha256": "8974d1a5e9db9b9c5c75f272a9d5cd7378c0f2aafd4475c3b40654e5a2f3e314"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 615,
+      "kind": "diagram",
+      "rgb_sha256": "09ad52abd319175ab88244dc1d3be657e1735efcbe56aa44a070e93cac690749"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 658,
+      "kind": "columns",
+      "rgb_sha256": "ca68fcdc001f514de8215e57f8d4fccd55354982ee96b92a2dcc86280b9b5e0a"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 659,
+      "kind": "columns",
+      "rgb_sha256": "09fc0052d3b838d6d4a5bcc9af592be21b444994c192a389649dde7a00206c80"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 660,
+      "kind": "columns",
+      "rgb_sha256": "e736fd9feaee79ca6349fc169c27135427a8c539fee8f994f0f5282be875f433"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 661,
+      "kind": "columns",
+      "rgb_sha256": "6a5abf1a8164e429b34cfd9574059dc29400b3787210c5c618a7c68e3d5f0561"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 662,
+      "kind": "columns",
+      "rgb_sha256": "151d64b3f3473869878aa0a36b724806bf3db37608af7ed3467856cbb04a2249"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 725,
+      "kind": "diagram",
+      "rgb_sha256": "2acf90d37659a609acbf92c278d06bcff46048d69184f8b121c12b57b3336799"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 751,
+      "kind": "equation",
+      "rgb_sha256": "411b5d98c626e242ff3fede9b84a5225572fe0744cf9ed0052d544f6d8bf54b7"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 753,
+      "kind": "diagram",
+      "rgb_sha256": "2166a5209893a74232ad8fdf7a3cc73849e0fe25243b24b644cff6464b446753"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 768,
+      "kind": "chart",
+      "rgb_sha256": "d59ec5db0d472c996efb34d076539d8336026db668c6835201a608e860ace200"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 774,
+      "kind": "chart",
+      "rgb_sha256": "95a1ca46f5cca2a07e9f7b51881cbc94285b84c07d24b6799278ba8ce34ed29c"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 775,
+      "kind": "chart",
+      "rgb_sha256": "f6d9ded6ca4ea1e32f63fc79675d91554aedb902eca1d11220643dba77de3b47"
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 613,
+      "kind": "equation",
+      "rgb_sha256": "4569f7e729292329c97db93c96d24e0d84912a33706a7adf078a69ae109d1b6e"
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 619,
+      "kind": "equation",
+      "rgb_sha256": "80941bab597b7d82b28cc6bc304295dabcd24c69475dca226e4f623759449982"
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 620,
+      "kind": "equation",
+      "rgb_sha256": "daa73afc7872228166889afb63bc1855e010a3ef6d79439299ded3f4e741845d"
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 621,
+      "kind": "equation",
+      "rgb_sha256": "7f9b1a46f7639546b9a275bb2bc8abfc23dc8c8e7e24bf828c7bc6677db94e18"
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 624,
+      "kind": "equation",
+      "rgb_sha256": "674f5d17413769ab1890405a4990e6ead231b78708ce431120a04467e1d4f3d3"
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 626,
+      "kind": "equation",
+      "rgb_sha256": "f93dcae6f7279dc43e8f570d684d82bb73987f21f29200a1a9b031f5fb920ca5"
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 635,
+      "kind": "equation",
+      "rgb_sha256": "13a737bb7263ae4515b7c6070135ca93756996b0bb7f3ff436bcd2573477f738"
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 636,
+      "kind": "chart",
+      "rgb_sha256": "38a84ad3a01da4540e024105da94c18dd4d4466f275b094ff74165370699b504"
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 638,
+      "kind": "chart",
+      "rgb_sha256": "99f7829e124c72f5cb989abb5f9b774d9f7442e519641d9a31a1b0ec2684d812"
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 639,
+      "kind": "equation",
+      "rgb_sha256": "195c009157716acc33a321e18d6410a6b1453873976e4b5ea7f37258bfb14da9"
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 645,
+      "kind": "table",
+      "rgb_sha256": "c7a13f436f65f509b345efa88743b7514dfdc50ca47db48bb52865d299d9e3b8"
+    }
+  ],
+  "reserve": {
+    "principles-financial-accounting": [
+      697,
+      705,
+      737,
+      767,
+      756
+    ],
+    "university-physics-volume-1": [
+      712,
+      713,
+      771,
+      776,
+      777
+    ]
+  }
+}

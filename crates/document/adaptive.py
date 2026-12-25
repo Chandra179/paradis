@@ -319,6 +319,72 @@ def matching_table(blocks, bbox, value):
     return None
 
 
+def complete_text_grid(page, table, values, region):
+    """Allow only an aligned, fully populated grid of plain selectable words."""
+    if len(values) < 2 or len(values[0]) < 2 or len(table.rows) != len(values):
+        return False
+    if any(abs(a - b) > 3 for a, b in zip(table.bbox, region, strict=True)):
+        return False
+    if any(
+        len(row) != len(values[0])
+        or any(
+            not isinstance(v, str)
+            or not re.fullmatch(
+                r"[A-Za-z](?:[A-Za-z .’']|(?<=[a-z]{2})-(?=[a-z]{2}))*",
+                v.strip(),
+            )
+            for v in row
+        )
+        for row in values
+    ):
+        return False
+    left, top, right, bottom = table.bbox
+
+    def touches(mark, box):
+        x, y, r, b = box
+        return (
+            mark["x0"] < r and mark["x1"] > x and mark["top"] < b and mark["bottom"] > y
+        )
+
+    if any(touches(img, region) or touches(img, table.bbox) for img in page.images):
+        return False
+    marks = page.curves + page.lines + page.rects
+    xs = [left]
+    if any(cell is None for cell in table.rows[0].cells):
+        return False
+    xs.extend(cell[2] for cell in table.rows[0].cells)
+    if xs[-1] != right:
+        return False
+    for row in table.rows:
+        if len(row.cells) != len(values[0]) or any(cell is None for cell in row.cells):
+            return False
+        end = row.cells[0][3]
+        for j, cell in enumerate(row.cells):
+            if cell != (xs[j], top, xs[j + 1], end):
+                return False
+            # Ignore thin boundary rules and solid rectangular cell backgrounds.
+            x, y, r, b = cell
+            interior = x + 1, y + 1, r - 1, b - 1
+            if (
+                r - x <= 2
+                or b - y <= 2
+                or any(
+                    touches(m, interior)
+                    and not (
+                        m.get("object_type") == "rect"
+                        and m["x0"] <= x + 1
+                        and m["x1"] >= r - 1
+                        and m["top"] <= y + 1
+                        and m["bottom"] >= b - 1
+                    )
+                    for m in marks
+                )
+            ):
+                return False
+        top = end
+    return top == bottom
+
+
 def route_regions(page, blocks, tables, specialists, warnings):
     x, y, _, _ = page.bbox
     width, height = page.width, page.height
@@ -391,6 +457,33 @@ def route_regions(page, blocks, tables, specialists, warnings):
             record["status"] = "unavailable"
             warnings.append(f"{task} unavailable, review source")
             continue
+        if task == "table" and why == "layout detection":
+            retained = next(
+                (
+                    table
+                    for table, values in tables
+                    if complete_text_grid(page, table, values, box)
+                    and any(
+                        b["kind"] == "table"
+                        and b.get("method") == "native"
+                        and b["content"] == values
+                        and all(
+                            abs(u - v) < 0.01
+                            for u, v in zip(coords(b), table.bbox, strict=True)
+                        )
+                        for b in blocks
+                    )
+                ),
+                None,
+            )
+            if retained is not None:
+                record.update(
+                    status="skipped",
+                    reason="complete native text grid",
+                    native_region=retained.bbox,
+                    outputs=0,
+                )
+                continue
         if rendered is None:
             rendered = page.to_image(resolution=216).original.convert("RGB")
         sx, sy = rendered.width / width, rendered.height / height

@@ -9,16 +9,18 @@ as the default while evaluating adaptive routing.
 - [x] **Automate region scoring.** [Score verified runs](docs/evaluation.md#score-an-extraction)
   with separate recognition, review and accepted coverage counts.
 - [x] **Prepare 50 candidate pages.** Build and verify the [private review packet](docs/evaluation.md#replacement-review-packet).
-- [ ] **Restore a repeatable benchmark.** The private m1b-1 annotations are
-  unavailable in this workspace. Prepare a separately versioned reference
-  with independently reviewed labels, page hashes, held-out pages and
-  documented private storage. Keep the original results unchanged. Exclude
-  all development examples from the held-out split.
+- [x] **Rebuild the development benchmark.** Verify [50 fresh pages](docs/results/m1b-dev-3.json)
+  and [rescore both CPU baselines](docs/evaluation.md#fresh-openstax-development-benchmark)
+  from the private M1b-dev-3.zip archive. Keep frozen m1b-1 results separate.
+- [ ] **Obtain independent review.** Check the draft labels, especially the
+  PDFium-derived text, chart series and signs. Review the ten reserve pages
+  before selecting an independent evaluation set. Exclude all development
+  pages and document long-term private storage of the reviewed labels.
 - [ ] **Complete the page review.** Check remaining text, reading order and
   unlabeled regions against the PDF. Record independent human corrections
   separately. Keep automatic drafts and the 16 supplemental tables outside
   the frozen m1b-1 score.
-- [x] **Run adaptive PaddleOCR** on all 50 pages and [publish the results](docs/results/m1b-paddle.json).
+- [x] **Run adaptive PaddleOCR** on all 50 original m1b-1 pages and [publish the results](docs/results/m1b-paddle.json).
 - [x] **Run a CPU development comparison.** Record the [four-page results](docs/results/openstax-four.json)
   for native, mobile OCR, hybrid, both adaptive OCR providers, selective
   formula verification and standalone PP-StructureV3.
@@ -26,11 +28,17 @@ as the default while evaluating adaptive routing.
   and confirm adaptive Paddle calls PP-StructureV3 on the OpenStax tables.
 - [x] **Consolidate repeated table output.** Retain [review alternatives](docs/evaluation.md#adaptive-table-alternatives)
   and warn on conflicting cells.
-- [ ] **Reduce unnecessary inference.** Test incomplete native grids,
-  raster tables, merged headings and signs before skipping a specialist.
+- [x] **Reduce unnecessary table inference.** [Skip complete native word grids](docs/evaluation.md#native-grid-routing-trial)
+  while preserving review. The [paired trial](docs/results/m1b-dev-3-tables.json) reduced calls
+  from eight to six with identical blocks. Test incomplete grids, raster content, merged
+  headings, vector marks and signs.
+- [ ] **Check missed table content.** Recover the 14 blank numeric cells
+  on Calculus p. 645. Test invisible text layers and plausible but incorrect
+  native words before expanding the skip rule.
 - [x] **Test real columns.** [Five physics pages](docs/results/openstax-columns.json)
-  now count as development examples. Replace them before held-out testing.
-- [ ] **Verify reading order.** Measure missing anchors and pair accuracy
+  are development examples. The new sample uses five different pages.
+- [ ] **Verify reading order.** Investigate the 26 missing pairs and
+  11 inversions on the new sample. Measure missing anchors and pair accuracy
   on real columns with spanning headings, tables, captions and footnotes.
 - [ ] **Audit formula misses.** Check box padding and equivalent LaTeX
   encodings on development examples. Keep the m1b-1 scoring rules frozen.

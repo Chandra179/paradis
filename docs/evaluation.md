@@ -505,3 +505,102 @@ The five remaining anchor misses had IoU between 0.722 and 0.748 against
 the draft boxes. The 0.75 cutoff stayed fixed. Missing anchors count
 against the overall 106/140 score (75.7%). Independently check the box
 boundaries and test pages with actual spanning tables and footnotes next.
+
+### Fresh OpenStax development benchmark
+
+[m1b-dev-3](results/m1b-dev-3.json) covers 50 new physical pages across
+Principles of Financial Accounting, University Physics Volume 1 and Calculus
+Volume 1. All 50 are development data. The selection excludes the earlier
+candidate packet and known development pages. Overlap with the unavailable
+private m1b-1 list cannot be ruled out. Ten additional candidate pages are
+reserved and unscored. Check their suitability before independent labeling.
+
+The private archive `M1b-dev-3.zip` contains `labels.json`, the source subset,
+per-page predictions, scores and timings. Store it outside Git with the
+review materials. Only hashes, page numbers and summaries belong in Git.
+From the repository root, set PACKET to the extracted directory. Rescore
+without downloading any books or running OCR.
+
+```bash
+python crates/document/fresh.py "$PACKET/labels.json" "$PACKET/final"
+python crates/document/table_trial.py "$PACKET" "$PACKET/labels.json"
+```
+
+For a fresh extraction, install the check dependencies and English Tesseract,
+then set BOOKS to the directory containing the three original PDFs named by
+the manifest, each with a .pdf suffix. Use an unused output path.
+
+```bash
+cargo build --locked -p paradis-document
+python crates/document/fresh.py --books "$BOOKS" "$PACKET/labels.json" ../dev-3-new
+```
+
+The runner verifies the private label digest, editions, 144 dpi RGB page
+hashes and page order. PDF container hashes can change on rebuild. Each
+run must match its own input and page hashes. Use the pinned PDFium version.
+The extractor runs each mode once with OMP_THREAD_LIMIT=1 and no Paddle
+weights. Page time excludes initial startup. Other CPU work overlapped these
+trials, so use times only as observations.
+
+| Target | Native | Adaptive Tesseract |
+| --- | ---: | ---: |
+| Exact prose lines | 10/10 | 10/10 |
+| Correct order pairs | 26/140 | 103/140 |
+| Exact table cells | 121/135 | 121/135 |
+| Exact formulas | 0/10 | 0/10 |
+| Chart points | 0/20 | 0/20 |
+| Caption links | 0/5 | 0/5 |
+| Footnote links | 0/5 | 0/5 |
+| Page time | 7.23 s | 19.10 s |
+
+See [scores and coverage](results/m1b-dev-3-scores.json). All table cells
+remain under review. Fourteen blank numeric cells on Calculus p. 645 account
+for every table mismatch. Both runs recovered all five footnote texts and
+localized five diagrams. Neither produced the required links.
+
+The AI draft used renders for grids, equations, figures and chart estimates.
+PDFium supplied prose lines, column anchors and footnotes, checked against
+rendered crops. This favors selectable text. Chart points sample one series
+per plot, using the time-zero series on Physics pp. 768 and 774. The
+`visual-ai` field records draft status. Human review remains outstanding.
+Four accounting pages were also used for routing development. Keep these
+results separate from m1b-1 and retain its original thresholds and scores.
+
+### Native grid routing trial
+
+Adaptive Paddle still runs layout detection. It can skip PP-StructureV3
+only when a detected table matches the edges of an emitted native grid
+within three PDF points. The grid must have at least two rows and columns,
+consistent cell boundaries, plain words in every cell, no overlapping
+image and no unexplained marks inside cells. Signs, numbers, merged cells,
+blank cells and multiline text stay on the specialist path. The decision
+records the retained native region and a skipped status. The grid still
+requires review. Skipping removes the opportunity for a second transcription
+to catch a plausible but incorrect native word.
+
+The private trial uses Accounting PDF pages 654, 826, 860 and 637 in that
+order. Rebuild the baseline binary at b8b0d7d and the updated binary separately.
+Use the same local Paddle model directory, including FormulaNet S, and the
+same Python environment for each. Run sequentially with OMP_THREAD_LIMIT,
+OMP_NUM_THREADS, MKL_NUM_THREADS and OPENBLAS_NUM_THREADS set to 1 and
+OMP_WAIT_POLICY set to PASSIVE. Use fresh directories serial-before and
+serial-after alongside a copy of probe.pdf.
+
+```bash
+"$BINARY" extract "$TRIAL/probe.pdf" --mode adaptive --ocr paddle --models "$MODELS" --output "$TRIAL/serial-$STAGE"
+python crates/document/table_trial.py "$TRIAL" "$PACKET/labels.json"
+```
+
+Run the first command for each STAGE (before, after), then run the second
+once. The comparison checks render hashes, engine and model equality,
+different workers, complete outputs, measured calls and emitted blocks.
+
+The [paired trial](results/m1b-dev-3-tables.json) detected identical table
+regions. PP-StructureV3 calls fell from eight to six. Both runs kept four
+layout calls and three OCR calls. Total page time fell from 266.90 to
+201.03 seconds, including lazy model loads. The two skipped grids on
+pp. 654 and 826 had no cell disagreements in the baseline. Both runs
+emitted identical blocks and matched 50/50 labeled cells, all under review.
+The three raster regions on p. 637 still returned no new table. This
+single CPU comparison measures a small development subset. It cannot
+establish general speedup or accuracy on other documents.

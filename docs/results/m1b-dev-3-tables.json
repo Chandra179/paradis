@@ -1,0 +1,118 @@
+{
+  "version": "m1b-dev-3",
+  "scope": "four development pages, serial CPU runs, OMP_THREAD_LIMIT=1",
+  "identical_table_regions": true,
+  "identical_blocks": true,
+  "runs": {
+    "before": {
+      "worker": "726db6a54a99cd194ab7e5f2d3e12b1c9ec0bedace0d31f7b3606e363f09c649",
+      "pages": [
+        {
+          "page": 654,
+          "statuses": [
+            "native retained"
+          ],
+          "table_seconds": 69.63322189399969
+        },
+        {
+          "page": 826,
+          "statuses": [
+            "native retained"
+          ],
+          "table_seconds": 27.91287254000008
+        },
+        {
+          "page": 860,
+          "statuses": [
+            "candidate",
+            "candidate"
+          ],
+          "table_seconds": 48.51930955999978
+        },
+        {
+          "page": 637,
+          "statuses": [
+            "native retained",
+            "no new result",
+            "no new result",
+            "no new result"
+          ],
+          "table_seconds": 73.50422041899947
+        }
+      ],
+      "calls": {
+        "layout": 4,
+        "table": 8,
+        "ocr": 3
+      },
+      "table": {
+        "units": 50,
+        "accepted": 0,
+        "review": 50,
+        "missed": 0,
+        "correct": 50,
+        "signs": 0,
+        "signs_correct": 0,
+        "pages": 4,
+        "merged_headers": []
+      },
+      "page_seconds": 266.9015426919991,
+      "peak_rss_kib": 3503648
+    },
+    "after": {
+      "worker": "c51efbbae9a253c768126f462f683e07b9513855b8262f3397ea1d9b51006af9",
+      "pages": [
+        {
+          "page": 654,
+          "statuses": [
+            "skipped"
+          ],
+          "table_seconds": 0
+        },
+        {
+          "page": 826,
+          "statuses": [
+            "skipped"
+          ],
+          "table_seconds": 0
+        },
+        {
+          "page": 860,
+          "statuses": [
+            "candidate",
+            "candidate"
+          ],
+          "table_seconds": 75.9972607879995
+        },
+        {
+          "page": 637,
+          "statuses": [
+            "native retained",
+            "no new result",
+            "no new result",
+            "no new result"
+          ],
+          "table_seconds": 79.85864791099993
+        }
+      ],
+      "calls": {
+        "layout": 4,
+        "table": 6,
+        "ocr": 3
+      },
+      "table": {
+        "units": 50,
+        "accepted": 0,
+        "review": 50,
+        "missed": 0,
+        "correct": 50,
+        "signs": 0,
+        "signs_correct": 0,
+        "pages": 4,
+        "merged_headers": []
+      },
+      "page_seconds": 201.0326449489994,
+      "peak_rss_kib": 3490508
+    }
+  }
+}

@@ -56,7 +56,9 @@ target/debug/paradis extract book.pdf --mode adaptive --ocr tesseract --models .
 
 Adaptive mode checks substantial embedded images for layout when the
 detector is installed. Without a table model, Tesseract can recover
-fully ruled image grids. Detected charts can yield printed labels for
+fully ruled image grids. With Paddle, an aligned and fully populated
+native word grid can [skip table inference](docs/evaluation.md#native-grid-routing-trial).
+Skipped grids still require review. Detected charts can yield printed labels for
 review. Chart point transcription remains disabled. Native text in
 two columns uses a central gutter heuristic between headings and tables.
 
