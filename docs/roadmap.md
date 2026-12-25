@@ -275,3 +275,40 @@ page 712. Test the full specialist configuration before choosing a router.
 Sixteen additional accounting grids (242 cells) were transcribed from
 rendered pages by AI after extraction and kept separate. Full-page labels,
 independent human review and the remaining CPU comparisons are outstanding.
+
+### M1b · Adaptive PaddleOCR CPU comparison
+
+**Blocked** for M1c. On 2026-12-25 UTC Codex ran the adaptive worker
+from `fa26523` on all 50 frozen pages. Each configuration used the same
+worker fingerprint and the same three PDF subsets. The scorer rechecked
+the original renders, page mappings and extraction hashes. The linked
+JSON summaries exclude book text and page-level predictions.
+
+| Run | Page time | Exact formulas | Correct table cells | Correct order pairs |
+| --- | ---: | ---: | ---: | ---: |
+| [Native](results/m1b-native.json) | 7.04 s | 0/10 | 15/253 | 15/140 |
+| [Adaptive with Tesseract only](results/m1b-adaptive.json) | 31.01 s | 0/10 | 15/253 | 15/140 |
+| [Adaptive with PaddleOCR](results/m1b-paddle.json) | 3,360.59 s | 0/10 | 15/253 | 15/140 |
+
+All three had zero edits in 2,690 marked prose characters and zero correct
+chart points, caption links or footnote links. Every correct table cell
+required review. The PaddleOCR run took 3,378.31 s including setup across
+three CLI invocations. No pages were resumed and no crops hit the cache.
+Peak worker RSS was 2,068,216 KiB. Single runs are exploratory.
+
+- FormulaNet used 3,081.98 s (91.7% of page time) for 174 candidates across
+  the pages. Only ten target expressions were scored. Calculus pages 42
+  and 52 cleared the location threshold. Extra LaTeX grouping or different
+  environments prevented exact matches. All five Physics targets had
+  overlapping candidates below 0.75 IoU (0.54–0.70). Their notation looks
+  plausible on inspection. Three calculus targets had no overlapping formula
+  candidate. Preserve the frozen scores and audit box padding and notation
+  separately on development fixtures.
+- PP-OCRv5 mobile used 180.70 s for 45 requests. Layout detection used
+  86.47 s for 14 pages. None of the accounting pages reached layout
+  detection and the router never invoked PP-StructureV3. Chart transcription
+  remained disabled, leaving 14 chart requests unavailable.
+
+Keep native as the default. Next, test routing embedded table images to
+layout detection on development pages and measure the added cost. A
+standalone structure run and the remaining CPU comparisons are still open.

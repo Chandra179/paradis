@@ -12,6 +12,9 @@ as the default while evaluating adaptive routing.
   unlabeled regions against the PDF. Record independent human corrections
   separately. Keep automatic drafts and the 16 supplemental tables outside
   the frozen m1b-1 score.
+- [x] **Run adaptive PaddleOCR** on all 50 pages and [publish the results](docs/results/m1b-paddle.json).
+- [ ] **Audit formula misses.** Check box padding and equivalent LaTeX
+  encodings on development examples. Keep the m1b-1 scoring rules frozen.
 - [ ] **Compare formula models.** Test more lightweight models and a small
   model with selective large-model verification. Count wrong expressions that
   bypass verification, including the known error on `cf(x)`.

@@ -265,6 +265,17 @@ def score_target(ref, blocks):
         elif kind == "equation":
             result["units"] = 1
             result["found"] = int(bool(indices))
+            # Preserve near misses for inspection without giving them credit.
+            if not indices and result["matches"][0]["iou"] > 0:
+                nearest = max(
+                    (i for i, b in enumerate(blocks) if b["kind"] == "equation"),
+                    key=lambda i: iou(ref["box"], blocks[i]["bbox"]),
+                )
+                result["below_threshold"] = {
+                    "block": nearest,
+                    "bbox": blocks[nearest]["bbox"],
+                    "content": blocks[nearest]["content"],
+                }
             actual = block.get("content", "")
             result["correct"] = int(
                 "".join(actual.split()).rstrip(".,") == "".join(ref["latex"].split())
@@ -499,6 +510,9 @@ def evaluate(reference, inputs, runs, books_dir):
             "version": doc["extraction_version"],
             "seconds": 0,
             "routes": Counter(),
+            "task_seconds": Counter(),
+            "lazy_load_seconds": 0.0,
+            "worker_peak_rss_kib": 0,
         }
         for index, target in enumerate(targets):
             page = read_page(root, doc, index)
@@ -509,10 +523,16 @@ def evaluate(reference, inputs, runs, books_dir):
                 page_sha256=doc["pages"][index]["sha256"],
             )
             records.append(record)
-            books[book]["seconds"] += page["seconds"]
-            books[book]["routes"].update(
-                d["task"] + "/" + d["status"] for d in page.get("decisions", [])
+            stats = books[book]
+            stats["seconds"] += page["seconds"]
+            stats["worker_peak_rss_kib"] = max(
+                stats["worker_peak_rss_kib"], page["peak_rss_kib"]
             )
+            for decision in page.get("decisions", []):
+                task = decision["task"]
+                stats["routes"][task + "/" + decision["status"]] += 1
+                stats["task_seconds"][task] += decision.get("seconds", 0.0)
+                stats["lazy_load_seconds"] += decision.get("model_load_seconds", 0.0)
     categories, tests = summarize(records)
     return {
         "reference": RELEASE,
@@ -529,17 +549,56 @@ def evaluate(reference, inputs, runs, books_dir):
     }
 
 
+def aggregate(report):
+    """Export run metrics without page records, annotations or predictions."""
+    summary = {
+        key: report[key]
+        for key in (
+            "reference",
+            "scope",
+            "configuration",
+            "categories",
+            "tests",
+            "unmeasured",
+            "milestone",
+        )
+    }
+    summary["pages"] = len(report["records"])
+    summary["page_seconds"] = sum(book["seconds"] for book in report["books"].values())
+    summary["books"] = {
+        name: {
+            key: book[key]
+            for key in (
+                "subset_sha256",
+                "seconds",
+                "routes",
+                "task_seconds",
+                "lazy_load_seconds",
+                "worker_peak_rss_kib",
+            )
+        }
+        for name, book in report["books"].items()
+    }
+    return summary
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
     parser.add_argument("inputs", type=Path)
     parser.add_argument("runs", type=Path)
     parser.add_argument("--books", type=Path, default=Path.cwd())
+    parser.add_argument(
+        "--aggregate",
+        action="store_true",
+        help="emit only metrics and run metadata, omitting page records",
+    )
     args = parser.parse_args()
     data = load_release(args.reference, args.books)
+    report = evaluate(data, args.inputs, args.runs, args.books)
     print(
         json.dumps(
-            evaluate(data, args.inputs, args.runs, args.books),
+            aggregate(report) if args.aggregate else report,
             indent=2,
             allow_nan=False,
         )

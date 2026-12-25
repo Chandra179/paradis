@@ -213,17 +213,26 @@
     "principles-financial-accounting": {
       "subset_sha256": "284546f6bc0fd20a05945202f22ebc5c8d080dcd9be6f858db21a6a5391cb71e",
       "seconds": 2.5509365960006107,
-      "routes": {}
+      "routes": {},
+      "task_seconds": {},
+      "lazy_load_seconds": 0.0,
+      "worker_peak_rss_kib": 48068
     },
     "university-physics-volume-1": {
       "subset_sha256": "8e2c359ce613c2b39b3dc24502371d18ec053080fe7575e15ebe7d23b0b7d20c",
       "seconds": 3.2901435270005095,
-      "routes": {}
+      "routes": {},
+      "task_seconds": {},
+      "lazy_load_seconds": 0.0,
+      "worker_peak_rss_kib": 47004
     },
     "calculus-volume-1": {
       "subset_sha256": "b8f93aaec7ec678b5ef01cf7754232922a8d0983cd5339743f27d1b313fa2606",
       "seconds": 1.2018645340003786,
-      "routes": {}
+      "routes": {},
+      "task_seconds": {},
+      "lazy_load_seconds": 0.0,
+      "worker_peak_rss_kib": 40444
     }
   }
 }

@@ -219,7 +219,12 @@
       "routes": {
         "ocr/no new result": 2,
         "ocr/candidate": 19
-      }
+      },
+      "task_seconds": {
+        "ocr": 10.228912637000576
+      },
+      "lazy_load_seconds": 2.2929998522158712e-06,
+      "worker_peak_rss_kib": 98032
     },
     "university-physics-volume-1": {
       "subset_sha256": "8e2c359ce613c2b39b3dc24502371d18ec053080fe7575e15ebe7d23b0b7d20c",
@@ -228,7 +233,13 @@
         "ocr/candidate": 13,
         "ocr/no new result": 7,
         "layout/unavailable": 12
-      }
+      },
+      "task_seconds": {
+        "ocr": 6.602084186998582,
+        "layout": 0.0
+      },
+      "lazy_load_seconds": 2.2429994714912027e-06,
+      "worker_peak_rss_kib": 95632
     },
     "calculus-volume-1": {
       "subset_sha256": "b8f93aaec7ec678b5ef01cf7754232922a8d0983cd5339743f27d1b313fa2606",
@@ -238,7 +249,15 @@
         "ocr/candidate": 4,
         "layout/unavailable": 2,
         "formula/unavailable": 1
-      }
+      },
+      "task_seconds": {
+        "inline_math": 0.0,
+        "ocr": 3.07179302700024,
+        "layout": 0.0,
+        "formula": 0.0
+      },
+      "lazy_load_seconds": 2.203000804001931e-06,
+      "worker_peak_rss_kib": 88168
     }
   }
 }

@@ -1,0 +1,282 @@
+{
+  "reference": "c16e4df21af27ac99f0c0f1a9d9c6d8b67dc08e44339adb61a095449a5e8655b",
+  "scope": "target-regions",
+  "configuration": {
+    "worker": "80476c9cfb99786f94351919dc0d36c387c7da0acf029863973d7f6107ad823a",
+    "engine": {
+      "device": "cpu",
+      "mode": "adaptive",
+      "models": {
+        "PP-DocBlockLayout": "34358a922a6a5edbe5fbb472185b09fb6203c7c3f11937ce80270693cd0765d0",
+        "PP-DocLayout_plus-L": "d1b4c910e88eb6bf4a80062166dd4ab57da8339cae64f9b474cd0076ed747875",
+        "PP-FormulaNet_plus-L": "55c566328528058bed2806a77b0fcd1f8e2835c6c0f224cb81159bc9f1718b4d",
+        "PP-LCNet_x1_0_doc_ori": "706cb79c7da77f6ff2e087b830820c74861d5a198f4293f62ddb7ddc064c7eeb",
+        "PP-LCNet_x1_0_table_cls": "e668b72d2c573e028eedb10602bcdede7e3632a346598176773b3712e7148896",
+        "PP-LCNet_x1_0_textline_ori": "17b8cad9bb1a409c769db136cec3d413272ee84ae78c2e4bf276380a4fb3a2ab",
+        "PP-OCRv5_mobile_det": "86bbd4dad6c27066d8017b630c3e99602a3e9ce88accbf8c8cefc75f8e9bc1aa",
+        "PP-OCRv5_mobile_rec": "25fa14ebc2e0c7fab73ae7bbe24f294f26ff36e19f7251cd352b33fac0534604",
+        "RT-DETR-L_wired_table_cell_det": "59c8d54ad4f9d66e6b79c523235e7007b148c16d7cf4069b4fbab6d0b911c2b1",
+        "RT-DETR-L_wireless_table_cell_det": "90afdb25896932e44a85dca7f488c996981bcdc705ac474db48efff44a3c5746",
+        "SLANeXt_wired": "b3e91ba302cfd545c112453e637c4f7f5da9b381bf262820e8e8da1db8820e66",
+        "SLANet_plus": "165b501c55add1f779557eaa105c12f866ab4fff1d556b0d19dd9f40764bfc07"
+      },
+      "ocr": "paddle",
+      "versions": {
+        "Pillow": "13.0.0",
+        "paddleocr": "3.8.0",
+        "paddlepaddle": "3.3.1",
+        "paddlex": "3.8.0",
+        "pdfminer.six": "20260107",
+        "pdfplumber": "0.11.11",
+        "pypdfium2": "5.16.0",
+        "tokenizers": "0.22.2"
+      }
+    }
+  },
+  "categories": {
+    "footnote": {
+      "units": 5,
+      "accepted": 0,
+      "review": 0,
+      "missed": 5,
+      "correct": 0,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 5,
+      "localized": 4,
+      "exact_text": 4
+    },
+    "prose": {
+      "units": 10,
+      "accepted": 10,
+      "review": 0,
+      "missed": 0,
+      "correct": 10,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 10
+    },
+    "table": {
+      "units": 253,
+      "accepted": 0,
+      "review": 15,
+      "missed": 238,
+      "correct": 15,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 10,
+      "merged_headers": [
+        false
+      ]
+    },
+    "diagram": {
+      "units": 5,
+      "accepted": 0,
+      "review": 0,
+      "missed": 5,
+      "correct": 0,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 5,
+      "localized": 5
+    },
+    "equation": {
+      "units": 10,
+      "accepted": 0,
+      "review": 2,
+      "missed": 8,
+      "correct": 0,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 10
+    },
+    "columns": {
+      "units": 140,
+      "accepted": 23,
+      "review": 0,
+      "missed": 117,
+      "correct": 15,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 5
+    },
+    "chart": {
+      "units": 20,
+      "accepted": 0,
+      "review": 0,
+      "missed": 20,
+      "correct": 0,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 5,
+      "point_tolerance": 0.05
+    }
+  },
+  "tests": {
+    "footnote_coverage": {
+      "numerator": 0,
+      "denominator": 5,
+      "rate": 0.0,
+      "threshold": 0.9,
+      "status": "fail"
+    },
+    "footnote_link": {
+      "numerator": 0,
+      "denominator": 5,
+      "rate": 0.0,
+      "threshold": 1.0,
+      "status": "fail"
+    },
+    "prose_coverage": {
+      "numerator": 10,
+      "denominator": 10,
+      "rate": 1.0,
+      "threshold": 0.9,
+      "status": "pass"
+    },
+    "prose_cer": {
+      "numerator": 0,
+      "denominator": 2690,
+      "rate": 0.0,
+      "threshold": 0.01,
+      "status": "pass"
+    },
+    "table_coverage": {
+      "numerator": 0,
+      "denominator": 253,
+      "rate": 0.0,
+      "threshold": 0.9,
+      "status": "fail"
+    },
+    "table_cell": {
+      "numerator": 15,
+      "denominator": 253,
+      "rate": 0.05928853754940711,
+      "threshold": 0.98,
+      "status": "fail"
+    },
+    "accepted_signs": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null,
+      "threshold": 1.0,
+      "status": "unmeasured"
+    },
+    "diagram_coverage": {
+      "numerator": 0,
+      "denominator": 5,
+      "rate": 0.0,
+      "threshold": 0.9,
+      "status": "fail"
+    },
+    "caption_link": {
+      "numerator": 0,
+      "denominator": 5,
+      "rate": 0.0,
+      "threshold": 1.0,
+      "status": "fail"
+    },
+    "equation_coverage": {
+      "numerator": 0,
+      "denominator": 10,
+      "rate": 0.0,
+      "threshold": 0.9,
+      "status": "fail"
+    },
+    "formula": {
+      "numerator": 0,
+      "denominator": 10,
+      "rate": 0.0,
+      "threshold": 0.95,
+      "status": "fail"
+    },
+    "columns_coverage": {
+      "numerator": 23,
+      "denominator": 140,
+      "rate": 0.16428571428571428,
+      "threshold": 0.9,
+      "status": "fail"
+    },
+    "order_pair": {
+      "numerator": 15,
+      "denominator": 140,
+      "rate": 0.10714285714285714,
+      "threshold": 0.98,
+      "status": "fail"
+    },
+    "chart_coverage": {
+      "numerator": 0,
+      "denominator": 20,
+      "rate": 0.0,
+      "threshold": 0.9,
+      "status": "fail"
+    },
+    "chart_labels": {
+      "numerator": 0,
+      "denominator": 5,
+      "rate": 0.0,
+      "threshold": 1.0,
+      "status": "fail"
+    }
+  },
+  "unmeasured": [
+    "citation correctness",
+    "unlabeled regions"
+  ],
+  "milestone": "blocked",
+  "pages": 50,
+  "page_seconds": 3360.587550244012,
+  "books": {
+    "principles-financial-accounting": {
+      "subset_sha256": "284546f6bc0fd20a05945202f22ebc5c8d080dcd9be6f858db21a6a5391cb71e",
+      "seconds": 96.27194827700623,
+      "routes": {
+        "ocr/candidate": 20,
+        "ocr/no new result": 1
+      },
+      "task_seconds": {
+        "ocr": 91.50668509300158
+      },
+      "lazy_load_seconds": 11.29612717800046,
+      "worker_peak_rss_kib": 930988
+    },
+    "university-physics-volume-1": {
+      "subset_sha256": "8e2c359ce613c2b39b3dc24502371d18ec053080fe7575e15ebe7d23b0b7d20c",
+      "seconds": 2755.6453599660053,
+      "routes": {
+        "ocr/candidate": 20,
+        "layout/candidate": 12,
+        "formula/candidate": 146,
+        "chart/unavailable": 13
+      },
+      "task_seconds": {
+        "ocr": 72.70404512000096,
+        "layout": 72.25013280799976,
+        "formula": 2605.543915110993,
+        "chart": 0.0
+      },
+      "lazy_load_seconds": 18.1857029340008,
+      "worker_peak_rss_kib": 2055848
+    },
+    "calculus-volume-1": {
+      "subset_sha256": "b8f93aaec7ec678b5ef01cf7754232922a8d0983cd5339743f27d1b313fa2606",
+      "seconds": 508.6702420010006,
+      "routes": {
+        "inline_math/review": 2,
+        "ocr/candidate": 4,
+        "layout/candidate": 2,
+        "formula/candidate": 28,
+        "chart/unavailable": 1
+      },
+      "task_seconds": {
+        "inline_math": 0.0,
+        "ocr": 16.490620239001146,
+        "layout": 14.2153457229997,
+        "formula": 476.43192077000094,
+        "chart": 0.0
+      },
+      "lazy_load_seconds": 17.973534126999766,
+      "worker_peak_rss_kib": 2068216
+    }
+  }
+}

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from score import read_page, score_target, summarize
+from score import aggregate, read_page, score_target, summarize
 
 BOX = [0, 0, 1, 1]
 
@@ -39,7 +39,12 @@ class ScoringTests(unittest.TestCase):
             score_target(ref, [good, block("equation", "x1")])["correct"], 0
         )
         good["bbox"][2] = 0.74999
-        self.assertEqual(score_target(ref, [good])["missed"], 1)
+        miss = score_target(ref, [good])
+        self.assertEqual(miss["missed"], 1)
+        self.assertEqual(miss["below_threshold"]["block"], 0)
+        self.assertEqual(miss["accepted"], 0)
+        self.assertEqual(miss["correct"], 0)
+        self.assertEqual(miss["actual"], "")
 
     def test_review_never_counts_as_accepted(self):
         r = score_target(
@@ -105,6 +110,35 @@ class ScoringTests(unittest.TestCase):
             self.assertEqual(score_target(ref, [b])["correct"], 1)
             b["link"]["bbox"] = [0, 0, 0.2, 0.2]
             self.assertEqual(score_target(ref, [b])["correct"], 0)
+
+    def test_aggregate_excludes_page_content(self):
+        report = {
+            "reference": "digest",
+            "scope": "target-regions",
+            "configuration": {},
+            "categories": {},
+            "tests": {},
+            "unmeasured": [],
+            "milestone": "blocked",
+            "books": {
+                "book": {
+                    "seconds": 1.25,
+                    "task_seconds": {"ocr": 1.0},
+                    "lazy_load_seconds": 0.1,
+                    "worker_peak_rss_kib": 128,
+                    "routes": {},
+                    "subset_sha256": "hash",
+                    "private": "omit",
+                }
+            },
+            "records": [{"actual": "omit", "expected": "omit"}],
+            "future_field": "omit",
+        }
+        summary = aggregate(report)
+        self.assertNotIn("omit", json.dumps(summary))
+        self.assertEqual(summary["page_seconds"], 1.25)
+        self.assertEqual(summary["pages"], 1)
+        self.assertIn("records", report)
 
     def test_page_provenance_and_hash(self):
         with tempfile.TemporaryDirectory() as directory:

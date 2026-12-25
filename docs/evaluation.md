@@ -222,7 +222,16 @@ done
 python crates/document/score.py ../M1b-reference.json ../m1b-inputs "$runs" --books ../bench > "$runs/score.json"
 ```
 
-Keep reports private because they include expected and extracted text.
+To reproduce the [PaddleOCR trial](roadmap.md#m1b--adaptive-paddleocr-cpu-comparison),
+install the [Paddle dependencies](../README.md#extract-a-pdf), run
+`python crates/document/setup_models.py ../models --structure` and export
+`OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1` before the loop.
+Use a fresh output root and `--mode adaptive --ocr paddle --models ../models`.
+The worker requests four CPU threads. Run the scorer again with
+`--aggregate` to export counts, timings and configuration without page
+records. Task times include lazy loads. Peak RSS covers the worker only.
+
+Keep detailed reports private because they include expected and extracted text.
 The scorer rejects changed pages, incomplete runs, inconsistent worker
 settings and mismatched source renders. A successful process means the
 report was generated. Inspect `tests` for pass, fail and unmeasured results.
@@ -244,7 +253,9 @@ A diagram box or footnote text alone earns no link credit. A structured
 link requires a target box and matching caption prefix or footnote marker.
 Chart points are compared in series order. Route records indicate spatial
 overlap only. Whole-page layout requests can touch several objects.
-The report leaves citation correctness and unlabeled regions unmeasured.
+For a missed formula with positive overlap, `below_threshold` preserves
+the nearest candidate for inspection without awarding credit. The report
+leaves citation correctness and unlabeled regions unmeasured.
 
 ## Measurements by stage
 
