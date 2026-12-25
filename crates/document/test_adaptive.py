@@ -78,6 +78,7 @@ class RoutingTests(TestCase):
             [first],
             [first, first, second],
             [first, (*second[:2], "-2", 0.99)],
+            [first, (*second[:2], ".2", 0.99)],
             [first, (*second[:2], "4", 0.99)],
             [first, (*second[:3], 0.4)],
             [first, ("text", (406, 50, 439, 86), "24", 0.95)],
@@ -181,6 +182,112 @@ class RoutingTests(TestCase):
             + [f"1{s}{i}" for s in "LR" for i in range(4)],
         )
 
+    def test_inline_gap_keeps_limits_outside_the_text_line(self):
+        from adaptive import inline_boxes
+
+        line = {
+            "top": 20,
+            "bottom": 30,
+            "chars": [
+                {"text": "a", "x0": 1, "x1": 5},
+                {"text": "b", "x0": 25, "x1": 30},
+            ],
+        }
+        curves = [
+            {"x0": 10, "x1": 20, "top": 18, "bottom": 32, "height": 14},
+            {"x0": 7, "x1": 9, "top": 21, "bottom": 27, "height": 6},
+            {"x0": 13, "x1": 16, "top": 12, "bottom": 16, "height": 4},
+            {"x0": 11, "x1": 18, "top": 34, "bottom": 38, "height": 4},
+        ]
+        self.assertEqual(
+            list(inline_boxes([line], curves, (0, 0, 40, 50))), [(5.5, 10, 22, 40)]
+        )
+
+    def test_inline_candidates_preserve_native_and_defer_to_layout(self):
+        page = self.page
+        table = SimpleNamespace(
+            bbox=(10, 20, 110, 110), rows=[SimpleNamespace(cells=[(10, 20, 110, 110)])]
+        )
+        values = [["The value is positive"]]
+        lines = []
+        for y in (30, 45, 60, 75):
+            lines.append(
+                {
+                    "top": y,
+                    "bottom": y + 10,
+                    "chars": [
+                        {"text": "A", "x0": 15, "x1": 20},
+                        {"text": "B", "x0": 40, "x1": 45},
+                    ],
+                }
+            )
+            for x in (23, 32):
+                page.curves.append(
+                    {
+                        "x0": x,
+                        "x1": x + 5,
+                        "width": 5,
+                        "height": 6,
+                        "top": y + 2,
+                        "bottom": y + 8,
+                    }
+                )
+
+        def predict(image):
+            yield "equation", (0, 0, *image.size), "x+y", None
+
+        def layout(image):
+            yield "formula", (10, 8, 30, 22), "", 0.99
+
+        page.rects = [{}] * 2
+        for model, detect, count in [
+            ("PP-FormulaNet_plus-S", False, 3),
+            ("PP-FormulaNet_plus-S", True, 2),
+            ("PP-FormulaNet_plus-L", False, 0),
+        ]:
+            adapters = {"formula": (model, lambda: predict)}
+            if detect:
+                adapters["layout"] = ("layout", lambda: layout)
+            blocks = self.blocks.copy()
+            events = route_regions(
+                page, blocks, [(table, values)], Specialists(adapters), [], lines=lines
+            )
+            inline = [
+                b
+                for b in blocks[1:]
+                if events[b["decision"]]["reason"] == "inline vector gap"
+            ]
+            self.assertEqual(len(inline), count)
+            self.assertEqual(len(blocks), 1 + count + int(detect))
+            for b in inline:
+                self.assertTrue(b["review"])
+                event = events[b["decision"]]
+                self.assertEqual(event["cell_bbox"], table.bbox)
+                self.assertEqual((event["row"], event["column"]), (0, 0))
+            self.assertEqual(values, [["The value is positive"]])
+
+    def test_invisible_native_text_prevents_skipping(self):
+        from adaptive import visible_grid_text
+
+        for mode in (0, 3):
+            data = BytesIO()
+            canvas = Canvas(data, pagesize=(150, 100))
+            canvas.grid([10, 70, 130], [10, 50, 90])
+            canvas.drawString(20, 65, "Asset")
+            canvas.drawString(80, 65, "Term")
+            canvas.drawString(20, 25, "Patent")
+            text = canvas.beginText(80, 25)
+            text.setTextRenderMode(mode)
+            text.textOut("Years")
+            canvas.drawText(text)
+            canvas.save()
+            with pdfplumber.open(data) as doc:
+                page = doc.pages[0]
+                table = page.find_tables()[0]
+                self.assertEqual(table.extract()[1][1], "Years")
+                image = page.to_image(resolution=216).original
+                self.assertEqual(visible_grid_text(page, table, image), mode == 0)
+
     def test_skip_only_complete_native_word_grids(self):
         page = self.page
         page.images = []
@@ -194,6 +301,14 @@ class RoutingTests(TestCase):
             ],
         )
         values = [["Asset", "Term"], ["Patent", "Years"]]
+        image = Image.new("RGB", (100, 100), "white")
+        page.to_image = lambda resolution: SimpleNamespace(original=image)
+        for x in (25, 65):
+            for y in (35, 75):
+                page.chars.append(
+                    {"text": "A", "x0": x, "x1": x + 8, "top": y, "bottom": y + 10}
+                )
+                image.paste(0, (x - 10, y - 20, x - 6, y - 14))
 
         def layout(image):
             yield "table", (10, 10, 90, 90), "", 0.95
@@ -232,6 +347,7 @@ class RoutingTests(TestCase):
             "-term",
             "(90)",
             "−10",
+            "0.25",
             "+10",
             "�",
             "10%",

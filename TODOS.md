@@ -34,8 +34,10 @@ as the default while evaluating adaptive routing.
   headings, vector marks and signs.
 - [x] **Recover outlined numbers.** One adaptive Tesseract batch recovered
   [14/14 missing values](docs/results/m1b-dev-3-recovery.json) on Calculus p. 645.
-- [ ] **Verify table safety.** Test signs, decimal points, invisible text
-  layers and plausible but incorrect native words on independent pages.
+- [x] **Guard against invisible text.** Require glyph contrast before skipping
+  structure inference. Test invisible words, decimal points and signs.
+- [ ] **Verify table safety.** Check plausible but incorrect native words,
+  overprinted text and low contrast on independent pages.
 - [x] **Test real columns.** [Five physics pages](docs/results/openstax-columns.json)
   are development examples. The new sample uses five different pages.
 - [x] **Recover missing reading-order pairs.** Locate all 140 pairs and
@@ -43,14 +45,18 @@ as the default while evaluating adaptive routing.
 - [ ] **Independently review section order.** Adjudicate the 12 disputed
   pairs on Physics pp. 658, 659 and 662 before changing any labels. Check
   additional pages with spanning tables, captions and footnotes.
-- [ ] **Audit formula misses.** Check box padding and equivalent LaTeX
-  encodings on development examples. Keep the m1b-1 scoring rules frozen.
+- [x] **Audit formula misses.** [Separate crop overlap and notation](docs/evaluation.md#formula-crop-audit)
+  on all ten development equations. Preserve the strict scorer.
+- [x] **Compare FormulaNet S and L.** [Measure prediction time and mismatches](docs/results/m1b-dev-3-formulas.json)
+  and replay selective verification on the same draft crops.
 - [ ] **Compare formula models.** Test more lightweight models and a small
   model with selective large-model verification. Count wrong expressions that
   bypass verification, including the known error on `cf(x)` and empty
   parentheses in a subscript.
-- [ ] **Recover inline math.** Extract missing symbols from partially populated
-  cells. Preserve native text and link each candidate to its source region.
+- [x] **Locate inline math.** [Probe outlined gaps](docs/results/m1b-dev-3-inline.json)
+  in partially populated cells. Preserve native text and link review candidates.
+- [ ] **Verify inline math.** Independently label missed and incorrect symbols,
+  especially limits, subscripts and accents. Measure coverage with layout enabled.
 - [ ] **Check tables and charts.** Compare ruled and borderless tables, units,
   signs, series labels and values against the rendered PDF. Separate printed
   values from estimates. Keep unverified chart results under review.

@@ -651,3 +651,70 @@ python crates/document/fresh.py "$PACKET/labels.json" "$PACKET/ink"
 python crates/document/order_audit.py "$PACKET/labels.json" "$PACKET/ink"
 PYTHONPATH=crates/document python "$PACKET/orders.py" fixedink
 ```
+
+### Formula crop audit
+
+The [ten-page development trial](results/m1b-dev-3-formulas.json) used
+the existing m1b-dev-3 equation labels. PP-DocLayout_plus-L proposed 113
+formula regions in 69.39 s. The best overlap on each page was selected
+using the draft label, so this trial cannot measure false positives or
+end-to-end latency. All ten targets overlapped. Seven met the unchanged
+0.75 IoU threshold. Physics p. 751 and Calculus pp. 635 and 639 missed.
+Expanding every selected box by one or two points brought the count to
+nine in either case. This geometry check did not rerun recognition or
+change extraction.
+
+| Input and model | Prediction seconds | Strict matches | Presentation matches | Additional notation rules applied |
+| --- | ---: | ---: | ---: | ---: |
+| Draft crops, FormulaNet S | 12.76 | 0/10 | 3/10 | 10/10 |
+| Draft crops, FormulaNet L | 246.03 | 0/10 | 5/10 | 8/10 |
+| Detected crops, FormulaNet S | 12.84 | 0/10 | 3/10 | 10/10 |
+
+The table compares text alone. Requiring localization as well gives
+0, 3 and 7 matches respectively for the detected crops. The last column
+uses rules written after seeing these predictions. They cover selected
+named operators, single-letter accents, bold glyphs under arrows and hats,
+display style, a starred exponent and the word “and”. Different formatting
+can carry meaning. Neither diagnostic establishes mathematical equivalence.
+L still differed on a roman cosine and additional grouping braces.
+The original scorer and labels are unchanged.
+
+Replaying the verifier on S draft crops without layout confidence selected
+zero checks. All seven presentation mismatches passed through. This sample
+does not establish the verifier's ability to catch wrong symbols. Timings
+exclude model construction, include first predictions and use one serial
+CPU run with four configured threads. Repeat on independent pages.
+
+Use the pinned Paddle environment with both formula models and the layout
+model. From the repository root, with the private M1b-formulas.zip
+unpacked at `$p`, reproduce the summaries with these commands.
+
+```sh
+python crates/document/formula_trial.py "$p/labels.json" "$p/ink" ../models "$p/math" --rescore
+python crates/document/inline_trial.py "$p/labels.json" "$p/ink" "$p/checked"
+```
+
+To repeat inference, omit `--rescore` and use a new output directory.
+For the separate inline trial use a model directory containing only
+PP-FormulaNet_plus-S, with Tesseract English installed.
+
+```sh
+python crates/document/inline_trial.py "$p/labels.json" "$p/ink" ../probe --prepare
+OMP_THREAD_LIMIT=1 target/debug/paradis extract ../probe/eq.pdf --mode adaptive --ocr tesseract --models ../small-only --output ../probe/inline
+python crates/document/inline_trial.py "$p/labels.json" "$p/ink" ../probe
+```
+
+The [inline probe](results/m1b-dev-3-inline.json) produced 17 review
+candidates in 26.97 page seconds (28.52 s wall). The router keeps selectable
+text, records the parent cell and sends at most three additional gap crops
+per page to S. With layout enabled, overlapping formula detections take
+precedence. This probe disabled layout and L to isolate the fallback.
+Visual inspection found errors including a wrong upper summation limit,
+a changed subscript, an extra accent and a malformed logarithm. These
+regions lack independent labels. Candidate counts cannot measure accuracy.
+
+Separately, the native-grid shortcut now checks contrast inside each
+nonblank selectable glyph box. Both previously skipped accounting grids
+passed this check on their saved regions. A generated invisible word
+failed it. Overprinted text can still pass, and faint text can trigger
+extra inference. Keep the tables under review.

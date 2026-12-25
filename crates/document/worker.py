@@ -180,7 +180,9 @@ def extract(page, engine):
     route = "native"
     has_text = any(b["kind"] == "text" for b in blocks)
     if mode == "adaptive":
-        decisions = route_regions(crop, blocks, tables, engine, warnings, rendered)
+        decisions = route_regions(
+            crop, blocks, tables, engine, warnings, rendered, lines
+        )
         route = "adaptive"
     elif engine and (mode != "hybrid" or not has_text or crop.images):
         import numpy as np

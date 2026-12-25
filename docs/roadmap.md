@@ -4,6 +4,17 @@
 See the [M1b checklist](../TODOS.md) for next steps and the
 [architecture](architecture.md) for crate boundaries.
 
+## M1b formula and inline review
+
+The [crop audit](evaluation.md#formula-crop-audit) found that seven of ten
+detected equations met the overlap requirement. Neither model matched the
+strict LaTeX labels. S took 12.76 seconds on ten draft crops and L took
+246.03 seconds. Keep native as the default. DOC-001 still needs independent
+anchor checks after reprocessing. DOC-002 remains open for inline errors,
+chart values and definition links. The local CPU probe supports DOC-003
+for this subset. The complete comparison and interruption checks remain
+part of the release decision.
+
 ## M1b recovery rerun
 
 Adaptive Tesseract recovered [135/135 cells and 128/140 ordered pairs](evaluation.md#outlined-numbers-and-column-order).

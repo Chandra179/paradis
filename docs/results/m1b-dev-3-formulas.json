@@ -1,0 +1,103 @@
+{
+  "version": "m1b-dev-3",
+  "scope": "CPU, 216 dpi, draft labels, highest-overlap detection per target, prediction seconds exclude model setup",
+  "targets": 10,
+  "layout_seconds": 69.38663425499999,
+  "formula_regions": 113,
+  "minimum_iou": 0.75,
+  "overlapping": 10,
+  "localized": 7,
+  "detected_exact_localized": 0,
+  "detected_presentation_localized": 3,
+  "detected_aliases_localized": 7,
+  "localized_with_padding_pixels": {
+    "3": 9,
+    "6": 9
+  },
+  "overlap_by_page": [
+    {
+      "book": "university-physics-volume-1",
+      "page": 612,
+      "iou": 0.7929
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 751,
+      "iou": 0.6919
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 613,
+      "iou": 0.9501
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 619,
+      "iou": 0.8985
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 620,
+      "iou": 0.8359
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 621,
+      "iou": 0.8704
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 624,
+      "iou": 0.8527
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 626,
+      "iou": 0.8886
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 635,
+      "iou": 0.6681
+    },
+    {
+      "book": "calculus-volume-1",
+      "page": 639,
+      "iou": 0.694
+    }
+  ],
+  "modes": {
+    "labelS": {
+      "calls": 10,
+      "seconds": 12.763107184002365,
+      "exact": 0,
+      "presentation": 3,
+      "aliases": 10
+    },
+    "labelL": {
+      "calls": 10,
+      "seconds": 246.02589768599955,
+      "exact": 0,
+      "presentation": 5,
+      "aliases": 8
+    },
+    "detectedS": {
+      "calls": 10,
+      "seconds": 12.835500348000096,
+      "exact": 0,
+      "presentation": 3,
+      "aliases": 10
+    },
+    "selectiveLabel": {
+      "calls": 10,
+      "seconds": 12.763107184002365,
+      "exact": 0,
+      "presentation": 3,
+      "aliases": 10
+    }
+  },
+  "checks": 0,
+  "bypassed_presentation_mismatches": 7,
+  "large_only_presentation": 2,
+  "small_only_presentation": 0
+}

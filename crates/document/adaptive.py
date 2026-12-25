@@ -258,6 +258,65 @@ def cell_jobs(table, values, curves):
                 )
 
 
+def inline_boxes(lines, curves, cell):
+    """Find outlined glyphs bounded by selectable text on the same line."""
+    x, y, r, b = cell
+    for line in lines:
+        t, end = line["top"], line["bottom"]
+        if not y <= t < end <= b or not 6 <= end - t <= 20:
+            continue
+        chars = sorted(
+            (
+                c
+                for c in line.get("chars", [])
+                if c["text"].strip() and x <= c["x0"] < c["x1"] <= r
+            ),
+            key=lambda c: c["x0"],
+        )
+        for prior, following in zip(chars, chars[1:], strict=False):
+            a, right = prior["x1"], following["x0"]
+            if not 10 <= right - a <= 90:
+                continue
+            marks = [
+                m
+                for m in curves
+                if a < m["x0"] < m["x1"] < right
+                and y <= m["top"] < m["bottom"] <= b
+                and m["top"] < end
+                and m["bottom"] > t
+                and m["height"] < 24
+            ]
+            if len(marks) < 2 or not any(m["height"] >= 3 for m in marks):
+                continue
+            left = min(m["x0"] for m in marks)
+            last = max(m["x1"] for m in marks)
+            if left - a > 8 or right - last > 8:
+                continue
+            # Include limits above and below tall operators, even when
+            # they fall outside the neighboring text's line box.
+            top, bottom = t, end
+            for glyph in marks:
+                if glyph["height"] <= end - t:
+                    continue
+                for m in curves:
+                    if (
+                        glyph["x0"] < m["x1"]
+                        and glyph["x1"] > m["x0"]
+                        and glyph["top"] - 8
+                        <= m["top"]
+                        < m["bottom"]
+                        <= glyph["bottom"] + 8
+                    ):
+                        top = min(top, m["top"])
+                        bottom = max(bottom, m["bottom"])
+            yield (
+                max(a + 0.5, left - 2),
+                max(y, top - 2),
+                min(right - 0.5, last + 2),
+                min(b, bottom + 2),
+            )
+
+
 def normalized_box(offset, size, rect):
     """Map crop pixels to the displayed page, independently on each axis."""
     x, y = offset
@@ -385,6 +444,34 @@ def complete_text_grid(page, table, values, region):
                 return False
         top = end
     return top == bottom
+
+
+def visible_grid_text(page, table, image):
+    """Require local contrast at every selectable glyph before skipping OCR."""
+    x, y = page.bbox[:2]
+    sx, sy = image.width / page.width, image.height / page.height
+    left, top, right, bottom = table.bbox
+    found = False
+    for char in page.chars:
+        if not char["text"].strip():
+            continue
+        a, t, r, b = char["x0"], char["top"], char["x1"], char["bottom"]
+        if not (left <= (a + r) / 2 < right and top <= (t + b) / 2 < bottom):
+            continue
+        # Exclude adjacent letters, grid lines and out-of-page padding.
+        rect = (
+            max(0, math.ceil((a - x) * sx)),
+            max(0, math.ceil((t - y) * sy)),
+            min(image.width, math.floor((r - x) * sx)),
+            min(image.height, math.floor((b - y) * sy)),
+        )
+        if rect[2] <= rect[0] or rect[3] <= rect[1]:
+            return False
+        low, high = image.crop(rect).convert("L").getextrema()
+        if high - low < 40:
+            return False
+        found = True
+    return found
 
 
 def digit_words(image):
@@ -519,7 +606,7 @@ def recover_digits(page, block, table_box, cells, specialists, events, image, wa
     return True
 
 
-def route_regions(page, blocks, tables, specialists, warnings, rendered=None):
+def route_regions(page, blocks, tables, specialists, warnings, rendered=None, lines=()):
     x, y, _, _ = page.bbox
     width, height = page.width, page.height
 
@@ -607,8 +694,33 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None):
         reason = "embedded image" if embedded else "page layout"
         jobs.append(("layout", page.bbox, reason, {}))
 
+    # Schedule after layout so detected regions take precedence. Limit extra
+    # work to three small-model crops per page, retaining all review flags.
+    if specialists.adapters.get("formula", (None,))[0] == "PP-FormulaNet_plus-S":
+        gaps = []
+        for task, box, _, context in jobs:
+            if task == "inline_math":
+                for gap in inline_boxes(lines, page.curves, box):
+                    # Padding may touch a crop on the adjacent line.
+                    mid = (gap[1] + gap[3]) / 2
+                    if not any(
+                        overlaps(gap, prior) and prior[1] <= mid <= prior[3]
+                        for _, prior, _, _ in gaps
+                    ):
+                        gaps.append(("formula", gap, "inline vector gap", context))
+                    if len(gaps) == 3:
+                        break
+            if len(gaps) == 3:
+                break
+        jobs.extend(gaps)
+
     seen = set()
     for task, box, why, context in jobs:
+        if why == "inline vector gap" and any(
+            name == "formula" and reason == "layout detection" and overlaps(box, region)
+            for name, region, reason, _ in jobs
+        ):
+            continue
         left_edge, t, r, bt = box
         if (task, tuple(box)) in seen:
             continue
@@ -631,6 +743,7 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None):
                     table
                     for table, values in tables
                     if complete_text_grid(page, table, values, box)
+                    and visible_grid_text(page, table, render())
                     and any(
                         b["kind"] == "table"
                         and b.get("method") == "native"
