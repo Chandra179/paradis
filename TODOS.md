@@ -57,17 +57,26 @@ as the default while evaluating adaptive routing.
   in partially populated cells. Preserve native text and link review candidates.
 - [x] **Improve inline crops.** [Repeat 17 source gaps](docs/results/m1b-dev-3-inline-scaled.json)
   with padded inputs and retry malformed predictions at original size.
+- [x] **Check inline case and logarithms.** [Compare 17 visual drafts](docs/evaluation.md#series-identification-and-source-checks)
+  with raw and outline-checked predictions, with and without layout detection.
+- [x] **Separate formula scoring discrepancies.** Measure original overlap,
+  ink overlap and notation matches on automatic ten-page layout output.
 - [ ] **Verify inline math.** Independently label missed and incorrect symbols,
-  especially limits, subscripts and accents. Measure coverage with layout enabled.
+  especially limits, subscripts and accents. Check when layout crops displace better outlined gaps.
 - [x] **Test assisted chart tracing.** [Measure 20 estimates and 108 tick positions](docs/evaluation.md#assisted-chart-tracing)
   using supplied x coordinates and manually chosen strokes.
 - [x] **Automate line chart tracing.** [Extract seven series](docs/evaluation.md#automatic-traces-and-source-links)
   on five embedded charts with axis labels, units and numeric ticks.
 - [x] **Recover source links.** Link all five footnotes and all five caption
   starts in the [50-page CPU rerun](docs/results/m1b-dev-3-linked.json).
-- [ ] **Review captions.** Adjudicate partial reference text and line boxes.
+- [x] **Check partial caption drafts.** [Rescore complete first lines](docs/results/m1b-dev-3-source.json)
+  with PDFium bounds while preserving the original draft scores.
+- [ ] **Review captions independently.** Validate multiline associations.
   Check multiple figures, rotated pages and ambiguous markers.
-- [ ] **Identify series names and annotations.** Test legends, crossings,
+- [x] **Identify plotted series.** Match four time labels to solid and dashed
+  strokes. Test separate legend keys and ambiguous leaders synthetically.
+- [ ] **Expand chart coverage.** Recover the four missing calculus annotations.
+  Test separate legends on real pages, crossings,
   missing ticks, nonlinear scales and uncolored lines on independent pages.
 - [ ] **Check tables and charts.** Compare ruled and borderless tables, units,
   signs, series labels and values against the rendered PDF. Separate printed

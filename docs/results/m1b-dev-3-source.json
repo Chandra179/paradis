@@ -1,0 +1,266 @@
+{
+  "version": "m1b-dev-3",
+  "worker": "0b2c3a35992ccf7d5b0ebc8ffc6333905bb46cdc737154c636e68a083a201039",
+  "scope": "Development only. Visual series keys, PDFium first lines and separate ink + notation diagnostics. No change to frozen scores.",
+  "charts": [
+    {
+      "page": 768,
+      "matched_labels": 2,
+      "annotations": 2,
+      "emitted": 2,
+      "expected": 2,
+      "series": 2,
+      "axes": 2,
+      "ticks": 30,
+      "sampled": 4,
+      "within_tolerance": 4,
+      "max_error": 0.006625625000000024
+    },
+    {
+      "page": 774,
+      "matched_labels": 2,
+      "annotations": 2,
+      "emitted": 2,
+      "expected": 2,
+      "series": 2,
+      "axes": 2,
+      "ticks": 28,
+      "sampled": 4,
+      "within_tolerance": 4,
+      "max_error": 0.024383333333333337
+    },
+    {
+      "page": 775,
+      "matched_labels": 0,
+      "annotations": 1,
+      "emitted": 1,
+      "expected": 1,
+      "series": 1,
+      "axes": 2,
+      "ticks": 18,
+      "sampled": 4,
+      "within_tolerance": 4,
+      "max_error": 0.008133333333333333
+    },
+    {
+      "page": 636,
+      "matched_labels": 0,
+      "annotations": 0,
+      "emitted": 0,
+      "expected": 1,
+      "series": 1,
+      "axes": 2,
+      "ticks": 13,
+      "sampled": 4,
+      "within_tolerance": 4,
+      "max_error": 0.0032012500000000166
+    },
+    {
+      "page": 638,
+      "matched_labels": 0,
+      "annotations": 0,
+      "emitted": 0,
+      "expected": 3,
+      "series": 1,
+      "axes": 2,
+      "ticks": 14,
+      "sampled": 4,
+      "within_tolerance": 4,
+      "max_error": 0.005787142857142856
+    }
+  ],
+  "captions": [
+    {
+      "page": 613,
+      "partial": false,
+      "draft_source_iou": 0.32519973501527144,
+      "strict": 0,
+      "source_line": 1
+    },
+    {
+      "page": 614,
+      "partial": true,
+      "draft_source_iou": 0.72495323660152,
+      "strict": 0,
+      "source_line": 1
+    },
+    {
+      "page": 615,
+      "partial": true,
+      "draft_source_iou": 0.5786681124143506,
+      "strict": 0,
+      "source_line": 1
+    },
+    {
+      "page": 725,
+      "partial": true,
+      "draft_source_iou": 0.7612756349296493,
+      "strict": 0,
+      "source_line": 1
+    },
+    {
+      "page": 753,
+      "partial": true,
+      "draft_source_iou": 0.7165245216244304,
+      "strict": 0,
+      "source_line": 1
+    }
+  ],
+  "formulas": [
+    {
+      "page": 612,
+      "localized": 1,
+      "exact": 0,
+      "notation": 1,
+      "ink_localized": 1,
+      "ink_and_notation": 1,
+      "source_ink_and_notation": 1
+    },
+    {
+      "page": 751,
+      "localized": 0,
+      "exact": 0,
+      "notation": 0,
+      "ink_localized": 1,
+      "ink_and_notation": 1,
+      "source_ink_and_notation": 1
+    },
+    {
+      "page": 613,
+      "localized": 1,
+      "exact": 0,
+      "notation": 1,
+      "ink_localized": 1,
+      "ink_and_notation": 1,
+      "source_ink_and_notation": 1
+    },
+    {
+      "page": 619,
+      "localized": 1,
+      "exact": 0,
+      "notation": 1,
+      "ink_localized": 1,
+      "ink_and_notation": 1,
+      "source_ink_and_notation": 1
+    },
+    {
+      "page": 620,
+      "localized": 1,
+      "exact": 0,
+      "notation": 1,
+      "ink_localized": 1,
+      "ink_and_notation": 1,
+      "source_ink_and_notation": 1
+    },
+    {
+      "page": 621,
+      "localized": 1,
+      "exact": 0,
+      "notation": 1,
+      "ink_localized": 1,
+      "ink_and_notation": 1,
+      "source_ink_and_notation": 1
+    },
+    {
+      "page": 624,
+      "localized": 1,
+      "exact": 0,
+      "notation": 1,
+      "ink_localized": 1,
+      "ink_and_notation": 1,
+      "source_ink_and_notation": 1
+    },
+    {
+      "page": 626,
+      "localized": 1,
+      "exact": 0,
+      "notation": 1,
+      "ink_localized": 1,
+      "ink_and_notation": 1,
+      "source_ink_and_notation": 1
+    },
+    {
+      "page": 635,
+      "localized": 0,
+      "exact": 0,
+      "notation": 0,
+      "ink_localized": 0,
+      "ink_and_notation": 0,
+      "source_ink_and_notation": 1
+    },
+    {
+      "page": 639,
+      "localized": 0,
+      "exact": 0,
+      "notation": 0,
+      "ink_localized": 1,
+      "ink_and_notation": 1,
+      "source_ink_and_notation": 1
+    }
+  ],
+  "inline_outline_changes": 3,
+  "inline_drafts": 17,
+  "gaps_only": {
+    "localized": 17,
+    "raw_exact": 13,
+    "exact": 16,
+    "notation": 17,
+    "ink_localized": 17,
+    "ink_and_notation": 17
+  },
+  "with_layout": {
+    "localized": 4,
+    "raw_exact": 2,
+    "exact": 4,
+    "notation": 4,
+    "ink_localized": 15,
+    "ink_and_notation": 13
+  },
+  "layout_engine": {
+    "count": 10,
+    "device": "cpu",
+    "mode": "adaptive",
+    "models": {
+      "PP-DocLayout_plus-L": "d1b4c910e88eb6bf4a80062166dd4ab57da8339cae64f9b474cd0076ed747875",
+      "PP-FormulaNet_plus-S": "1c92888f1755309ebeb255c98f7774e35ac67fe5ac44711c2663145d784f129d",
+      "eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+      "tesseract": "tesseract 5.5.0"
+    },
+    "ocr": "tesseract",
+    "versions": {
+      "Pillow": "13.0.0",
+      "paddleocr": "3.8.0",
+      "paddlepaddle": "3.3.1",
+      "paddlex": "3.8.0",
+      "pdfminer.six": "20260107",
+      "pdfplumber": "0.11.11",
+      "pypdfium2": "5.16.0",
+      "tokenizers": "0.22.2"
+    }
+  },
+  "layout_calls": {
+    "layout": 10,
+    "formula": 116,
+    "ocr": 11,
+    "grid": 9
+  },
+  "layout_benchmark": {
+    "load_seconds": 3.4755998058244586e-05,
+    "page_seconds": 201.83164496700556,
+    "pages": 10,
+    "projected_500_page_seconds": 10091.582248350278,
+    "reused_pages": 0,
+    "routing": {
+      "cache_hits": 0,
+      "lazy_load_seconds": 16.059973720995913,
+      "outcomes": {
+        "candidate": 132,
+        "no new result": 14,
+        "review": 10,
+        "unavailable": 2
+      }
+    },
+    "seconds_per_page": 20.183164496700556,
+    "worker_peak_rss_kib": 1301928
+  }
+}

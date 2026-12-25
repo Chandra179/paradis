@@ -16,6 +16,10 @@ def assess(row, chart):
     points = next(
         (s["estimated_points"] for s in chart["series"] if s["stroke"] == stroke), []
     )
+    return measure(row, chart, points)
+
+
+def measure(row, chart, points):
     samples = chart["x_samples"]
     errors = []
     for x, y in row["estimated_points"]:

@@ -161,6 +161,10 @@ def components(image, xt, yt):
             if max(rgb) - min(rgb) > 55:
                 mask.add((x, y))
                 require(len(mask) < 100000, "dense color field")
+    yield from connected(mask)
+
+
+def connected(mask):
     while mask:
         stack = [mask.pop()]
         points = []
@@ -200,6 +204,133 @@ def trace(image, geo, readings, queries, stroke):
         py = median(b for a, b in near if abs(a - px) <= d + 0.5)
         estimates.append([query, round((py - oy) * sy, 5)])
     return estimates
+
+
+def legend_lines(image, geo):
+    """Separate dark annotation text and leaders from the grid and colored ink."""
+    x, y, xt, yt, _ = geo
+    pixels = image.load()
+    mask = set()
+    for b in range(yt[-1]):
+        if abs(b - y) <= 3:
+            continue
+        for a in range(x + 6, xt[-1]):
+            rgb = pixels[a, b]
+            if max(rgb) < 180 and max(rgb) - min(rgb) < 40:
+                mask.add((a, b))
+                if len(mask) > 30000:
+                    return [], []
+    glyphs = []
+    arrows = []
+    for group in connected(mask):
+        xs, ys = zip(*group, strict=True)
+        left, t, r, b = min(xs), min(ys), max(xs) + 1, max(ys) + 1
+        if 15 <= r - left <= 80 and 22 <= b - t <= 70:
+            arrows.append(group)
+        elif 7 <= b - t <= 19 and r - left <= 18:
+            glyphs.append((left, t, r, b))
+    lines = []
+    for left, t, r, b in sorted(glyphs):
+        for box in lines:
+            if abs(box[3] - b) <= 3 and left - box[2] <= 40:
+                box[1] = min(t, box[1])
+                box[2] = max(r, box[2])
+                box[3] = max(b, box[3])
+                break
+        else:
+            lines.append([left, t, r, b])
+    return [box for box in lines if 45 <= box[2] - box[0] <= 180], arrows
+
+
+def leader_stroke(box, arrows, paths):
+    left, t, r, b = box
+
+    def distance(p):
+        a, h = p
+        return max(left - a, 0, a - r) ** 2 + max(t - h, 0, h - b) ** 2
+
+    nearby = [g for g in arrows if min(map(distance, g)) <= 12**2]
+    if len(nearby) != 1:
+        return None
+    a, h = max(nearby[0], key=distance)
+    hits = [
+        stroke
+        for stroke, points in paths.items()
+        if any((u - a) ** 2 + (v - h) ** 2 <= 10**2 for u, v in points)
+    ]
+    return hits[0] if len(hits) == 1 else None
+
+
+def swatch_stroke(image, box):
+    """Look immediately left of text for a short horizontal colored key."""
+    left, t, _, b = box
+    pixels = image.load()
+    runs = []
+    for y in range(t + 2, b - 1):
+        ink = []
+        for x in range(max(0, left - 60), left):
+            rgb = pixels[x, y]
+            if max(rgb) - min(rgb) > 55:
+                ink.append(x)
+        if len(ink) >= 10 and 3 <= left - ink[-1] <= 16 and ink[-1] - ink[0] >= 19:
+            runs.append(list(bands(ink)))
+    if not 1 <= len(runs) <= 5:
+        return None
+    if all(len(row) == 1 for row in runs):
+        return "solid"
+    if all(len(row) >= 3 and max(map(len, row)) < 10 for row in runs):
+        return "dashed"
+    return None
+
+
+def identify_series(image, geo, readings, series):
+    x, y, xt, yt, grid = geo
+    if not grid:
+        return []
+    ox, sx = scale(xt, readings[0], x, 1)
+    oy, sy = scale(yt, readings[1], y, -1)
+    paths = {
+        s["stroke"]: [
+            (ox + p[0] / sx, oy + p[1] / sy) for p in s["estimated_points"] if p
+        ]
+        for s in series
+    }
+    lines, arrows = legend_lines(image, geo)
+    annotations = []
+    assignments = {}
+    for left, t, r, b in lines[:8]:
+        patch = (
+            image.crop((left - 2, t - 2, r + 2, b + 2))
+            .convert("L")
+            .point(lambda v: 255 if v > 180 else v)
+        )
+        factor = 5 if b < yt[0] else 3
+        patch = ImageOps.expand(
+            patch.resize((patch.width * factor, patch.height * factor)), 16, 255
+        )
+        words = [w for _, _, w, _ in tesseract(patch, segmentation=("--psm", "7"))]
+        raw = "".join(words)
+        key = swatch_stroke(image, (left, t, r, b))
+        stroke = leader_stroke((left, t, r, b), arrows, paths)
+        if key and stroke and key != stroke:
+            continue
+        stroke = stroke or key
+        match = re.fullmatch(r"([a-zA-Z])=(-?\d+(?:\.\d+)?)([a-zA-Z]+)", raw)
+        if match:
+            var, value, unit = match.groups()
+            name = f"{var} = {value} {unit}"
+        elif key in paths and re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{2,32}", raw):
+            name = " ".join(words)
+        else:
+            continue
+        annotations.append(name)
+        if stroke:
+            assignments.setdefault(stroke, []).append(name)
+    for s in series:
+        names = assignments.get(s["stroke"], [])
+        if len(names) == 1 and annotations.count(names[0]) == 1:
+            s["label"] = names[0]
+    return annotations
 
 
 def extract_chart(image):
@@ -245,6 +376,7 @@ def extract_chart(image):
         )
     return {
         "axes": names,
+        "printed_annotations": identify_series(image, geo, readings, series),
         "printed_ticks": [readings[0], readings[1][::-1]],
         "series": series,
         "x_samples": queries,

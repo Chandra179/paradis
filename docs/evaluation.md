@@ -798,3 +798,74 @@ python crates/document/fresh.py "$p/labels.json" "$p/linkedfinal"
 python crates/document/linked_audit.py "$p/labels.json" "$p/linkedfinal"
 python crates/document/inline_trial.py "$p/labels.json" "$p/linkedfinal" "$p/inlinefinal"
 ```
+
+### Series identification and source checks
+
+The [50-page comparison](results/m1b-dev-3-series.json) keeps the original
+drafts and scoring rules. Native used 6.92 page seconds and adaptive
+Tesseract 36.30 in a serial rerun. The [source audit](results/m1b-dev-3-source.json)
+reports separate development diagnostics. These pages informed the changes.
+They cannot establish accuracy on unseen books.
+
+On gridded plots, the worker groups dark glyphs into candidate labels and
+reads up to eight crops. It follows a nearby leader to its far end and
+requires exactly one trace within ten pixels. It also recognizes horizontal
+solid and dashed color keys immediately left of text. That second path has
+synthetic tests only. Duplicate names and conflicting assignments are left
+unassigned. All chart blocks require review.
+
+The two physics plots with multiple curves produced four correct time
+labels and stroke associations. The period on the third plot is an
+annotation. The two calculus plots lack their four annotations. In total,
+5/9 annotations, 10/10 axis names and 103/108 numeric ticks matched.
+The evaluation requires the named trace and correct stroke for the two
+multi-series targets. The other three require a unique series. At the
+nearest sampled x, 20/20 estimates fell within 5% of the axis span, with
+a maximum error of 2.44%. The fixed-list score remains 0/20.
+
+For each diagram the draft caption prefix occurs once in the source text.
+PDFium supplies the rest of that line and the union of its non-space
+character boxes. Four drafts stop early. The existing exact link test
+with the same 0.75 overlap threshold passes 5/5 with these source lines,
+compared with 0/5 on the original drafts. This checks first lines only.
+
+For the ten equation pages we ran two additional adaptive Tesseract
+extractions with FormulaNet S. One also uses PP-DocLayout_plus-L. To
+diagnose whitespace sensitivity we trim each reference and prediction
+independently to pixels darker than 175 at 216 dpi. We require one matching
+equation at 0.75 overlap after trimming. The notation check uses the existing
+limited aliases for accents, named operators, grouping and presentation.
+It does not evaluate algebraic equivalence.
+
+Layout plus S localized 7/10 original regions. Strict LaTeX matched 0/10.
+The notation check passed all seven localized regions. Trimming blank
+margins raised the combined count to 9/10. The Calculus p. 635 draft
+clips the lower integral limit and picks up ink from the preceding line.
+For a separate visual check, we selected a vertical band for each complete
+equation in a wider rendering, then trimmed it to visible ink. All ten
+predictions matched these bounds and notation. The bands are recorded
+in `source_audit.py` and were chosen after inspecting the misses.
+
+The separate [inline run](results/m1b-dev-3-inline-outline.json) checks
+ambiguous case and operator spacing against PDF vector outlines. The
+decision records the original prediction when a correction is proposed.
+Seventeen visual AI drafts use the earlier probe's regions. They measure
+recognition on selected gaps only. Exact comparison includes punctuation.
+The notation diagnostic also ignores trailing punctuation.
+
+On the 17 gaps, outline checks raised exact matches from 13 to 16. They
+corrected a subscript, a standalone variable and a logarithm. One extra
+period remains. All 17 passed the ink and notation check. With layout
+enabled only four met the original region threshold and matched exactly.
+Trimming both sides to ink localized 15 and matched notation for 13.
+Several layout crops override better vector gaps. On these ten pages the
+gap probe took 26.31 page seconds and the layout probe 201.83. Other work
+ran during the probes. Treat the timings as descriptive only.
+
+Unpack M1b-series.zip privately and set `p` to its directory. Run from
+the repository root to reproduce all three summaries without inference.
+
+```sh
+python crates/document/fresh.py "$p/labels.json" "$p/series"
+python crates/document/source_audit.py "$p/labels.json" "$p/series" "$p/verifiedmath" "$p/inline-labels.json"
+```

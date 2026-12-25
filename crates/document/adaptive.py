@@ -317,6 +317,43 @@ def inline_boxes(lines, curves, cell):
             )
 
 
+def refine_inline(value, marks):
+    """Check ambiguous OCR against the relative size and spacing of outlines."""
+    glyphs = sorted(marks, key=lambda g: g["x0"])
+    if len(glyphs) == 2 and re.fullmatch(r"(?:X,|[A-Z]_\{X\})", value):
+        first, last = glyphs
+        subscript = "_" in value
+        cross = last if subscript else first
+        # An italic lowercase x is nearly square with curved terminals.
+        if not (
+            0.95 < cross["width"] / cross["height"] < 1.15 and len(cross["pts"]) >= 20
+        ):
+            return value
+        if subscript:
+            if (
+                0.45 < last["height"] / first["height"] < 0.63
+                and last["top"] > first["top"]
+            ):
+                return value[:-2] + "x}"
+        elif (
+            0.42 < last["height"] / first["height"] < 0.65
+            and last["bottom"] > first["bottom"]
+        ):
+            return "x" + value[1:]
+    if len(glyphs) == 3 and re.fullmatch(r"l\s+n\s+[a-z]", value):
+        first, middle, last = glyphs
+        gap = middle["x0"] - first["x1"]
+        if (
+            0 <= gap < 0.2 * middle["height"]
+            and last["x0"] - middle["x1"] > 0.4 * middle["height"]
+            and first["height"] > 1.25 * middle["height"]
+            and max(g["bottom"] for g in glyphs) - min(g["bottom"] for g in glyphs)
+            < 0.15 * middle["height"]
+        ):
+            return r"\ln " + value[-1]
+    return value
+
+
 def normalized_box(offset, size, rect):
     """Map crop pixels to the displayed page, independently on each axis."""
     x, y = offset
@@ -796,6 +833,20 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None, li
                     retry = {}
                     results = specialists.run(task, image, retry)
                     record["original_retry"] = retry
+                marks = [
+                    g
+                    for g in page.curves
+                    if left_edge <= g["x0"] < g["x1"] <= r
+                    and t <= g["top"] < g["bottom"] <= bt
+                ]
+                refined = []
+                for kind, rect, value, score in results:
+                    candidate = refine_inline(value, marks)
+                    if candidate != value:
+                        record.setdefault("before_outline_check", []).append(value)
+                        score = None
+                    refined.append((kind, rect, candidate, score))
+                results = refined
                 # Formula recognition covers the entire source gap.
                 results = [
                     (kind, (0, 0, *image.size), v, score)

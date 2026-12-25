@@ -431,3 +431,16 @@ The [replacement packet](evaluation.md#replacement-review-packet) has
 Next, reconcile independent labels and check overlap, then compare
 verification policies against actual transcription errors. Keep native
 as the default. Automated checks passed with 19 Rust and 31 Python tests.
+
+### M1b · Series labels and source scoring
+
+**Keep M1b open.** The [source audit](evaluation.md#series-identification-and-source-checks)
+checks caption lines and displayed equations against rendered development
+pages. It also checks named traces without supplying stroke choices to
+the extractor. The additional labels are development drafts. Independent
+review and broader chart coverage remain outstanding.
+
+Prioritize the conflict between layout detections and inline outlines.
+The small model can read more selected gaps when the vector crop survives.
+Compare crop selection on separate pages and retain raw predictions for
+review. Keep native as the default.
