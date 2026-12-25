@@ -172,6 +172,62 @@ separately from measured full-book times. Compare eligible strategies on
 coverage and accuracy first, then runtime and memory. Record why the selected
 strategy won and which content still requires review.
 
+### Replacement review packet
+
+The [candidate manifest](results/m1b-candidate-2.json) records 50 assignments
+across seven categories. Use the four pinned OpenStax PDFs, Python 3.12,
+pypdfium2 5.16.0 and Pillow 13.0.0. Keep the packet outside Git. Supply a
+new output directory on creation. To recheck a saved packet, run only the
+second command.
+
+```bash
+python crates/document/review_packet.py ../bench ../review-50
+python crates/document/review_packet.py ../bench ../review-50 --verify-only
+```
+
+Each private PNG is a 144 dpi render of the indicated one-based PDF page.
+The verifier checks the source and PNG hashes and the assignment mapping.
+It does not validate the transcriptions. Use separate copies of
+`annotations.json` for independent reviews. Resolve unsuitable regions,
+reviewer disagreements and page overlap before freezing any release.
+The candidate excludes the listed development subsets and four-page
+comparison. Finance has had exploratory extraction, and overlap with the
+unavailable m1b-1 labels is unknown. Do not claim held-out accuracy.
+The current scorer and comparison runner still require the original
+m1b-1 reference. No draft can replace it implicitly.
+
+### Adaptive table alternatives
+
+For development, combine native and specialist blocks only when plain
+rectangular grids have at least two rows and columns, identical shape and
+blank positions, at least 0.90 box IoU and agreement on at least 80% of
+populated cells after trimming outer whitespace. These provisional thresholds
+control output duplication only. The native grid stays under review. Inspect
+`decisions[].alternatives` for the original specialist content, both boxes
+and zero-based disagreement coordinates. A disagreement triggers a warning.
+Different occupancy, merged cells or unsupported markup retain separate
+candidates. Specialist inference still runs and still costs time.
+
+### Embedded image development check
+
+The [California WARN report](https://raw.githubusercontent.com/jsvine/pdfplumber/stable/examples/pdfs/ca-warn-report.pdf)
+used here has SHA-256
+`f52f80bd057313c8abec2e854c65c4d96658e72744c836e81d3048d8a5861046`.
+On page one, render the first pdfplumber table with two PDF points of
+padding on all sides at 216 dpi. Embed that raster at its original scale
+in a blank 792 × 612 point PDF with a selectable heading above it.
+The heading exercises mixed native and raster routing.
+
+Native extraction found no grid on the derived page. Adaptive Tesseract
+returned a 37 × 7 review candidate. Comparing by row and column against
+the original PDF's native grid gave 185/259 exact matches. Removing
+spaces inside the reference dates raised this to 257/259. Visual checks
+confirmed two OCR errors. Row 7 including the header lost the last digit
+of 41, and row 19 gained a trailing equals sign in the company name.
+This single fully ruled grid measures transfer from selectable text to
+a raster copy. It provides no evidence for merged cells or borderless
+tables and is excluded from the frozen scores.
+
 ### Reference set m1b-1
 
 The private `M1b-reference.json` contains visual targets on 50 physical
@@ -230,6 +286,29 @@ Use a fresh output root and `--mode adaptive --ocr paddle --models ../models`.
 The worker requests four CPU threads. Run the scorer again with
 `--aggregate` to export counts, timings and configuration without page
 records. Task times include lazy loads. Peak RSS covers the worker only.
+
+For a fresh seven-way comparison, install both model sets into one
+directory. Use a new output path. The runner prepares the verified subsets
+once and writes a private score and a shareable aggregate for each run.
+
+```bash
+cargo build --locked -p paradis-document
+python crates/document/setup_models.py ../models --structure
+python crates/document/setup_models.py ../models --formula-small
+python crates/document/compare.py ../M1b-reference.json ../bench ../models ../comparison
+```
+
+The runs are native, Tesseract adaptive, full-page PaddleOCR, hybrid,
+standalone PP-StructureV3,
+adaptive Paddle with FormulaNet L, and adaptive Paddle with S plus selective
+L verification. Only the last run exposes S to the adaptive worker.
+Compare `formula` and `verify_formula` timings together. The latter records
+the small prediction and exact agreement when both models return content.
+The private `formula_audit` shows signed predicted-minus-reference edge
+offsets in normalized page coordinates and a presentation-only comparison.
+It ignores sizing commands, common spacing commands, terminal punctuation
+and braces around single alphanumeric script tokens. It cannot establish
+algebraic equivalence. A below-threshold candidate remains a miss.
 
 Keep detailed reports private because they include expected and extracted text.
 The scorer rejects changed pages, incomplete runs, inconsistent worker

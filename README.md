@@ -54,6 +54,19 @@ python crates/document/setup_models.py ../models --structure
 target/debug/paradis extract book.pdf --mode adaptive --ocr tesseract --models ../models --output ../results/adaptive
 ```
 
+Adaptive mode checks substantial embedded images for layout when the
+detector is installed. Without a table model, Tesseract can recover
+fully ruled image grids. Detected charts can yield printed labels for
+review. Chart point transcription remains disabled. Native text in
+two columns uses a central gutter heuristic between headings and tables.
+
+Installing `python crates/document/setup_models.py ../models --formula-small`
+in the same model directory opts adaptive mode into FormulaNet S.
+If L is also present, it rechecks low-confidence layout regions and
+suspicious or empty formulas. A successful recheck supplies the candidate,
+with the first prediction retained in the verification decision. All
+specialist results still require review.
+
 For Tesseract alone, omit the setup and point `--models` at an empty
 directory. Missing specialists appear as `unavailable`. The router can miss
 regions. Check the PDF even if there are no warnings. Each specialist block

@@ -1,0 +1,88 @@
+{
+  "scope": "OpenStax four-page development rerun. No held-out accuracy score. Page times include lazy loads. CPU contention was uncontrolled.",
+  "source_sha256": "7a9c5c5fefd735000bdddd4e2e3510270c46556a295713f552e7a05f6484ad6c",
+  "previous_worker": "2ca8f932cc8edb14f6c247767a2ee5fcbe9f0acd88370e5b603b9a44df25b03c",
+  "worker": "0e2a454131c18f497e308f20bc6d8fcd86290d1eb1b1a040ae8d0213fc985814",
+  "pages": [
+    {
+      "book": "accounting",
+      "pdf_page": 104,
+      "old_tables": 4,
+      "new_tables": 2,
+      "alternatives": 2,
+      "different_cells": 1,
+      "requests": {
+        "layout": 1,
+        "table": 2
+      },
+      "status": {
+        "candidate": 1,
+        "native retained": 2
+      },
+      "seconds": 95.76,
+      "verification_seconds": 0
+    },
+    {
+      "book": "finance",
+      "pdf_page": 81,
+      "old_tables": 2,
+      "new_tables": 1,
+      "alternatives": 1,
+      "different_cells": 0,
+      "requests": {
+        "ocr": 2,
+        "layout": 1,
+        "chart": 1,
+        "table": 1
+      },
+      "status": {
+        "candidate": 3,
+        "unavailable": 1,
+        "native retained": 1
+      },
+      "seconds": 56.45,
+      "verification_seconds": 0
+    },
+    {
+      "book": "calculus",
+      "pdf_page": 113,
+      "old_tables": 0,
+      "new_tables": 0,
+      "alternatives": 0,
+      "different_cells": 0,
+      "requests": {
+        "ocr": 1,
+        "layout": 1,
+        "formula": 1,
+        "verify_formula": 1
+      },
+      "status": {
+        "candidate": 4
+      },
+      "seconds": 103.45,
+      "verification_seconds": 61.86
+    },
+    {
+      "book": "physics",
+      "pdf_page": 56,
+      "old_tables": 0,
+      "new_tables": 0,
+      "alternatives": 0,
+      "different_cells": 0,
+      "requests": {
+        "ocr": 1,
+        "layout": 1,
+        "formula": 18,
+        "verify_formula": 13
+      },
+      "status": {
+        "candidate": 33
+      },
+      "seconds": 363.83,
+      "verification_seconds": 295.79
+    }
+  ],
+  "wall_seconds": 629.176,
+  "page_seconds": 619.49,
+  "worker_peak_rss_kib": 4202432
+}

@@ -83,3 +83,72 @@ class ReferenceTests(unittest.TestCase):
             row = next(r for r in self.data["pages"] if r["kind"] == kind)
             with self.subTest(kind=kind), self.assertRaises(ValueError):
                 check_target(row | change)
+
+
+class CandidateTests(unittest.TestCase):
+    def test_selection(self):
+        from review_packet import ASSIGNMENTS, check_selection
+
+        check_selection(ASSIGNMENTS)
+        for n in (104, ASSIGNMENTS[0][2][1], 0):
+            changed = deepcopy(ASSIGNMENTS)
+            changed[0][2][0] = n
+            with self.assertRaises(ValueError):
+                check_selection(changed)
+
+    def test_changed_packet(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from review_packet import digest, verify
+
+        with TemporaryDirectory() as folder:
+            output = Path(folder)
+            image = output / "page.png"
+            image.write_bytes(b"original")
+            row = {"book": ACCOUNTING, "page": 1, "kind": "table"}
+            expected = {"pages": [row | {"image": image.name, "sha256": digest(image)}]}
+            (output / "manifest.json").write_text(json.dumps(expected))
+            labels = output / "annotations.json"
+            labels.write_text(json.dumps([row]))
+            verify(output, expected)
+            labels.write_text(json.dumps([row | {"page": 2}]))
+            with self.assertRaisesRegex(ValueError, "assignment"):
+                verify(output, expected)
+            labels.write_text(json.dumps([row]))
+            image.write_bytes(b"replacement")
+            with self.assertRaisesRegex(ValueError, "render"):
+                verify(output, expected)
+
+    def test_comparison_modes(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from compare import configurations
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            models = root / "models"
+            small = models / "PP-FormulaNet_plus-S"
+            large = models / "PP-FormulaNet_plus-L"
+            small.mkdir(parents=True)
+            large.mkdir()
+            runs = dict(configurations(models, root / "empty"))
+            self.assertEqual(
+                set(runs),
+                {
+                    "native",
+                    "tesseract",
+                    "mobile",
+                    "hybrid",
+                    "structure",
+                    "paddle",
+                    "selective",
+                },
+            )
+            self.assertEqual(runs["mobile"][1], "paddle")
+            self.assertEqual(runs["hybrid"][1], "hybrid")
+            self.assertEqual(runs["selective"][-1], models)
+            self.assertFalse((runs["paddle"][-1] / small.name).exists())
+            self.assertTrue((runs["paddle"][-1] / large.name).samefile(large))

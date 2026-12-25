@@ -1,10 +1,13 @@
 """Deterministic tests for region selection and specialist provenance."""
 
+from io import BytesIO
 from types import SimpleNamespace
 from unittest import TestCase
 
-from adaptive import Specialists, route_regions
+import pdfplumber
+from adaptive import Specialists, column_lines, route_regions
 from PIL import Image
+from reportlab.pdfgen.canvas import Canvas
 
 
 class RoutingTests(TestCase):
@@ -141,3 +144,208 @@ class RoutingTests(TestCase):
         self.assertEqual(self.blocks[0]["content"], "Original")
         self.assertEqual(self.blocks[-1]["decision"], 1)
         self.assertEqual(self.blocks[-1]["bbox"], [0.1, 0.2, 0.8, 0.7])
+
+    def test_embedded_image_routes_table_and_chart_despite_partial_grid(self):
+        self.blocks.append({"kind": "figure", "bbox": [0.1, 0.2, 0.9, 0.9]})
+        grid = SimpleNamespace(bbox=(25, 45, 40, 55), rows=[])
+
+        def layout(image):
+            yield "table", (10, 20, 90, 60), "", 0.95
+            yield "chart", (10, 60, 90, 90), "", 0.9
+
+        def parse(image):
+            self.assertEqual(image.size, (80, 40))
+            yield "table", (0, 0, 80, 40), "<table/>", None
+
+        engine = Specialists(
+            {"layout": ("layout", lambda: layout), "table": ("parser", lambda: parse)}
+        )
+        events = route_regions(
+            self.page, self.blocks, [(grid, [])], engine, self.warnings
+        )
+        self.assertEqual(
+            [e["task"] for e in events], ["ocr", "layout", "table", "chart"]
+        )
+        self.assertEqual(events[-1]["status"], "unavailable")
+        self.assertEqual(self.blocks[-1]["decision"], 2)
+        self.assertEqual(self.blocks[-1]["bbox"], [0.1, 0.2, 0.9, 0.6])
+
+    def test_small_formula_only_escalates_uncertain_crop(self):
+        self.page.chars = [{"text": "∑"}]
+
+        def layout(image):
+            yield "formula", (0, 20, 50, 40), "", 0.99
+            yield "formula", (0, 50, 40, 70), "", 0.99
+
+        def small(image):
+            yield (
+                "equation",
+                (0, 0, *image.size),
+                "x" if image.width == 50 else "x_{",
+                None,
+            )
+
+        def large(image):
+            self.assertEqual(image.width, 40)
+            yield "equation", (0, 0, *image.size), "x_1", None
+
+        engine = Specialists(
+            {
+                "layout": ("layout", lambda: layout),
+                "formula": ("S", lambda: small),
+                "verify_formula": ("L", lambda: large),
+            }
+        )
+        events = route_regions(self.page, self.blocks, [], engine, self.warnings)
+        self.assertEqual([e["provider"] for e in events], ["layout", "S", "S", "L"])
+        self.assertEqual(events[-1]["small_prediction"], "x_{")
+        self.assertFalse(events[-1]["agrees"])
+        self.assertEqual([b["content"] for b in self.blocks[1:]], ["x", "x_1"])
+        self.assertEqual(self.blocks[-1]["decision"], 3)
+
+    def test_reading_order_between_spanning_headings(self):
+        stream = BytesIO()
+        canvas = Canvas(stream, pagesize=(480, 360))
+        canvas.drawCentredString(240, 330, "Chapter One")
+        for column, x in [("First", 25), ("Second", 265)]:
+            for i in range(4):
+                canvas.drawString(x, 285 - i * 30, f"{column} column line {i}")
+        canvas.drawCentredString(240, 150, "Another heading")
+        canvas.drawString(25, 110, "One")
+        canvas.drawString(265, 110, "Two")
+        canvas.save()
+        with pdfplumber.open(stream) as pdf:
+            page = pdf.pages[0]
+            lines = column_lines(page, page.extract_text_lines(), [])
+        expected = [
+            f"{column} column line {i}"
+            for column in ("First", "Second")
+            for i in range(4)
+        ]
+        self.assertEqual(
+            [line["text"] for line in lines],
+            ["Chapter One", *expected, "Another heading", "One Two"],
+        )
+
+    def test_vector_chart_only_routes_printed_labels(self):
+        self.page.rects = [{}, {}]
+
+        def layout(image):
+            yield "chart", (20, 20, 80, 80), "", 0.95
+
+        def ocr(image):
+            self.assertEqual(image.size, (60, 60))
+            yield "text", (0, 0, 40, 10), "Units", 0.9
+
+        engine = Specialists(
+            {"layout": ("layout", lambda: layout), "ocr": ("ocr", lambda: ocr)}
+        )
+        events = route_regions(self.page, self.blocks, [], engine, self.warnings)
+        self.assertEqual(events[-1]["status"], "unavailable")
+        self.assertEqual(events[1]["reason"], "chart labels")
+        self.assertEqual(self.blocks[-1]["content"], "Units")
+        self.assertTrue(self.blocks[-1]["review"])
+        self.assertFalse(any(b["kind"] == "chart" for b in self.blocks))
+
+    def test_raster_grid_preserves_blank_cell_and_word_order(self):
+        from unittest.mock import patch
+
+        from adaptive import ruled_image_table
+        from PIL import ImageDraw
+
+        image = Image.new("L", (101, 101), 255)
+        draw = ImageDraw.Draw(image)
+        for pos in (1, 50, 99):
+            draw.line((1, pos, 99, pos), fill=0)
+            draw.line((pos, 1, pos, 99), fill=0)
+        words = [
+            ("text", (14, 15, 35, 35), "Net", 1),
+            ("text", (37, 15, 59, 35), "value", 1),
+            ("text", (95, 95, 120, 115), "($8)", 1),
+        ]
+        with patch("adaptive.tesseract", return_value=words) as reader:
+            self.assertEqual(
+                list(ruled_image_table(image)),
+                [("table", (1, 1, 100, 100), [["Net value", ""], ["", "($8)"]], None)],
+            )
+            self.assertEqual(
+                list(ruled_image_table(Image.new("L", (100, 100), 255))), []
+            )
+            reader.assert_called_once()
+
+
+class ConsolidationTests(TestCase):
+    def test_suspicious_scripts(self):
+        from adaptive import needs_verification
+
+        for latex in (r"m_{( )}", r"x^{}", r"x^{()}"):
+            self.assertTrue(needs_verification(latex, 0.98))
+        for latex in (r"m_{0}", r"f()", r"x^{(2)}"):
+            self.assertFalse(needs_verification(latex, 0.98))
+
+    def test_consolidation_keeps_disagreement_for_review(self):
+        page = SimpleNamespace(
+            bbox=(0, 0, 100, 100),
+            width=100,
+            height=100,
+            curves=[],
+            chars=[],
+            lines=[1] * 4,
+            to_image=lambda resolution: SimpleNamespace(
+                original=Image.new("RGB", (100, 100))
+            ),
+        )
+        original = [["Name", "Amount"], ["Cost", "-20"], ["Net", "50"]]
+        blocks = [
+            {
+                "kind": "table",
+                "method": "native",
+                "content": original,
+                "bbox": [0, 0, 1, 1],
+            }
+        ]
+        html = "<table><tr><th>Name</th><th>Amount</th></tr><tr><td>Cost</td><td>20</td></tr><tr><td>Net</td><td>50</td></tr></table>"
+
+        def layout(image):
+            yield "table", (0, 0, 100, 100), "", 0.98
+
+        def parse(image):
+            yield "table", (0, 0, 100, 100), html, None
+
+        warnings = []
+        events = route_regions(
+            page,
+            blocks,
+            [],
+            Specialists(
+                {
+                    "layout": ("detect", lambda: layout),
+                    "table": ("parse", lambda: parse),
+                }
+            ),
+            warnings,
+        )
+        self.assertEqual(len(blocks), 1)
+        self.assertEqual(blocks[0]["content"][1][1], "-20")
+        self.assertEqual(events[-1]["status"], "native retained")
+        alternative = events[-1]["alternatives"][0]
+        self.assertEqual(alternative["differences"], [[1, 1]])
+        self.assertEqual(alternative["content"], html)
+        self.assertIn("disagreement", warnings[-1])
+
+    def test_partial_or_distinct_tables_stay_separate(self):
+        from adaptive import matching_table
+
+        bbox = [0, 0, 1, 1]
+        cells = [["A", "B"], ["1", "2"]]
+        blocks = [{"kind": "table", "method": "native", "bbox": bbox, "content": cells}]
+        self.assertIsNotNone(matching_table(blocks, bbox, cells))
+        self.assertIsNone(matching_table(blocks, [0, 0, 0.5, 1], cells))
+        for value in (
+            cells + [["3", "4"]],
+            [["A", "B"], ["1", ""]],
+            [["A", "B"], ["5", "6"]],
+            "<table/>",
+            "<table>",
+        ):
+            self.assertIsNone(matching_table(blocks, bbox, value))

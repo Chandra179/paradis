@@ -4,16 +4,18 @@ import csv
 import hashlib
 import io
 import math
+import re
 import subprocess
 import time
 from collections import OrderedDict
+from xml.etree import ElementTree
 
 
-def tesseract(image):
+def tesseract(image, *, segmentation=()):
     buf = io.BytesIO()
     image.save(buf, format="PNG")
     data = subprocess.run(
-        ["tesseract", "stdin", "stdout", "-l", "eng", "tsv"],
+        ["tesseract", "stdin", "stdout", "-l", "eng", *segmentation, "tsv"],
         input=buf.getvalue(),
         capture_output=True,
         check=True,
@@ -25,6 +27,67 @@ def tesseract(image):
         if row["level"] == "5" and row["text"].strip():
             x, y, w, h = (int(row[k]) for k in ("left", "top", "width", "height"))
             yield "text", (x, y, x + w, y + h), row["text"], float(row["conf"]) / 100
+
+
+def ruling_bands(image):
+    """Find contiguous bands of nearly full-width dark pixels."""
+    width, height = image.size
+    pixels = image.tobytes()
+    bands = []
+    for y in range(height):
+        row = pixels[y * width : (y + 1) * width]
+        if row.count(0) < width * 0.85:
+            continue
+        if bands and bands[-1][1] == y:
+            bands[-1][1] += 1
+        else:
+            bands.append([y, y + 1])
+    return bands
+
+
+def ruled_image_table(image):
+    """Recover fully ruled, axis-aligned raster grids without Paddle weights."""
+    from bisect import bisect_right
+
+    from PIL import Image
+
+    binary = image.convert("L").point(lambda p: 255 if p >= 100 else 0)
+    rows = ruling_bands(binary)
+    if len(rows) < 3:
+        return
+    columns = ruling_bands(binary.transpose(Image.Transpose.TRANSPOSE))
+    if len(columns) < 3:
+        return
+    # Reject dense hatching and solid shapes. Do not infer merged cells.
+    for bands in (rows, columns):
+        if any(end - start > 12 for start, end in bands) or any(
+            b[0] - a[1] < 12 for a, b in zip(bands, bands[1:], strict=False)
+        ):
+            return
+    # Remove rules and separate cells so adjacent words do not fuse in OCR.
+    gap = 24
+    xs = [start + i * gap for i, (start, _) in enumerate(columns)]
+    ys = [start + i * gap for i, (start, _) in enumerate(rows)]
+    sheet = Image.new(
+        "L", (image.width + gap * len(columns), image.height + gap * len(rows)), 255
+    )
+    grid = [[[] for _ in columns[1:]] for _ in rows[1:]]
+    for i, row in enumerate(grid):
+        for j in range(len(row)):
+            cell = binary.crop(
+                (columns[j][1], rows[i][1], columns[j + 1][0], rows[i + 1][0])
+            )
+            sheet.paste(cell, (xs[j] + gap // 2, ys[i] + gap // 2))
+    for _, (left, top, right, bottom), word, _ in tesseract(
+        sheet, segmentation=("--psm", "6")
+    ):
+        i = bisect_right(ys, (top + bottom) / 2) - 1
+        j = bisect_right(xs, (left + right) / 2) - 1
+        if 0 <= i < len(grid) and 0 <= j < len(grid[i]):
+            grid[i][j].append(word)
+    if any(words for row in grid for words in row):
+        box = (columns[0][0], rows[0][0], columns[-1][1], rows[-1][1])
+        yield "table", box, [[" ".join(words) for words in row] for row in grid], None
 
 
 def paddle_adapter(task, options, device):
@@ -103,6 +166,18 @@ class Specialists:
 
 def build_specialists(options, device, ocr, structure):
     adapters = {}
+    options = options.copy()
+    small = options.pop("small_formula_model_dir", None)
+    if small:
+        fast = dict(
+            options,
+            formula_recognition_model_dir=small,
+            formula_recognition_model_name="PP-FormulaNet_plus-S",
+        )
+        adapters["formula"] = (
+            "PP-FormulaNet_plus-S",
+            lambda: paddle_adapter("formula", fast, device),
+        )
     available = {
         key.removesuffix("_model_name")
         for key in options
@@ -125,8 +200,23 @@ def build_specialists(options, device, ocr, structure):
                     options[key + "_model_name"] for key in sorted(required)
                 )
             )
-            adapters[task] = (name, lambda t=task: paddle_adapter(t, options, device))
+            key = "verify_formula" if small and task == "formula" else task
+            adapters[key] = (name, lambda t=task: paddle_adapter(t, options, device))
+    if ocr == "tesseract" and "table" not in adapters:
+        adapters["grid"] = ("tesseract", lambda: ruled_image_table)
     return Specialists(adapters)
+
+
+def needs_verification(latex, layout_score):
+    """Escalate suspicious output without consulting evaluation labels."""
+    compact = "".join(latex.split())
+    return (
+        not compact
+        or (layout_score is not None and layout_score < 0.8)
+        or any(compact.count(a) != compact.count(b) for a, b in ("{}", "()", "[]"))
+        or bool(re.search(r"[_^]\{?\(\)", compact))
+        or bool(re.search(r"\{\}|[=+^_-]$|\^[a-zA-Z]\(", compact))
+    )
 
 
 def cell_jobs(table, values, curves):
@@ -174,6 +264,61 @@ def normalized_box(offset, size, rect):
     return [(x + a) / width, (y + b) / height, (x + c) / width, (y + d) / height]
 
 
+def matching_table(blocks, bbox, value):
+    """Only consolidate plain grids with matching geometry and cell occupancy."""
+    if isinstance(value, str):
+        if "<!" in value:
+            return None
+        try:
+            root = ElementTree.fromstring(value)
+        except ElementTree.ParseError:
+            return None
+        if sum(node.tag == "table" for node in root.iter()) != 1:
+            return None
+        value = []
+        for row in root.iter("tr"):
+            if any(
+                cell.tag not in ("td", "th")
+                or len(cell)
+                or cell.get("rowspan", "1") != "1"
+                or cell.get("colspan", "1") != "1"
+                for cell in row
+            ):
+                return None
+            value.append([cell.text or "" for cell in row])
+    if not isinstance(value, list) or len(value) < 2 or len(value[0]) < 2:
+        return None
+
+    def occupancy(grid):
+        return [[bool(v.strip()) for v in row] for row in grid]
+
+    for b in blocks:
+        if b["kind"] != "table" or b.get("method") != "native":
+            continue
+        grid = b["content"]
+        if len(grid) != len(value) or any(
+            len(row) != len(value[0])
+            or any(not isinstance(v, str) or "�" in v for v in row)
+            for row in grid + value
+        ):
+            continue
+        a, t, r, d = b["bbox"]
+        x, y, u, v = bbox
+        intersection = max(0, min(r, u) - max(a, x)) * max(0, min(d, v) - max(t, y))
+        union = (r - a) * (d - t) + (u - x) * (v - y) - intersection
+        if intersection < 0.9 * union or occupancy(grid) != occupancy(value):
+            continue
+        differences = [
+            [i, j]
+            for i, row in enumerate(grid)
+            for j, cell in enumerate(row)
+            if cell.strip() != value[i][j].strip()
+        ]
+        if len(differences) <= sum(map(sum, occupancy(grid))) * 0.2:
+            return {"native_bbox": b["bbox"], "differences": differences}
+    return None
+
+
 def route_regions(page, blocks, tables, specialists, warnings):
     x, y, _, _ = page.bbox
     width, height = page.width, page.height
@@ -198,13 +343,33 @@ def route_regions(page, blocks, tables, specialists, warnings):
                 jobs.append(("ocr", coords(b), "embedded image", {}))
             elif b["kind"] == "text" and "\ufffd" in b["content"]:
                 jobs.append(("ocr", coords(b), "damaged text", {}))
-    if (len(page.curves) > 30 and not tables) or any(
+    if "grid" in specialists.adapters:
+        for block in blocks:
+            if block["kind"] == "figure":
+                jobs.append(("grid", coords(block), "embedded raster grid probe", {}))
+    # Run layout once in page context, even when native text surrounds a scan.
+    # Ignore tiny logos. Include bars and ruled paths as well as Bezier curves.
+    embedded = any(
+        b["kind"] == "figure" and (r - left) * (bottom - top) >= 0.02
+        for b in blocks
+        for left, top, r, bottom in [b["bbox"]]
+    )
+    vectors = (
+        len(page.curves) > 30
+        or len(getattr(page, "rects", [])) >= 2
+        or len(getattr(page, "lines", [])) >= 4
+    )
+    math_text = any(
         c["text"] in ("∑", "∫", "√") or "math" in str(c.get("fontname")).lower()
         for c in page.chars
+    )
+    if (
+        math_text
+        or (vectors and not tables)
+        or ("layout" in specialists.adapters and (embedded or not native or vectors))
     ):
-        jobs.append(
-            ("layout", page.bbox, "complex vectors or mathematical symbols", {})
-        )
+        reason = "embedded image" if embedded else "page layout"
+        jobs.append(("layout", page.bbox, reason, {}))
 
     events = []
     rendered = None
@@ -245,6 +410,17 @@ def route_regions(page, blocks, tables, specialists, warnings):
         start = time.monotonic()
         try:
             results = specialists.run(task, image, record)
+            if task == "formula" and "verify_formula" in specialists.adapters:
+                prediction = results[0][2] if results else ""
+                if needs_verification(prediction, context.get("layout_score")):
+                    jobs.append(
+                        (
+                            "verify_formula",
+                            box,
+                            "uncertain small formula",
+                            dict(context, first_decision=len(events) - 1),
+                        )
+                    )
         except (subprocess.SubprocessError, RuntimeError, ValueError, OSError) as error:
             record.update(
                 status="failed",
@@ -266,28 +442,63 @@ def route_regions(page, blocks, tables, specialists, warnings):
                 (top + d) / sy + y,
             )
             if task == "layout":
-                if kind != "table" or not any(
-                    overlaps(region, table.bbox) for table, _ in tables
+                # Transcription is disabled. For vector charts collect printed
+                # labels for review unless OCR already covers the region.
+                if (
+                    kind == "chart"
+                    and "chart" not in specialists.adapters
+                    and "ocr" in specialists.adapters
                 ):
-                    jobs.append(
-                        (
-                            "formula" if kind == "display_formula" else kind,
-                            region,
-                            "layout detection",
-                            {"layout_score": score},
+                    if not any(
+                        job == "ocr"
+                        and bounds[0] <= region[0]
+                        and bounds[1] <= region[1]
+                        and bounds[2] >= region[2]
+                        and bounds[3] >= region[3]
+                        for job, bounds, _, _ in jobs
+                    ):
+                        jobs.append(
+                            ("ocr", region, "chart labels", {"layout_score": score})
                         )
+                # A partial native grid can intersect an entire raster table.
+                jobs.append(
+                    (
+                        "formula" if kind == "display_formula" else kind,
+                        region,
+                        "layout detection",
+                        {"layout_score": score},
                     )
+                )
             elif not value or (
                 kind == "text"
-                and why == "embedded image"
+                and why in ("embedded image", "chart labels")
                 and any(overlaps(region, n) for n in native)
             ):
                 continue
             else:
+                bbox = normalized_box((left, top), rendered.size, rect)
+                if kind == "table" and (match := matching_table(blocks, bbox, value)):
+                    record.setdefault("alternatives", []).append(
+                        dict(match, bbox=bbox, content=value)
+                    )
+                    if match["differences"]:
+                        warnings.append(
+                            f"table disagreement at decision {len(events) - 1}, review both grids"
+                        )
+                    continue
+                if task == "verify_formula":
+                    # Retain both predictions and their provenance. Prefer the
+                    # verifier for equal boxes only after a successful result.
+                    for i, prior in enumerate(blocks):
+                        if prior.get("decision") == context["first_decision"]:
+                            record["agrees"] = prior["content"] == value
+                            record["small_prediction"] = prior["content"]
+                            del blocks[i]
+                            break
                 blocks.append(
                     {
                         "kind": kind,
-                        "bbox": normalized_box((left, top), rendered.size, rect),
+                        "bbox": bbox,
                         "method": "specialist",
                         "provider": record["provider"],
                         "decision": len(events) - 1,
@@ -298,6 +509,66 @@ def route_regions(page, blocks, tables, specialists, warnings):
                 )
             record["outputs"] += 1
         record["status"] = "candidate" if record["outputs"] else "no new result"
-        if not record["outputs"]:
+        if not record["outputs"] and record.get("alternatives"):
+            record["status"] = "native retained"
+        elif not record["outputs"] and task != "grid":
             warnings.append(f"{task} returned no new result")
     return events
+
+
+def column_lines(page, lines, tables):
+    """Read left then right within runs separated by spanning lines or grids."""
+    from pdfplumber.utils import extract_text, objects_to_bbox
+
+    middle = page.bbox[0] + page.width / 2
+    margin = page.width * 0.015
+    grids = [table.bbox for table in tables]
+    pending = []
+    original = []
+    ordered = []
+
+    def flush():
+        left = [line for line in pending if line["x1"] <= middle]
+        right = [line for line in pending if line["x0"] >= middle]
+        if min(len(left), len(right)) >= 3 and (
+            max(left[0]["top"], right[0]["top"])
+            < min(left[-1]["bottom"], right[-1]["bottom"])
+        ):
+            ordered.extend(left + right)
+        else:
+            ordered.extend(original)
+        original.clear()
+        pending.clear()
+
+    for line in lines:
+        if any(line["top"] < b and line["bottom"] > t for _, t, _, b in grids):
+            flush()
+            ordered.append(line)
+            continue
+        if line["x1"] <= middle or line["x0"] >= middle:
+            original.append(line)
+            pending.append(line)
+            continue
+        chars = [c for c in line["chars"] if c["text"].strip()]
+        left = [c for c in chars if c["x1"] <= middle - margin]
+        right = [c for c in chars if c["x0"] >= middle + margin]
+        if not left or not right or len(left) + len(right) != len(chars):
+            flush()
+            ordered.append(line)
+            continue
+        original.append(line)
+        for side in (left, right):
+            x0, top, x1, bottom = objects_to_bbox(side)
+            pending.append(
+                {
+                    "x0": x0,
+                    "top": top,
+                    "x1": x1,
+                    "bottom": bottom,
+                    "text": extract_text(
+                        [c for c in line["chars"] if x0 <= c["x0"] and c["x1"] <= x1]
+                    ).strip(),
+                }
+            )
+    flush()
+    return ordered

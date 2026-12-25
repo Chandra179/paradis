@@ -312,3 +312,75 @@ Peak worker RSS was 2,068,216 KiB. Single runs are exploratory.
 Keep native as the default. Next, test routing embedded table images to
 layout detection on development pages and measure the added cost. A
 standalone structure run and the remaining CPU comparisons are still open.
+
+### M1b · Four-page routing check
+
+**Blocked for M1c.** The [development measurements](results/openstax-four.json)
+use the working tree based on `2c1da03`. The m1b-1 annotations were unavailable.
+The earlier 50-page scores describe the earlier worker. These four pages
+were selected for inspection and cannot establish held-out accuracy.
+
+Build a single PDF with pypdf 7.4.2 using one-based PDF pages in this order
+from the pinned OpenStax editions in `reference.py` and `benchmark.py`.
+Use Financial Accounting 104, Finance 81, Calculus Volume 1 113 and University
+Physics Volume 1 56. Use a fresh CLI output directory per configuration.
+Provide an empty model directory for adaptive Tesseract, omit FormulaNet S
+for adaptive large and install both sizes for selective. The wall times
+include startup. Peak RSS covers the Python worker only. These are individual
+CPU runs across two cloud sessions with no control for contention.
+
+| Configuration | Wall time | Peak worker MiB | Table blocks | Equation blocks |
+| --- | ---: | ---: | ---: | ---: |
+| Native | 0.98 s | 36 | 3 | 0 |
+| Adaptive Tesseract | 2.02 s | 80 | 3 | 0 |
+| Adaptive Paddle selective | 207.49 s | 4,042 | 6 | 19 |
+| Hybrid | 229.42 s | 1,290 | 3 | 0 |
+| Full-page PaddleOCR | 241.45 s | 1,268 | 0 | 0 |
+| Adaptive Paddle large | 245.04 s | 3,757 | 6 | 19 |
+| Standalone PP-StructureV3 | 310.95 s | 5,064 | 3 | 1 |
+
+Block counts include duplicates and review candidates. Full-page PaddleOCR
+emitted 155 text blocks, all flagged for review.
+
+- **DOC-001** All saved source copies match the input hash. Full citation
+  correctness and stability after reprocessing remain unmeasured.
+- **DOC-002** Both adaptive Paddle runs returned three specialist tables
+  alongside the three native grids. On visual inspection a specialist
+  replaced a comma with a semicolon in an owner label. The demand curve
+  triggered a chart request, but numerical transcription was unavailable.
+  On the calculus equation, S substituted empty parentheses for a subscript
+  zero without triggering verification. Adaptive L preserved the zero.
+  Standalone structure changed a velocity variable. On the physics page,
+  13 of 18 S predictions triggered verification, costing 120 seconds.
+  Reading order, signed values, links and category coverage need independent
+  scoring. Keep all specialist output under review.
+- **DOC-003** Local CPU models ran with the worker's offline hook. The
+  development run did not isolate the machine from the network or test
+  interrupted full-book recovery, GPU parity or PaddleOCR-VL end to end.
+  Automated checks passed with 19 Rust and 25 Python tests.
+
+Keep native as the default. Prioritize a reproducible private reference,
+then measure duplicate suppression, missed regions and verification errors
+on separate development data before running the held-out comparison.
+
+### M1b · Selective verification and table consolidation
+
+**Blocked for M1c.** The [selective rerun](results/openstax-retest.json)
+used the same four-page PDF and model configuration. Three native grids
+were preserved unchanged. All three specialist grids moved to review
+alternatives, leaving three table blocks instead of six. One cell differed.
+All three specialist calls still ran. Chart transcription remained unavailable.
+
+The new subscript check escalated the empty parentheses in the calculus
+subscript. L returned the correct zero and preserved the velocity variable.
+Both predictions remain inspectable and the result requires review.
+The 14 large-model checks took 357.65 s, including lazy loading. Wall time
+was 629.18 s and peak worker RSS was 4,202,432 KiB. The earlier 207.49 s
+trial ran in a different session. Other work ran during this measurement.
+Repeat on an idle machine before attributing timing differences to the changes.
+
+The [replacement packet](evaluation.md#replacement-review-packet) has
+50 verified renders and pending labels. Preserve the original scores.
+Next, reconcile independent labels and check overlap, then compare
+verification policies against actual transcription errors. Keep native
+as the default. Automated checks passed with 19 Rust and 31 Python tests.

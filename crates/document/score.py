@@ -223,6 +223,28 @@ def chart_metrics(ref, block, record):
         )
 
 
+def formula_tokens(latex):
+    """Conservative presentation audit only. Keep operators and grouping."""
+    tokens = re.findall(r"\\[a-zA-Z]+|\\.|[^\s]", latex)
+    spacing = {r"\,", r"\!", r"\:", r"\;", r"\quad", r"\qquad", r"\left", r"\right"}
+    tokens = [t for t in tokens if t not in spacing]
+    while tokens and tokens[-1] in (".", ","):
+        tokens.pop()
+    result = []
+    for token in tokens:
+        if (
+            token == "}"
+            and len(result) >= 3
+            and result[-3] in ("^", "_")
+            and result[-2] == "{"
+            and result[-1].isalnum()
+        ):
+            del result[-2]
+        else:
+            result.append(token)
+    return result
+
+
 def score_target(ref, blocks):
     kind = ref["kind"]
     result = {
@@ -281,6 +303,18 @@ def score_target(ref, blocks):
                 "".join(actual.split()).rstrip(".,") == "".join(ref["latex"].split())
             )
             result.update(expected=ref["latex"], actual=actual)
+            candidate = block or result.get("below_threshold")
+            if candidate:
+                predicted = candidate["content"]
+                result["formula_audit"] = {
+                    "localized": bool(indices),
+                    "edge_offsets": [
+                        v - target
+                        for v, target in zip(candidate["bbox"], ref["box"], strict=True)
+                    ],
+                    "presentation_match": formula_tokens(predicted)
+                    == formula_tokens(ref["latex"]),
+                }
         else:
             result["units"] = 1
             result["found"] = int(bool(indices))

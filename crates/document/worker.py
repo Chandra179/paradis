@@ -32,7 +32,7 @@ import pdfplumber  # noqa: E402 - install the offline audit hook first
 
 # Rust embeds adaptive.py before this script.
 if TYPE_CHECKING:
-    from adaptive import build_specialists, route_regions  # noqa: TC004
+    from adaptive import build_specialists, column_lines, route_regions  # noqa: TC004
 
 MOBILE = {
     "text_detection": "PP-OCRv5_mobile_det",
@@ -61,6 +61,8 @@ def model_config():
     if mode == "native":
         return {}, {}
     names = STRUCTURE if mode in ("structure", "adaptive") else MOBILE
+    if mode == "adaptive" and (models / "PP-FormulaNet_plus-S").is_dir():
+        names = dict(names, small_formula="PP-FormulaNet_plus-S")
     options, hashes = {}, {}
     for key, name in names.items():
         directory = models / name
@@ -78,7 +80,8 @@ def model_config():
                     digest.update(hashlib.file_digest(stream, "sha256").digest())
         hashes[name] = digest.hexdigest()
         options[key + "_model_dir"] = str(directory.resolve())
-        options[key + "_model_name"] = name
+        if key != "small_formula":
+            options[key + "_model_name"] = name
     return options, hashes
 
 
@@ -146,7 +149,10 @@ def extract(page, engine):
             warnings.append("vector graphics present, verify diagrams and charts")
         if any(c.get("text") == "\ufffd" for c in crop.chars):
             warnings.append("unrecognized character in native text")
-        lines = crop.extract_text_lines(return_chars=False)
+        grids = crop.find_tables()
+        lines = crop.extract_text_lines(return_chars=mode == "adaptive")
+        if mode == "adaptive":
+            lines = column_lines(crop, lines, grids)
         for line in lines:
             add(
                 "text",
@@ -154,7 +160,7 @@ def extract(page, engine):
                 line["text"],
                 "native",
             )
-        for table in crop.find_tables():
+        for table in grids:
             values = table.extract()
             tables.append((table, values))
             add("table", table.bbox, values, "native", review=True)

@@ -1,0 +1,294 @@
+{
+  "scope": "Four development pages, one CPU run each. Counts include review candidates and duplicates. No accuracy or acceptance score.",
+  "base": "2c1da03 + working tree",
+  "cpu": "Xeon Platinum 8573C, 4 CPU quota, 32 GiB memory limit",
+  "pdf_pages_one_based": {
+    "principles-financial-accounting": 104,
+    "principles-finance": 81,
+    "calculus-volume-1": 113,
+    "university-physics-volume-1": 56
+  },
+  "results": {
+    "native": {
+      "wall_seconds": 0.976,
+      "page_seconds": 0.241,
+      "worker_peak_rss_kib": 36848,
+      "blocks": {
+        "text": 96,
+        "table": 3,
+        "figure": 2
+      },
+      "adaptive_requests": {},
+      "engine": {
+        "count": 4,
+        "device": "cpu",
+        "mode": "native",
+        "models": [],
+        "ocr": null,
+        "versions": {
+          "Pillow": "13.0.0",
+          "pdfminer.six": "20260107",
+          "pdfplumber": "0.11.11",
+          "pypdfium2": "5.16.0"
+        }
+      }
+    },
+    "tesseract": {
+      "wall_seconds": 2.02,
+      "page_seconds": 1.212,
+      "worker_peak_rss_kib": 81500,
+      "blocks": {
+        "text": 177,
+        "table": 3,
+        "figure": 3
+      },
+      "adaptive_requests": {
+        "ocr": 3,
+        "grid": 3,
+        "layout": 1
+      },
+      "engine": {
+        "count": 4,
+        "device": "cpu",
+        "mode": "adaptive",
+        "models": [
+          "eng.traineddata",
+          "tesseract"
+        ],
+        "ocr": "tesseract",
+        "versions": {
+          "Pillow": "13.0.0",
+          "pdfminer.six": "20260107",
+          "pdfplumber": "0.11.11",
+          "pypdfium2": "5.16.0"
+        }
+      }
+    },
+    "selective": {
+      "wall_seconds": 207.493,
+      "page_seconds": 204.246,
+      "worker_peak_rss_kib": 4138588,
+      "blocks": {
+        "text": 157,
+        "table": 6,
+        "figure": 3,
+        "equation": 19
+      },
+      "adaptive_requests": {
+        "layout": 4,
+        "table": 3,
+        "ocr": 4,
+        "chart": 1,
+        "formula": 19,
+        "verify_formula": 13
+      },
+      "engine": {
+        "count": 4,
+        "device": "cpu",
+        "mode": "adaptive",
+        "models": [
+          "PP-DocBlockLayout",
+          "PP-DocLayout_plus-L",
+          "PP-FormulaNet_plus-L",
+          "PP-FormulaNet_plus-S",
+          "PP-LCNet_x1_0_doc_ori",
+          "PP-LCNet_x1_0_table_cls",
+          "PP-LCNet_x1_0_textline_ori",
+          "PP-OCRv5_mobile_det",
+          "PP-OCRv5_mobile_rec",
+          "RT-DETR-L_wired_table_cell_det",
+          "RT-DETR-L_wireless_table_cell_det",
+          "SLANeXt_wired",
+          "SLANet_plus"
+        ],
+        "ocr": "paddle",
+        "versions": {
+          "Pillow": "13.0.0",
+          "paddleocr": "3.8.0",
+          "paddlepaddle": "3.3.1",
+          "paddlex": "3.8.0",
+          "pdfminer.six": "20260107",
+          "pdfplumber": "0.11.11",
+          "pypdfium2": "5.16.0",
+          "tokenizers": "0.22.2"
+        }
+      }
+    },
+    "large": {
+      "wall_seconds": 245.037,
+      "page_seconds": 241.915,
+      "worker_peak_rss_kib": 3847364,
+      "blocks": {
+        "text": 157,
+        "table": 6,
+        "figure": 3,
+        "equation": 19
+      },
+      "adaptive_requests": {
+        "layout": 4,
+        "table": 3,
+        "ocr": 4,
+        "chart": 1,
+        "formula": 19
+      },
+      "engine": {
+        "count": 4,
+        "device": "cpu",
+        "mode": "adaptive",
+        "models": [
+          "PP-DocBlockLayout",
+          "PP-DocLayout_plus-L",
+          "PP-FormulaNet_plus-L",
+          "PP-LCNet_x1_0_doc_ori",
+          "PP-LCNet_x1_0_table_cls",
+          "PP-LCNet_x1_0_textline_ori",
+          "PP-OCRv5_mobile_det",
+          "PP-OCRv5_mobile_rec",
+          "RT-DETR-L_wired_table_cell_det",
+          "RT-DETR-L_wireless_table_cell_det",
+          "SLANeXt_wired",
+          "SLANet_plus"
+        ],
+        "ocr": "paddle",
+        "versions": {
+          "Pillow": "13.0.0",
+          "paddleocr": "3.8.0",
+          "paddlepaddle": "3.3.1",
+          "paddlex": "3.8.0",
+          "pdfminer.six": "20260107",
+          "pdfplumber": "0.11.11",
+          "pypdfium2": "5.16.0",
+          "tokenizers": "0.22.2"
+        }
+      }
+    },
+    "structure": {
+      "wall_seconds": 310.951,
+      "page_seconds": 293.3,
+      "worker_peak_rss_kib": 5185768,
+      "blocks": {
+        "text": 34,
+        "table": 3,
+        "chart": 1,
+        "figure": 3,
+        "equation": 1
+      },
+      "adaptive_requests": {},
+      "engine": {
+        "count": 4,
+        "device": "cpu",
+        "mode": "structure",
+        "models": [
+          "PP-DocBlockLayout",
+          "PP-DocLayout_plus-L",
+          "PP-FormulaNet_plus-L",
+          "PP-LCNet_x1_0_doc_ori",
+          "PP-LCNet_x1_0_table_cls",
+          "PP-LCNet_x1_0_textline_ori",
+          "PP-OCRv5_mobile_det",
+          "PP-OCRv5_mobile_rec",
+          "RT-DETR-L_wired_table_cell_det",
+          "RT-DETR-L_wireless_table_cell_det",
+          "SLANeXt_wired",
+          "SLANet_plus"
+        ],
+        "ocr": null,
+        "versions": {
+          "Pillow": "13.0.0",
+          "paddleocr": "3.8.0",
+          "paddlepaddle": "3.3.1",
+          "paddlex": "3.8.0",
+          "pdfminer.six": "20260107",
+          "pdfplumber": "0.11.11",
+          "pypdfium2": "5.16.0",
+          "tokenizers": "0.22.2"
+        }
+      }
+    },
+    "paddle": {
+      "wall_seconds": 241.451,
+      "page_seconds": 227.85,
+      "worker_peak_rss_kib": 1297936,
+      "blocks": {
+        "text": 155
+      },
+      "adaptive_requests": {},
+      "engine": {
+        "count": 4,
+        "device": "cpu",
+        "mode": "paddle",
+        "models": [
+          "PP-OCRv5_mobile_det",
+          "PP-OCRv5_mobile_rec"
+        ],
+        "ocr": null,
+        "versions": {
+          "Pillow": "13.0.0",
+          "paddleocr": "3.8.0",
+          "paddlepaddle": "3.3.1",
+          "paddlex": "3.8.0",
+          "pdfminer.six": "20260107",
+          "pdfplumber": "0.11.11",
+          "pypdfium2": "5.16.0",
+          "tokenizers": "0.22.2"
+        }
+      }
+    },
+    "hybrid": {
+      "wall_seconds": 229.423,
+      "page_seconds": 214.87,
+      "worker_peak_rss_kib": 1320712,
+      "blocks": {
+        "text": 143,
+        "table": 3,
+        "figure": 2
+      },
+      "adaptive_requests": {},
+      "engine": {
+        "count": 4,
+        "device": "cpu",
+        "mode": "hybrid",
+        "models": [
+          "PP-OCRv5_mobile_det",
+          "PP-OCRv5_mobile_rec"
+        ],
+        "ocr": null,
+        "versions": {
+          "Pillow": "13.0.0",
+          "paddleocr": "3.8.0",
+          "paddlepaddle": "3.3.1",
+          "paddlex": "3.8.0",
+          "pdfminer.six": "20260107",
+          "pdfplumber": "0.11.11",
+          "pypdfium2": "5.16.0",
+          "tokenizers": "0.22.2"
+        }
+      }
+    }
+  },
+  "source_sha256": "7a9c5c5fefd735000bdddd4e2e3510270c46556a295713f552e7a05f6484ad6c",
+  "book_sha256": {
+    "principles-financial-accounting": "a98ed7dcb92eec2bd70f32b150aa4f1d3140ad78bb1477e86a31682ec5ac31e5",
+    "principles-finance": "d9dc9bc96cb6e3128a38aabf00609cc72d5e7721565fa3b5a672a41352f4a22c",
+    "calculus-volume-1": "7303513c1927b9b6d04d150502e769cc1821638a24c774e2f6bba82bf9875990",
+    "university-physics-volume-1": "93652b69c43197d10dc83438b813b5f7515e61e7ea4336da8636ff902cb4aba8"
+  },
+  "worker": "2ca8f932cc8edb14f6c247767a2ee5fcbe9f0acd88370e5b603b9a44df25b03c",
+  "model_directory_hashes": {
+    "eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "tesseract": "tesseract 5.5.0",
+    "PP-DocBlockLayout": "34358a922a6a5edbe5fbb472185b09fb6203c7c3f11937ce80270693cd0765d0",
+    "PP-DocLayout_plus-L": "d1b4c910e88eb6bf4a80062166dd4ab57da8339cae64f9b474cd0076ed747875",
+    "PP-FormulaNet_plus-L": "55c566328528058bed2806a77b0fcd1f8e2835c6c0f224cb81159bc9f1718b4d",
+    "PP-FormulaNet_plus-S": "1c92888f1755309ebeb255c98f7774e35ac67fe5ac44711c2663145d784f129d",
+    "PP-LCNet_x1_0_doc_ori": "706cb79c7da77f6ff2e087b830820c74861d5a198f4293f62ddb7ddc064c7eeb",
+    "PP-LCNet_x1_0_table_cls": "e668b72d2c573e028eedb10602bcdede7e3632a346598176773b3712e7148896",
+    "PP-LCNet_x1_0_textline_ori": "32bb811dbe061ee9d4ff1a9008c5ea0f686ea22d64c57c3094597dd45b7caf27",
+    "PP-OCRv5_mobile_det": "ad651a0118ca308a75e24f7ce16f72f8569701d8e54b449502f6312541f74a3b",
+    "PP-OCRv5_mobile_rec": "5ca01957ff39bb508085d821d644167328d663f82ddfc75defc0dfb91c8d809d",
+    "RT-DETR-L_wired_table_cell_det": "59c8d54ad4f9d66e6b79c523235e7007b148c16d7cf4069b4fbab6d0b911c2b1",
+    "RT-DETR-L_wireless_table_cell_det": "90afdb25896932e44a85dca7f488c996981bcdc705ac474db48efff44a3c5746",
+    "SLANeXt_wired": "b3e91ba302cfd545c112453e637c4f7f5da9b381bf262820e8e8da1db8820e66",
+    "SLANet_plus": "165b501c55add1f779557eaa105c12f866ab4fff1d556b0d19dd9f40764bfc07"
+  }
+}

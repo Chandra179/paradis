@@ -171,3 +171,14 @@ class ScoringTests(unittest.TestCase):
             path.write_bytes(raw + b" ")
             with self.assertRaisesRegex(ValueError, "modified"):
                 read_page(root, doc, 0)
+
+    def test_formula_presentation_audit_does_not_change_credit(self):
+        ref = target("equation", latex="f(x_1)")
+        for width in (0.6, 1):
+            prediction = block("equation", r"f\left(x_{1}\right)", [0, 0, width, 1])
+            r = score_target(ref, [prediction])
+            self.assertEqual(r["correct"], 0)
+            self.assertTrue(r["formula_audit"]["presentation_match"])
+            self.assertEqual(r["formula_audit"]["localized"], width == 1)
+        r = score_target(ref, [block("equation", "f(x^{-1})")])
+        self.assertFalse(r["formula_audit"]["presentation_match"])
