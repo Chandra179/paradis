@@ -6,6 +6,7 @@
 - [x] Retire the embedded worker and custom extraction algorithms.
 - [x] Run the review-only text profile on the digital reference set and financial scans.
 - [x] Provision and [compare the five full engines](docs/document-engines.md#shared-accuracy-fixture) on the shared fixture.
+- [x] [Compare equation detection and LaTeX recognition](docs/unimer.md) on a UniMER-Test sample.
 - [ ] Verify model licenses and pin
   offline caches. Record model hashes, CPU resources and actual capabilities.
 - [ ] Run the same subsets and financial scans for each. Report unsupported

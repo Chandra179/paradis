@@ -19,6 +19,9 @@ unverified. The full Docling pipeline is a separate experiment.
 
 ## Engine comparison
 
+See the [UniMER-Test pilot](unimer.md) for separate equation localization
+and LaTeX recognition measurements.
+
 The following capabilities come from upstream documentation. A detected
 region alone establishes neither correct labels nor numeric values.
 
