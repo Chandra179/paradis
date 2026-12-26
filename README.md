@@ -201,10 +201,12 @@ python ../m1b/geometry-1/audit.py ../m1b ../grid-results
 
 ## Restore M1b benchmarks
 
-Routine tests need no binary archives. The [original files](https://github.com/Chandra179/paradis/tree/ca87093270cf581feed19d6372a064148f970984/benchmarks/m1b)
-remain in Git history. For a lightweight checkout use a shallow clone after
-the cleanup lands. For replay, use a full clone or provide the downloaded
-pieces with `--assets ../paradis-assets/m1b`. Keep original filenames.
+Routine tests need no binary archives. Historical replay requires a separate
+copy of the original benchmark PDFs, ZIPs and split pieces. If you have
+`paradis-m1b.tar`, unpack it from the repository root using
+`mkdir -p ../paradis-assets && tar -xf paradis-m1b.tar -C ../paradis-assets`.
+The restore script looks in `../paradis-assets/m1b` by default.
+Use `--assets PATH` for a different directory. Keep original filenames.
 The reserve packet integrity test runs with `--rescore`.
 
 Run `python3 scripts/restore_m1b.py ../m1b` with Python 3.11+ and a new

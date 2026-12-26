@@ -11,17 +11,11 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "benchmarks/m1b"
-REVISION = "ca87093270cf581feed19d6372a064148f970984"
+DEFAULT_ASSETS = ROOT.parent / "paradis-assets/m1b"
 
 
-def restore_files(out, assets=None):
-    if assets is None:
-        tree = f"{REVISION}:benchmarks/m1b"
-        names = subprocess.check_output(
-            ["git", "ls-tree", "--name-only", tree], cwd=ROOT, text=True
-        ).splitlines()
-    else:
-        names = [path.name for path in assets.iterdir()]
+def restore_files(out, assets=DEFAULT_ASSETS):
+    names = [path.name for path in assets.iterdir()]
     out.mkdir(parents=True, exist_ok=False)
     for line in (ARCHIVE / "SHA256SUMS").read_text().splitlines():
         digest, name = line.split("  ")
@@ -31,17 +25,9 @@ def restore_files(out, assets=None):
         pieces = sorted(n for n in names if n.startswith(name + ".part-")) or [name]
         with target.open("xb") as dest:
             for piece in pieces:
-                if assets is None and target.suffix != ".log":
-                    subprocess.run(
-                        ["git", "show", f"{tree}/{piece}"],
-                        cwd=ROOT,
-                        stdout=dest,
-                        check=True,
-                    )
-                else:
-                    directory = ARCHIVE if target.suffix == ".log" else assets
-                    with (directory / piece).open("rb") as src:
-                        shutil.copyfileobj(src, dest)
+                directory = ARCHIVE if target.suffix == ".log" else assets
+                with (directory / piece).open("rb") as src:
+                    shutil.copyfileobj(src, dest)
         with target.open("rb") as src:
             if hashlib.file_digest(src, "sha256").hexdigest() != digest:
                 raise ValueError(f"SHA-256 mismatch for {name}")
@@ -372,10 +358,15 @@ if __name__ == "__main__":
     parser.add_argument(
         "--assets",
         type=Path,
-        help="Local directory of original PDF and ZIP pieces instead of Git history",
+        default=DEFAULT_ASSETS,
+        help="Directory of PDF and ZIP pieces (default: ../paradis-assets/m1b)",
     )
     args = parser.parse_args()
     output = args.destination
+    if not args.assets.is_dir():
+        parser.error(
+            f"Missing M1b assets at {args.assets}. Supply the archive directory with --assets."
+        )
     restore_files(output, args.assets)
     unpack(output)
     check_overlap(output)
