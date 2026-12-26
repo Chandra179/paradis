@@ -9,11 +9,13 @@ as the default while evaluating adaptive routing.
 The [exit audit](docs/roadmap.md#m1b-exit-audit) blocks M1c. Work through
 these items in order. Keep native as the default.
 
-- [ ] **DOC-002 · Verify what the scorer missed.** Independently review
-  section order on Physics pp. 99 and 149 and box mismatches on p. 150. Compare table
-  boxes, link text, chart series and equation crops with the PDF. Separate
-  extraction defects, reference mistakes and unsupported scoring formats.
-  Preserve the frozen results. Fix measured failures on development pages.
+- [x] **Audit exit-1 against the original PDFs.** [Recount both runs](docs/evaluation.md#source-check-of-the-exit-audit)
+  and preserve the original labels and scores.
+- [ ] **DOC-002 · Validate a revised scorer.** Allow section-aware order
+  and separate caption identity from transcription. Test marker and line
+  bounds against adjacent decoys. Correct the p. 123 axis in a new label
+  version. Separate numeric recognition from table structure. Use reviewed
+  fixtures before applying new rules to holdouts.
 - [ ] **DOC-001 and DOC-002 · Prepare independent evidence.** Obtain fresh,
   prediction-free human annotations for all seven categories under the
   [frozen rules](docs/evaluation.md#next-m1b-evaluation). Verify citation

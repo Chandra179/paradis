@@ -50,6 +50,7 @@ def unpack(out):
         "bar-types-1",
         "reconcile-1",
         "exit-1",
+        "source-check-1",
     ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
@@ -137,6 +138,12 @@ def rescore(out):
         ):
             raise ValueError(f"Recovery differs on {name}")
     print("Verified all five recovered page hashes and blocks against the clean run.")
+    recount = subprocess.check_output(
+        [sys.executable, ROOT / "crates/document/exit_audit.py", out]
+    )
+    if recount != (out / "source-check-1/results.json").read_bytes():
+        raise ValueError("Source audit differs from archived recount")
+    print("Verified exit-1 source audit for both CPU configurations.")
     pilot = out / "reserve-1"
     subprocess.run(
         [sys.executable, ROOT / "crates/document/reserve.py", pilot, out], check=True

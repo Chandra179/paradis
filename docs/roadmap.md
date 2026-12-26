@@ -12,6 +12,17 @@ required evidence. The [next evaluation rules](evaluation.md#next-m1b-evaluation
 apply prospectively. Resolve the [blockers in order](../TODOS.md#exit-blockers)
 before another feature trial.
 
+### Follow-up source check
+
+The [PDF audit](evaluation.md#source-check-of-the-exit-audit) reproduces
+the original rates but finds section-order and chart tick errors in the
+draft labels, plus caption and small-marker matching issues. On the
+adaptive run, all 21 lost pairs have plausible explanations in the
+reference or geometry. The previously reported order disagreements
+cannot be attributed to extractor mistakes on this evidence. Missing
+structured tables, charts and equations still block M1c. Validate a
+versioned replacement scorer against independent labels before tuning.
+
 ### Current evidence
 
 The [native](results/m1b-exit-1-native.json) and [adaptive Tesseract](results/m1b-exit-1-adaptive.json)

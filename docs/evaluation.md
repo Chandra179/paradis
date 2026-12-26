@@ -171,6 +171,85 @@ separately from measured full-book times. Compare eligible strategies on
 coverage and accuracy first, then runtime and memory. Record why the selected
 strategy won and which content still requires review.
 
+### Source check of the exit audit
+
+**Verdict — the frozen arithmetic reproduces, but parts of the reference
+and matching rules misrepresent what the PDF contains.** Keep the frozen
+series intact for regression. The alternatives below are retrospective AI
+observations on selected targets. They cannot qualify a strategy.
+
+Open `source-check-1/review.html` after [restoring the archive](../README.md#restore-m1b-benchmarks).
+It pairs rendered regions from all 50 original physical pages with the
+reference, with additional views of the markers and the full column pages.
+[Independent recount code](../crates/document/exit_audit.py) uses the pinned
+editions and exit-1 page hashes. It checks the two runs without importing
+the original scorer. It verifies the fixture assumptions, all 15 ratios
+and their status per run. The original scores remain [here](roadmap.md#m1b-exit-audit).
+The recount is specific to these runs and stops if expected formats change.
+Human review and a full-page inventory of unmarked content remain open.
+
+| Adaptive measurement | Frozen | What the source shows |
+| --- | ---: | --- |
+| Prose edits | 0/2,690 | All ten normalized excerpts occur in the source and match the extracted three-line blocks. This only covers marked excerpts. |
+| Reading order | 119/140 | Section order explains eight disagreements. Two exact lines on p. 150 explain 13 excluded pairs. |
+| Diagram links | 0/5 | All five have the correct figure number and reference prefix at the expected location. |
+| Footnote links | 0/5 | All five linked numbers and locations agree under a containment check. |
+| Cells | 15/253 | Only Accounting p. 712 has a matched grid. Of 191 nonblank positions, 14 matched. All 15 matches require review. |
+| Equations | 0/10 | No qualifying equation blocks. The ten draft expressions appear consistent with the rendered notation, allowing typography and sentence punctuation. |
+| Charts | 0/5 labels, 0/20 points | No qualifying chart blocks. A printed tick is missing from the reference on Physics p. 123. |
+
+**Order.** Each page has eight anchors and 8 × 7 / 2 = 28 possible pairs.
+The frozen validator enforces the entire left column before the right.
+Physics pp. 99 and 149 each end the review above “Conceptual Questions”.
+The upper right continues the review. Read anchors 1, 2, 5, 6, 3, 4, 7, 8
+on both pages. Each switch accounts for 2 × 2 pairs. This yields 127/140
+without changing the overlap rule. On p. 150, anchors 6 and 7 match unique
+text lines with overlap about 0.693 each. Each coordinate differs by less
+than 0.003 of the corresponding page dimension. Six remaining anchors yield
+15 pairs, losing 28 − 15 = 13. Counting those two lines separately yields
+140/140 for order only. Five anchor strings still differ, including four
+spaces before periods and the flattened negative exponent on p. 149.
+These three pages explain the discrepancy without changing the extractor.
+
+**Links.** Intersection over union divides shared area by the combined
+area counted once. The caption regions clear 0.75. The scorer demands
+equality between a full caption and a prefix that excludes the figure ID.
+Checking the ID and a prefix ending at a word boundary finds 5/5.
+A complete transcription can still be wrong, as with the missing vector
+symbol on Physics p. 65. The Accounting superscripts 1, 3, 4, 9 and 16
+lie inside the reference marker boxes, but ink boxes have only 0.24–0.49
+overlap with the larger boxes. Page 41 also misses the note threshold
+at 0.734. Checking the marker alone is insufficient. The diagnostic also
+requires one matching link and a corresponding note start in the region.
+
+**Tables and signs.** The 253 positions include 62 intentional blanks.
+Nine target grids have no matching table block. OCR candidates and embedded
+figures provide no row or column assignments. A missing grid loses every
+cell, so 5.93% is a structural cell score, not digit accuracy. The reference
+marks five negative cells. None was accepted. Sign correctness is undefined.
+The current sign check also treats any digit-bearing label as numeric and
+checks polarity separately from magnitude. Require typed values and audit
+signs alongside exact amounts before promotion.
+
+**Calculation checks.** The archived `arithmetic.py` recomputes both sides
+of the trial balance on Accounting p. 285 at $30,040 each. On p. 455 the six
+journal column totals agree and each side sums to $7,627. Page 637 gives
+$100,500 − $9,400 = $91,100. Calculus p. 42 gives (9 − 0)/(78 − 0) = 3/26.
+Strict formula matching strips whitespace and terminal punctuation from
+predictions. It cannot establish mathematical equivalence. These runs used
+no formula specialist, so this trial cannot measure FormulaNet accuracy.
+
+**Charts.** The scorer takes the larger of the absolute x and y errors
+divided by their respective printed spans. At 5%, the p. 123 vertical
+tolerance should be 0.05 × (6 − (−6)) = 0.6 m/s. Omitting +6 makes it
+0.5 m/s. A faithful tick list would also fail exact label comparison.
+A [controlled test](../crates/document/test_exit_audit.py) injected a
+0.55 m/s error into one of the three chart points. The original ticks
+yielded two passing points, the printed ticks three. This is a synthetic
+check. The real runs still lacked a chart block. The next reference
+should preserve displayed strings separately from numeric tick values
+and distinguish axis symbols from annotations.
+
 ### Next M1b evaluation
 
 Freeze these rules for the next independently labeled set. Keep the
