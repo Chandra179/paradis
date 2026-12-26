@@ -44,6 +44,7 @@ def unpack(out):
         "verification-1",
         "formula-audit-1",
         "paddle-matrix-1",
+        "routing-1",
     ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
@@ -172,6 +173,26 @@ def rescore(out):
     ).read_bytes():
         raise ValueError("Paddle matrix differs from published scores")
     print("Verified Paddle matrix and individual recognition scores.")
+    routing = out / "routing-1"
+    scored = out / "routing-replay"
+    subprocess.run(
+        [
+            sys.executable,
+            ROOT / "crates/document/routing_trial.py",
+            out,
+            routing,
+            scored,
+        ],
+        check=True,
+    )
+    for name in ("summary.json", "scores.json"):
+        if (scored / name).read_bytes() != (routing / name).read_bytes():
+            raise ValueError(f"Routing pilot differs from {name}")
+    if (scored / "summary.json").read_bytes() != (
+        ROOT / "docs/results/m1b-routing-1.json"
+    ).read_bytes():
+        raise ValueError("Routing pilot differs from published scores")
+    print("Verified routing pilot and individual recognition scores.")
 
 
 if __name__ == "__main__":

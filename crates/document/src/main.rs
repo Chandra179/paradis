@@ -20,7 +20,7 @@ const WORKER: &str = concat!(
     "\n",
     include_str!("../worker.py")
 );
-const USAGE: &str = "paradis extract BOOK.pdf --output DIR [--mode native|paddle|hybrid|structure|adaptive] [--ocr tesseract|paddle] [--models DIR] [--device cpu|gpu]";
+const USAGE: &str = "paradis extract BOOK.pdf --output DIR [--mode native|paddle|hybrid|structure|adaptive] [--ocr tesseract|paddle] [--routing standard|content] [--models DIR] [--device cpu|gpu]";
 
 fn fingerprint(bytes: &[u8]) -> String {
     SourceId::from_bytes(bytes)
@@ -252,6 +252,7 @@ fn main() -> Result<()> {
     let input = args.next().ok_or(USAGE)?;
     let mut out = None;
     let mut ocr = None;
+    let mut routing = "standard".to_owned();
     let mut mode = "native".to_owned();
     let mut device = "cpu".to_owned();
     let mut models = "models".to_owned();
@@ -259,6 +260,7 @@ fn main() -> Result<()> {
         let value = args.next().ok_or(USAGE)?;
         match key.as_str() {
             "--output" => out = Some(PathBuf::from(value)),
+            "--routing" => routing = value,
             "--ocr" => ocr = Some(value),
             "--mode" => mode = value,
             "--device" => device = value,
@@ -290,6 +292,9 @@ fn main() -> Result<()> {
     if !matches!(ocr.as_str(), "tesseract" | "paddle") || (ocr == "tesseract" && device == "gpu") {
         return Err(USAGE.into());
     }
+    if routing != "standard" && !(routing == "content" && mode == "adaptive" && ocr == "paddle") {
+        return Err(USAGE.into());
+    }
     let root = out.ok_or(USAGE)?;
     let bytes = fs::read(input)?;
     let source = fingerprint(&bytes);
@@ -316,7 +321,7 @@ fn main() -> Result<()> {
     let mut child = Command::new("python3")
         .args(["-I", "-c", WORKER])
         .arg(&root)
-        .args([&mode, &device, &models, &ocr])
+        .args([&mode, &device, &models, &ocr, &routing])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;

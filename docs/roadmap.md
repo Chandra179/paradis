@@ -520,3 +520,12 @@ nearly doubled proposal volume. Retain native text, the current model defaults
 and review status. Test Mobile on independently selected financial pages
 with missing native text before changing routing. Compare Medium with the
 current verifier on longer equations and check disagreements visually.
+
+### M1b · Content-aware routing
+
+The [paired pilot](evaluation.md#content-routing-pilot) found both currency
+products with Mobile. Native text already contained them. Medium checked
+twice as many formulas in less verifier time, with no measured gain in
+math token matches. Keep this route experimental. Before changing defaults,
+independently label symbol errors versus LaTeX formatting differences,
+test malformed fractions that bypass verification and repeat on new pages.

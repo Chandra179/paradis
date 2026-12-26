@@ -1,0 +1,105 @@
+{
+  "pages": [
+    [
+      "principles-financial-accounting",
+      550
+    ],
+    [
+      "university-physics-volume-1",
+      781
+    ],
+    [
+      "university-physics-volume-1",
+      784
+    ]
+  ],
+  "labels": "AI visual drafts, unverified",
+  "minimum_iou": 0.75,
+  "source_sha256": "b80d7ed3dd0c5ff1e275e3d6b3594cd9a281cbc8dff8d2b8faaec0b5f77f5e07",
+  "targets_sha256": "4352103fdf43074e58ba52b94b2fa20d806383153cb9e0029478bc29ab840818",
+  "pixel_only_currency_matches": 2,
+  "baseline": {
+    "currency": {
+      "total": 2,
+      "missed": 2,
+      "localized": 0,
+      "localized_mismatches": 0,
+      "correct": 0
+    },
+    "math": {
+      "total": 10,
+      "missed": 0,
+      "localized": 10,
+      "localized_mismatches": 9,
+      "correct": 1
+    },
+    "native_currency": 2,
+    "calls": {
+      "ocr": 3,
+      "layout": 3,
+      "table": 3,
+      "formula": 16,
+      "verify_formula": 7
+    },
+    "task_seconds": {
+      "ocr": 22.577147223999418,
+      "layout": 37.11012095100159,
+      "table": 106.83330515200214,
+      "formula": 55.72961936899992,
+      "verify_formula": 351.9913934280012
+    },
+    "page_seconds": [
+      142.31837131099928,
+      186.62366102000124,
+      246.48201084899847
+    ],
+    "process": {
+      "wall": 582.0726300749993,
+      "cpu": 589.4197459999999,
+      "rss_kib": 4234492
+    }
+  },
+  "content": {
+    "currency": {
+      "total": 2,
+      "missed": 0,
+      "localized": 2,
+      "localized_mismatches": 0,
+      "correct": 2
+    },
+    "math": {
+      "total": 10,
+      "missed": 0,
+      "localized": 10,
+      "localized_mismatches": 10,
+      "correct": 0
+    },
+    "native_currency": 2,
+    "calls": {
+      "ocr": 3,
+      "layout": 3,
+      "financial": 2,
+      "table": 3,
+      "formula": 16,
+      "verify_formula": 14
+    },
+    "task_seconds": {
+      "ocr": 26.413108355000077,
+      "layout": 43.957060041999284,
+      "financial": 1.5029437049997796,
+      "table": 132.64524936699854,
+      "formula": 53.14048431400079,
+      "verify_formula": 189.44712845899812
+    },
+    "page_seconds": [
+      177.51668894999966,
+      116.85624953200022,
+      154.17580700100007
+    ],
+    "process": {
+      "wall": 457.0256664050012,
+      "cpu": 467.761718,
+      "rss_kib": 4040236
+    }
+  }
+}

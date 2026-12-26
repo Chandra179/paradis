@@ -69,6 +69,21 @@ suspicious or empty formulas. A successful recheck supplies the candidate,
 with the first prediction retained in the verification decision. All
 specialist results still require review.
 
+To try [content routing](docs/evaluation.md#content-routing-pilot), install
+the structure and small models above. Extract the
+[Medium model](https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-FormulaNet_plus-M_infer.tar)
+into `../models/PP-FormulaNet_plus-M` with the inference files directly inside.
+Verify the download against SHA-256
+`f208430a7ec1079fce53a447b340e0183bf6c5c14e32915886635c37ec4c5fd9`.
+
+```bash
+target/debug/paradis extract book.pdf --mode adaptive --ocr paddle --routing content --models ../models --output ../results/content
+```
+
+This experiment rechecks selected formulas with Medium and uses Mobile
+to read selectable currency products. Use a new output directory when
+changing the route, models or worker.
+
 For Tesseract alone, omit the setup and point `--models` at an empty
 directory. Missing specialists appear as `unavailable`. The router can miss
 regions. Check the PDF even if there are no warnings. Each specialist block

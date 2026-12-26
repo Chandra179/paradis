@@ -1218,3 +1218,57 @@ See the [matrix summary](results/m1b-paddle-matrix-1.json). Use the
 source crops, model checksums, package versions and fresh inference commands.
 Weights are external. Exclude the five additional Accounting pages from
 future held-out evaluations.
+
+### Content routing pilot
+
+The opt-in adaptive Paddle route keeps the standard layout threshold and
+216 DPI rendering. It looks for single-line selectable currency amounts
+multiplied by percentages, sends those boxes to PP-OCRv5 Mobile and records
+the native text and any disagreement. Other formula candidates start with
+FormulaNet Small. Medium replaces Large for the usual uncertainty checks
+and also checks fractions, roots, sums, integrals, environments, chained
+equalities or predictions of at least 48 non-whitespace characters. This
+tests a combined policy. It cannot isolate the effect of model size alone.
+PP-StructureV3 can still load Large during table processing.
+
+Before inference, 12 AI drafts were marked on OpenStax Accounting PDF page
+550 and Physics PDF pages 781 and 784. Exclude these three pages from future
+holdouts. They cover selected expressions, including two multiline displays
+scored as single regions. The pilot measures neither full-page recall nor
+human-verified accuracy. Both runs use the same input, shared weights and
+CPU thread limits. Each starts a new process. The baseline used commit
+`6169ed2`. The second run used the new worker. One run per route in a shared
+environment is insufficient for speed claims.
+
+Use the same 0.75 minimum IoU and one-to-one geometry matching for both.
+Count math matches with the existing presentation tokenizer. Compare currency
+after removing whitespace and rendering escaped dollar, percent and times
+symbols. Count native text separately, requiring a matching substring on an
+overlapping line. A near miss earns no credit. All model outputs require review.
+
+[Recorded results](results/m1b-routing-1.json) from one overlapping pair of
+CPU runs with one OpenMP thread each on a shared four-core quota follow.
+
+| Measure | Standard adaptive | Content |
+| --- | ---: | ---: |
+| Native currency matches | 2/2 | 2/2 |
+| Currency regions located and matched by a specialist | 0/2 | 2/2 |
+| Math regions located | 10/10 | 10/10 |
+| Math presentation token matches | 1/10 | 0/10 |
+| Verifier calls across all candidates | 7 Large | 14 Medium |
+| Verifier seconds including load | 352.0 | 189.4 |
+| Wall seconds | 582.1 | 457.0 |
+| CPU seconds | 589.4 | 467.8 |
+| Peak process RSS in MiB | 4135 | 3946 |
+
+The separate Mobile raster check found both currency strings within OCR lines
+on page 550. It also emitted a spurious nearby `C.S` fragment. This is a
+rendered digital page, so real scans remain untested here. The two specialist
+checks took 1.5 seconds. Table inference took 106.8 and 132.6 seconds.
+
+Inspect `routing-1/review.html` after [restoring the archive](../README.md#restore-m1b-benchmarks).
+The post-hoc AI notes do not change the scores. For example, Medium restored
+the velocity symbol and the slash in kg/m, but extra braces around a fraction
+cost a match. Both routes missed the same malformed inline density formula
+during verification. The 12 target counts exclude other extracted content.
+Review the full pages and decisions in the ZIP for additional predictions.

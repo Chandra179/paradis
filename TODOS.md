@@ -64,6 +64,12 @@ as the default while evaluating adaptive routing.
 - [x] **Compare PaddleOCR configurations.** [Separate layout and recognition](docs/evaluation.md#paddleocr-model-and-parameter-matrix)
   on the same inputs. Compare thresholds, NMS, horizontal padding, DPI,
   three FormulaNet sizes and two text recognizers.
+- [x] **Pilot content routing.** [Compare two CPU routes](docs/evaluation.md#content-routing-pilot)
+  on Accounting 550 and Physics 781 and 784. Exclude them from future holdouts.
+- [ ] **Separate math errors from formatting.** Independently review the
+  10 pilot targets. Test grouping variants against negative controls for
+  missing signs, changed variables and units. Catch malformed fraction
+  commands that bypass verification, then measure on new pages.
 - [ ] **Validate financial routing on new pages.** Compare native text with
   PP-OCRv5 on amounts, negatives, percentages, decimal separators and currencies.
   Include scans without a usable text layer. Keep both readings on disagreement.

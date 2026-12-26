@@ -26,6 +26,29 @@ with tempfile.TemporaryDirectory() as work:
         )
         assert (result.returncode == 0) == success
 
+    run(root / "bad-route", "--routing", "content", success=False)
+    run(
+        root / "bad-ocr",
+        "--mode",
+        "adaptive",
+        "--ocr",
+        "tesseract",
+        "--routing",
+        "content",
+        success=False,
+    )
+    run(
+        root / "missing-route",
+        "--mode",
+        "adaptive",
+        "--ocr",
+        "paddle",
+        "--routing",
+        "content",
+        "--models",
+        root / "empty",
+        success=False,
+    )
     out = root / "native"
     run(out)
     assert book.read_bytes() == (out / "source.pdf").read_bytes()

@@ -104,7 +104,15 @@ def paddle_adapter(task, options, device):
     from paddleocr import FormulaRecognition, LayoutDetection, PaddleOCR, PPStructureV3
 
     common = {"device": device, "enable_mkldnn": False, "cpu_threads": 4}
-    if task in ("formula", "layout"):
+    if task == "financial":
+        from paddleocr import TextRecognition
+
+        model = TextRecognition(
+            model_name=options["text_recognition_model_name"],
+            model_dir=options["text_recognition_model_dir"],
+            **common,
+        )
+    elif task in ("formula", "layout"):
         key = task + ("_recognition" if task == "formula" else "_detection")
         cls = FormulaRecognition if task == "formula" else LayoutDetection
         model = cls(
@@ -128,7 +136,9 @@ def paddle_adapter(task, options, device):
     def predict(image):
         pixels = np.asarray(image)[:, :, ::-1].copy()
         res = next(iter(model.predict(pixels))).json["res"]
-        if task == "formula":
+        if task == "financial":
+            yield "equation", (0, 0, *image.size), res["rec_text"], res["rec_score"]
+        elif task == "formula":
             yield "equation", (0, 0, *image.size), res["rec_formula"], None
         elif task == "ocr":
             for box, text, score in zip(
@@ -176,6 +186,7 @@ class Specialists:
 def build_specialists(options, device, ocr, structure):
     adapters = {}
     options = options.copy()
+    medium = options.pop("medium_formula_model_dir", None)
     small = options.pop("small_formula_model_dir", None)
     if small:
         fast = dict(
@@ -215,7 +226,43 @@ def build_specialists(options, device, ocr, structure):
         adapters["digits"] = ("tesseract", lambda: digit_words)
     if ocr == "tesseract" and "table" not in adapters:
         adapters["grid"] = ("tesseract", lambda: ruled_image_table)
+    if medium:
+        verifier = dict(
+            options,
+            formula_recognition_model_dir=medium,
+            formula_recognition_model_name="PP-FormulaNet_plus-M",
+        )
+        adapters["verify_formula"] = (
+            "PP-FormulaNet_plus-M",
+            lambda: paddle_adapter("formula", verifier, device),
+        )
+        adapters["financial"] = (
+            options["text_recognition_model_name"],
+            lambda: paddle_adapter("financial", options, device),
+        )
     return Specialists(adapters)
+
+
+def financial_jobs(page):
+    """Single-line selectable currency products only. Preserve signs and separators."""
+    pattern = r"(?<![\w.,])[-−]?[\$€£¥][ \t]*[-−]?\d+(?:[.,]\d+)*[ \t]*[×*][ \t]*[-−]?\d+(?:[.,]\d+)?[ \t]*%"
+    for hit in page.search(pattern):
+        box = tuple(hit[k] for k in ("x0", "top", "x1", "bottom"))
+        yield (
+            "financial",
+            box,
+            "native currency product",
+            {"native_expression": hit["text"]},
+        )
+
+
+def complex_math(latex):
+    compact = "".join(latex.split())
+    return (
+        len(compact) >= 48
+        or compact.count("=") >= 2
+        or bool(re.search(r"\\(?:frac|sqrt|sum|int|begin)\b", compact))
+    )
 
 
 def simple_formula(compact):
@@ -795,6 +842,9 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None, li
                 break
         jobs.extend(gaps)
 
+    content = "financial" in specialists.adapters
+    if content and page.chars:
+        jobs.extend(financial_jobs(page))
     seen = set()
     replaced = set()
     for task, box, why, context in jobs:
@@ -924,6 +974,8 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None, li
             if task == "formula" and "verify_formula" in specialists.adapters:
                 prediction = results[0][2] if results else ""
                 reason = verification_reason(prediction, context.get("layout_score"))
+                if content and not reason and complex_math(prediction):
+                    reason = "structured math"
                 if reason:
                     record["verification_reason"] = reason
                     jobs.append(
@@ -973,6 +1025,11 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None, li
                         jobs.append(
                             ("ocr", region, "chart labels", {"layout_score": score})
                         )
+                if layout_task(kind) == "formula" and any(
+                    name == "financial" and matching_inline(bounds, region)
+                    for name, bounds, _, _ in jobs
+                ):
+                    continue
                 # A partial native grid can intersect an entire raster table.
                 jobs.append(
                     (
@@ -999,6 +1056,14 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None, li
                             f"table disagreement at decision {len(events) - 1}, review both grids"
                         )
                     continue
+                if task == "financial":
+                    record["agrees"] = "".join(value.split()) == "".join(
+                        context["native_expression"].split()
+                    )
+                    if not record["agrees"]:
+                        warnings.append(
+                            f"currency disagreement at decision {len(events) - 1}, review both readings"
+                        )
                 if task == "verify_formula":
                     # Retain both predictions and their provenance. Prefer the
                     # verifier for equal boxes only after a successful result.

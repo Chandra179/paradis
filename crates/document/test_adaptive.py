@@ -809,3 +809,81 @@ class ConsolidationTests(TestCase):
             "<table>",
         ):
             self.assertIsNone(matching_table(blocks, bbox, value))
+
+
+class ContentRoutingTests(TestCase):
+    def test_currency_sign_disagreement_is_retained(self):
+        stream = BytesIO()
+        canvas = Canvas(stream)
+        canvas.drawString(42, 700, "Result $1,020.50 × 3% and $100 in sales")
+        canvas.save()
+        stream.seek(0)
+        warnings = []
+        blocks = [
+            {
+                "kind": "text",
+                "bbox": [0, 0, 1, 1],
+                "content": "Result $1,020.50 × 3% and $100 in sales",
+            }
+        ]
+
+        def recognize(image):
+            yield "equation", (0, 0, *image.size), "1,020.50 × 3%", 0.98
+
+        specialists = Specialists({"financial": ("mobile", lambda: recognize)})
+        with pdfplumber.open(stream) as doc:
+            events = route_regions(doc.pages[0], blocks, [], specialists, warnings)
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["native_expression"], "$1,020.50 × 3%")
+        self.assertFalse(events[0]["agrees"])
+        self.assertTrue(blocks[-1]["review"])
+        self.assertEqual(blocks[-1]["content"], "1,020.50 × 3%")
+        self.assertIn("$1,020.50", blocks[0]["content"])
+        self.assertIn("currency disagreement", warnings[0])
+
+    def test_structured_equations_only_escalate_in_content_mode(self):
+        for content, value, expected in [
+            (False, r"\frac{a}{b}", False),
+            (True, r"\frac{a}{b}", True),
+            (True, "a=b", False),
+        ]:
+            with self.subTest(content=content, value=value):
+                page = SimpleNamespace(
+                    bbox=(0, 0, 100, 100),
+                    width=100,
+                    height=100,
+                    chars=[],
+                    curves=[],
+                    rects=[{}, {}],
+                )
+
+                def layout(image):
+                    yield "formula", (10, 10, 40, 40), "", 0.99
+
+                def predict(image, answer=value):
+                    yield "equation", (0, 0, *image.size), answer, None
+
+                adapters = {
+                    "layout": ("layout", lambda: layout),
+                    "formula": ("S", lambda: predict),
+                    "verify_formula": ("verifier", lambda: predict),
+                }
+                if content:
+                    adapters["financial"] = ("mobile", lambda: predict)
+                blocks = [{"kind": "text", "bbox": [0, 0, 1, 0.1], "content": "text"}]
+                events = route_regions(
+                    page,
+                    blocks,
+                    [],
+                    Specialists(adapters),
+                    [],
+                    Image.new("RGB", (100, 100)),
+                )
+                self.assertEqual(
+                    blocks[-1].get("provider"), "verifier" if expected else "S"
+                )
+                if expected:
+                    self.assertEqual(events[-1]["small_prediction"], value)
+                    self.assertEqual(
+                        events[-2]["verification_reason"], "structured math"
+                    )

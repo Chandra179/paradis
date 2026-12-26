@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 protocol = sys.stdout
 sys.stdout = sys.stderr
-root, mode, device, models, ocr = sys.argv[1:]
+root, mode, device, models, ocr, routing = sys.argv[1:]
 root, models = Path(root), Path(models)
 os.environ.update(
     PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK="True",
@@ -70,6 +70,21 @@ def model_config():
     names = STRUCTURE if mode in ("structure", "adaptive") else MOBILE
     if mode == "adaptive" and (models / "PP-FormulaNet_plus-S").is_dir():
         names = dict(names, small_formula="PP-FormulaNet_plus-S")
+    if routing == "content":
+        names = dict(
+            names,
+            small_formula="PP-FormulaNet_plus-S",
+            medium_formula="PP-FormulaNet_plus-M",
+        )
+        for role in (
+            "layout_detection",
+            "text_detection",
+            "text_recognition",
+            "small_formula",
+            "medium_formula",
+        ):
+            if not (models / names[role]).is_dir():
+                raise FileNotFoundError(f"missing local model {names[role]}")
     options, hashes = {}, {}
     for key, name in names.items():
         directory = models / name
@@ -87,7 +102,7 @@ def model_config():
                     digest.update(hashlib.file_digest(stream, "sha256").digest())
         hashes[name] = digest.hexdigest()
         options[key + "_model_dir"] = str(directory.resolve())
-        if key != "small_formula":
+        if key not in ("small_formula", "medium_formula"):
             options[key + "_model_name"] = name
     return options, hashes
 
@@ -325,6 +340,7 @@ def main():
     ):
         emit(
             {
+                **({"routing": routing} if routing == "content" else {}),
                 "count": len(pdf.pages),
                 "mode": mode,
                 "ocr": ocr if mode == "adaptive" else None,
