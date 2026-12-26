@@ -4,6 +4,33 @@ M1b stays open until the [extraction benchmark](docs/evaluation.md#extraction-be
 has enough evidence for DOC-001 through DOC-003. Keep native extraction
 as the default while evaluating adaptive routing.
 
+## Exit blockers
+
+The [exit audit](docs/roadmap.md#m1b-exit-audit) blocks M1c. Work through
+these items in order. Keep native as the default.
+
+- [ ] **DOC-002 · Verify what the scorer missed.** Independently review
+  section order on Physics pp. 99 and 149 and box mismatches on p. 150. Compare table
+  boxes, link text, chart series and equation crops with the PDF. Separate
+  extraction defects, reference mistakes and unsupported scoring formats.
+  Preserve the frozen results. Fix measured failures on development pages.
+- [ ] **DOC-001 and DOC-002 · Prepare independent evidence.** Obtain fresh,
+  prediction-free human annotations for all seven categories under the
+  [frozen rules](docs/evaluation.md#next-m1b-evaluation). Verify citation
+  regions after reprocessing, signed values, header paths, units, chart
+  points and definition links. Record full-page omissions.
+- [ ] **DOC-003 · Complete the offline CPU comparison.** Run all seven
+  configurations against identical pinned inputs. Record diagnostics,
+  resources and recovery for any qualifying path. Keep GPU results separate.
+- [ ] **Reassess M1b.** Update the audit after the fixes and independent
+  review. Advance only when the evidence supports every requirement.
+
+## Experiment history and backlog
+
+The entries below preserve individual trials. Defer additional publishers,
+specialist variants, GPU tuning, parallelism and new chart formats unless
+a measured exit failure requires them. Keep the full-book trial in M2.
+
 - [x] **Recover the frozen runs.** [Restore the archive](README.md#restore-m1b-benchmarks)
   and reproduce the three m1b-1 aggregates. Flag the five reused Accounting pages.
 - [ ] **Recover missing development evidence.** Check the original dev-3 labels
@@ -139,6 +166,6 @@ as the default while evaluating adaptive routing.
   same labeled pages. Measure missed regions separately from recognition errors.
   Compare batching and bounded parallel workers on an idle machine. Repeat
   on NVIDIA hardware when available and report any untested paths.
-- [ ] **Record the decision.** Run `make check`, add results and unresolved
+- [x] **Record the decision.** Run `make check`, add results and unresolved
   failures to the [roadmap](docs/roadmap.md), and assess each exit criterion
   before starting M1c.

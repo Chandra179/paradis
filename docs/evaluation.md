@@ -155,15 +155,14 @@ its result was correct. Count duplicate and unnecessary requests. Compare
 cold wall time, page time, lazy loads, cache hits, unavailable tasks and
 peak memory including child processes. Run [the automated checks](../README.md#backend-checks) before comparing real PDFs.
 
-**Provisional quality targets** are ≤1% prose character error, ≥98% correct
+**Frozen M1b quality targets** are ≤1% prose character error, ≥98% correct
 reading-order pairs, ≥98% exact table cells and ≥95% exact formulas. Count
 omissions as errors. Require 100% correct financial signs for accepted values
 and 100% correct page references and valid source regions for accepted
 citations. Check that each highlighted region contains its intended evidence.
 Report accepted, flagged, missed and spurious items per category. Divide
-accepted reference matches by all reference items for coverage. Freeze
-minimum coverage by category, region tolerances and other quality cutoffs
-before scoring held-out pages. Empty samples cannot pass.
+accepted reference matches by all reference items for coverage. Apply the
+[frozen evaluation rules](#next-m1b-evaluation) before scoring held-out pages. Empty samples cannot pass.
 
 **Measurement only** for the first run includes cold model load time,
 installed model size, warm time per page, throughput, peak RAM and VRAM
@@ -171,6 +170,45 @@ where applicable. Include subprocess resources. Label 500-page projections
 separately from measured full-book times. Compare eligible strategies on
 coverage and accuracy first, then runtime and memory. Record why the selected
 strategy won and which content still requires review.
+
+### Next M1b evaluation
+
+Freeze these rules for the next independently labeled set. Keep the
+original [m1b-1 policy](#reference-set-m1b-1) and historical scores intact.
+Use the [exit audit](roadmap.md#m1b-exit-audit) as the regression baseline.
+
+1. Use at least the 50 pages and category counts above. Exclude every
+   previously scored or tuned page, matching edition and physical page,
+   including the five reused Accounting pages. Have a human review complete
+   pages without predictions. Resolve disputed labels and pin inputs, labels,
+   page maps, normalization, scorer and thresholds before inference. Use
+   disjoint development data for fixes. Reserve the independent final
+   comparison for M1c.
+2. Retain ≥90% accepted coverage **in every category**, IoU ≥0.75, prose
+   CER ≤1%, pair and cell accuracy ≥98%, exact formula accuracy ≥95% and
+   100% exact printed chart labels, caption and footnote links. Use all
+   labeled items as denominators. Omissions fail. Report spurious items and
+   flagged candidates separately. Empty required samples block the decision.
+3. For the next set require ≥95% of at least 20 preselected chart points
+   on ≥5 charts to match the correct series within 5% of each axis span.
+   Score one-to-one at predetermined positions using automatic series
+   selection. Preserve printed versus estimated status on every accepted
+   chart value. The 95% rule allows one miss in 20 within the existing
+   tolerance policy. The old scorer reports counts only for this measure.
+4. Include at least five examples each of signed financial cells, merged
+   header paths, units and explicit equation-definition links. Require
+   every labeled header path, unit and definition link to resolve correctly.
+   Check every accepted financial sign and citation against the PDF, including
+   after reprocessing. Require 100% correctness with at least five accepted
+   signs and one accepted citation per category. These small samples test
+   failure cases and cannot establish population error rates.
+5. Compare the seven [CPU configurations](#score-an-extraction) on the
+   same inputs against native. Require explicit diagnostics and no lost
+   or changed committed pages in recovery. Record unsupported combinations.
+   Any missing required measurement blocks advancement. Require one
+   configuration to meet all applicable quality and coverage checks together.
+   Keep speed and memory observational. Verify the additional checks manually
+   with archived item counts until the scorer implements them.
 
 ### M1b evidence archive
 
@@ -185,6 +223,7 @@ The files in `benchmarks/m1b` are stored directly in Git with pieces capped at
 | `runs/` | Original extraction outputs, exploratory probes, source subsets and diagnostics. Historical test logs, failures and detailed scores are under `checks/`. |
 | `candidate-2/` | Rebuilt review packet with 50 verified PNGs and blank annotations |
 | `dev-3-input/` | Rebuilt development subset and manifest. All 50 rendered page hashes match. |
+| `exit-1/` | CPU regression runs, raw predictions, recovery probe, diagnostics, scores and reproduction commands |
 | `reserve-1/` | Ten-page pilot, AI drafts, prediction-free review ZIP, three CPU runs, logs, page scores and HTML comparison |
 
 The [published results](results/m1b-dev-3-scores.json) remain in `docs/results/`.

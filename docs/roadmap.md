@@ -4,6 +4,96 @@
 See the [M1b checklist](../TODOS.md) for next steps and the
 [architecture](architecture.md) for crate boundaries.
 
+## M1b exit audit
+
+**Decision at `464ceb5` — blocked.** Keep native as the default and M1c
+planned. DOC-002 fails measured quality checks. DOC-001 and DOC-003 lack
+required evidence. The [next evaluation rules](evaluation.md#next-m1b-evaluation)
+apply prospectively. Resolve the [blockers in order](../TODOS.md#exit-blockers)
+before another feature trial.
+
+### Current evidence
+
+The [native](results/m1b-exit-1-native.json) and [adaptive Tesseract](results/m1b-exit-1-adaptive.json)
+CPU runs used the same 50 original m1b-1 pages and unchanged scorer.
+These are regression measurements on previously seen pages. The labels
+are visual AI drafts. Correctness includes flagged candidates. Accepted
+coverage counts located units without a review flag, even when wrong.
+
+| Frozen test | Required | Native | Adaptive | Adaptive accepted coverage |
+| --- | --- | ---: | ---: | ---: |
+| Prose character errors | ≤1% | 0/2,690 | 0/2,690 | 10/10 |
+| Correctly ordered pairs | ≥98% | 15/140 | 119/140 | 127/140 |
+| Exact table cells | ≥98% | 15/253 | 15/253 | 0/253 |
+| Exact equations | ≥95% | 0/10 | 0/10 | 0/10 |
+| Chart labels and points | All labels, ≤5% span error per axis | 0/5 labels, 0/20 points | 0/5 labels, 0/20 points | 0/20 |
+| Diagram caption links | 100% | 0/5 | 0/5 | 0/5 |
+| Footnote links | 100% | 0/5 | 0/5 | 0/5 |
+
+Only prose clears both quality and ≥90% accepted coverage. Adaptive
+coverage also clears the order threshold for locating pairs. Eight
+accepted pairs disagree with the draft order and 13 are missing. All five diagram regions
+were located. Five caption links and four footnote links were proposed,
+all flagged, with zero strict matches. Inspect link text and boxes against
+the source before attributing failures to extraction or reference errors.
+Neither run tested a formula specialist. Their equation results describe
+these configurations only.
+
+**Order audit.** All eight disagreements occur on University Physics
+physical pages 99 and 149. On both pages the extractor puts anchors 5–6
+before 3–4. After removing whitespace, each of those four strings occurs
+once in the PDFium text stream on each page in the extracted order.
+Check visual section boundaries independently before changing the reader
+or labels. On page 150, anchors 6 and 7 each score 0.693 IoU against
+the 0.75 cutoff. These two misses invalidate 13 pairs. All eight anchor
+strings occur once in that page's PDFium text stream. Keep scores frozen.
+
+| Requirement | Decision | Evidence still needed |
+| --- | --- | --- |
+| DOC-001 | Blocked | Byte preservation and checkpoint integrity passed the recovery test. Independently reopen every accepted citation after reprocessing and check its page, highlighted evidence, region and version. |
+| DOC-002 | Failed | Six categories miss quality targets. Neither run recovered the tested merged header. Accepted sign accuracy is unmeasured with zero eligible cells. Full-page omissions, units, series identity and equation-definition links need reviewed labels. |
+| DOC-003 | Blocked | CPU extraction ran locally. Recovery, missing model, malformed output, tampered page and unavailable GPU checks passed. Complete the comparable offline CPU matrix with device and resource records. GPU execution and PaddleOCR-VL are untested and optional here. |
+
+### How the other trials affect the decision
+
+- The original [native](results/m1b-native.json), [Tesseract](results/m1b-adaptive.json)
+  and [Paddle](results/m1b-paddle.json) scores replayed. Each had 15/140
+  correct pairs and 15/253 exact cells. The historical Paddle run uses
+  an earlier worker. It cannot stand in for a current comparison.
+- The [development run](results/m1b-dev-3-sections.json) produced 135/135
+  correct cells under review, 5/5 footnote links and 128/140 order pairs.
+  [Revised order labels](results/m1b-dev-3-order-v1.json) gave 140/140.
+  The [reserve pilot](results/m1b-reserve-1.json) reached 77/78 cells
+  with selective routing and 0/3 exact equations. Different pages, missing
+  development artifacts and draft labels prevent pooling these scores.
+- [Crop and notation checks](results/m1b-dev-3-selected.json),
+  [formula verification](results/m1b-verification-1.json), the
+  [formula audit](results/m1b-formula-audit-1.json), [model matrix](results/m1b-paddle-matrix-1.json)
+  and [routing pilot](results/m1b-routing-1.json) guide error analysis.
+  Selected crops and formatting checks cannot establish strict page accuracy.
+- [Bar extraction](evaluation.md#bar-formats-and-axes) recovered 240/240
+  numbers after tuning, with 188/240 strict associations. [Table comparison](evaluation.md#chart-to-table-reconciliation)
+  found 139 agreements and 143 unresolved readings. Neither BLS report
+  yielded candidates. Agreement within a PDF cannot validate missed charts
+  or substitute for independent labels.
+
+### Audit checks and reproduction
+
+Run `make check` and `python scripts/restore_m1b.py NEW_DIR --rescore`
+in the extraction environment. The audit passed 19 Rust and 97 Python
+tests, lint, formatting, the coordinate proof and CLI smoke checks.
+See `exit-1/REPRODUCE.txt` in the restored
+archive for fresh runs. The CPU reruns took 12.85 and 37.52 summed page
+seconds with peak worker RSS of 62,896 and 114,832 KiB respectively.
+Concurrent work, startup, child memory and reconciliation limit timing
+comparisons. These are measurements only.
+
+In a separate adaptive Calculus run, SIGTERM after page two left two
+committed pages. Restart reused both, completed five, preserved source
+bytes and verified every page hash. All five block lists matched a clean
+run. The GPU probe returned `NVIDIA GPU unavailable`. This test covers
+a short subset. The 500-page recovery trial belongs to M2.
+
 ## M1b automatic traces and links
 
 The [50-page rerun](evaluation.md#automatic-traces-and-source-links)

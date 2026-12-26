@@ -49,6 +49,7 @@ def unpack(out):
         "bars-1",
         "bar-types-1",
         "reconcile-1",
+        "exit-1",
     ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
@@ -63,6 +64,11 @@ def unpack(out):
     for pdf in (runs / "m1b-inputs").glob("*.pdf"):
         for mode in ("native", "adaptive", "paddle"):
             shutil.copyfile(pdf, runs / f"m1b-{mode}" / pdf.stem / "source.pdf")
+        for mode in ("native", "adaptive"):
+            shutil.copyfile(pdf, out / "exit-1" / mode / pdf.stem / "source.pdf")
+    shutil.copyfile(
+        runs / "m1b-inputs/calculus-volume-1.pdf", out / "exit-1/resumed/source.pdf"
+    )
     for source, folders in [
         (out / "principles-finance.pdf", ["full"]),
         (out / "sample.pdf", ["sample-native", "sample-paddle", "ad50"]),
@@ -94,23 +100,43 @@ def check_overlap(out):
 
 def rescore(out):
     runs = out / "runs"
-    for mode in ("native", "adaptive", "paddle"):
+    for name in ("native", "adaptive", "paddle", "exit-1-native", "exit-1-adaptive"):
+        trial = name.startswith("exit-1-")
+        mode = name.removeprefix("exit-1-")
+        directory = out / "exit-1" / mode if trial else runs / f"m1b-{mode}"
         result = subprocess.check_output(
             [
                 sys.executable,
                 ROOT / "crates/document/score.py",
                 out / "reports/M1b-reference.json",
                 runs / "m1b-inputs",
-                runs / f"m1b-{mode}",
+                directory,
                 "--books",
                 out,
                 "--aggregate",
             ]
         )
-        expected = ROOT / f"docs/results/m1b-{mode}.json"
+        expected = ROOT / f"docs/results/m1b-{name}.json"
         if json.loads(result) != json.loads(expected.read_bytes()):
             raise ValueError(f"Aggregate differs from {expected}")
-        print(f"Verified frozen {mode} score.")
+        print(f"Verified frozen {name} score.")
+    resumed = out / "exit-1/resumed"
+    clean = out / "exit-1/adaptive/calculus-volume-1"
+    doc = json.loads((resumed / "document.json").read_text())
+    benchmark = json.loads((resumed / "benchmark.json").read_text())
+    if not doc["complete"] or len(doc["pages"]) != 5 or benchmark["reused_pages"] != 2:
+        raise ValueError("Unexpected recovery checkpoint")
+    for i, page in enumerate(doc["pages"]):
+        name = f"pages/{i:05}.json"
+        data = (resumed / name).read_bytes()
+        if (
+            page["path"] != name
+            or hashlib.sha256(data).hexdigest() != page["sha256"]
+            or json.loads(data)["blocks"]
+            != json.loads((clean / name).read_bytes())["blocks"]
+        ):
+            raise ValueError(f"Recovery differs on {name}")
+    print("Verified all five recovered page hashes and blocks against the clean run.")
     pilot = out / "reserve-1"
     subprocess.run(
         [sys.executable, ROOT / "crates/document/reserve.py", pilot, out], check=True

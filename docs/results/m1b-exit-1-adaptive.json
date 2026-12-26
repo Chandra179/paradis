@@ -1,0 +1,273 @@
+{
+  "reference": "c16e4df21af27ac99f0c0f1a9d9c6d8b67dc08e44339adb61a095449a5e8655b",
+  "scope": "target-regions",
+  "configuration": {
+    "worker": "469db3c106a41ca1c4908abf9010ad1fb64f313c2cfde2dbe47ef7aba3b340d5",
+    "engine": {
+      "device": "cpu",
+      "mode": "adaptive",
+      "models": {
+        "eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+        "tesseract": "tesseract 5.5.0"
+      },
+      "ocr": "tesseract",
+      "versions": {
+        "Pillow": "13.0.0",
+        "pdfminer.six": "20260107",
+        "pdfplumber": "0.11.11",
+        "pypdfium2": "5.16.0"
+      }
+    }
+  },
+  "categories": {
+    "footnote": {
+      "units": 5,
+      "accepted": 0,
+      "review": 4,
+      "missed": 1,
+      "correct": 0,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 5,
+      "localized": 4,
+      "exact_text": 4
+    },
+    "prose": {
+      "units": 10,
+      "accepted": 10,
+      "review": 0,
+      "missed": 0,
+      "correct": 10,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 10
+    },
+    "table": {
+      "units": 253,
+      "accepted": 0,
+      "review": 15,
+      "missed": 238,
+      "correct": 15,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 10,
+      "merged_headers": [
+        false
+      ]
+    },
+    "diagram": {
+      "units": 5,
+      "accepted": 0,
+      "review": 5,
+      "missed": 0,
+      "correct": 0,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 5,
+      "localized": 5
+    },
+    "equation": {
+      "units": 10,
+      "accepted": 0,
+      "review": 0,
+      "missed": 10,
+      "correct": 0,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 10
+    },
+    "columns": {
+      "units": 140,
+      "accepted": 127,
+      "review": 0,
+      "missed": 13,
+      "correct": 119,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 5
+    },
+    "chart": {
+      "units": 20,
+      "accepted": 0,
+      "review": 0,
+      "missed": 20,
+      "correct": 0,
+      "signs": 0,
+      "signs_correct": 0,
+      "pages": 5,
+      "point_tolerance": 0.05
+    }
+  },
+  "tests": {
+    "footnote_coverage": {
+      "numerator": 0,
+      "denominator": 5,
+      "rate": 0.0,
+      "threshold": 0.9,
+      "status": "fail"
+    },
+    "footnote_link": {
+      "numerator": 0,
+      "denominator": 5,
+      "rate": 0.0,
+      "threshold": 1.0,
+      "status": "fail"
+    },
+    "prose_coverage": {
+      "numerator": 10,
+      "denominator": 10,
+      "rate": 1.0,
+      "threshold": 0.9,
+      "status": "pass"
+    },
+    "prose_cer": {
+      "numerator": 0,
+      "denominator": 2690,
+      "rate": 0.0,
+      "threshold": 0.01,
+      "status": "pass"
+    },
+    "table_coverage": {
+      "numerator": 0,
+      "denominator": 253,
+      "rate": 0.0,
+      "threshold": 0.9,
+      "status": "fail"
+    },
+    "table_cell": {
+      "numerator": 15,
+      "denominator": 253,
+      "rate": 0.05928853754940711,
+      "threshold": 0.98,
+      "status": "fail"
+    },
+    "accepted_signs": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null,
+      "threshold": 1.0,
+      "status": "unmeasured"
+    },
+    "diagram_coverage": {
+      "numerator": 0,
+      "denominator": 5,
+      "rate": 0.0,
+      "threshold": 0.9,
+      "status": "fail"
+    },
+    "caption_link": {
+      "numerator": 0,
+      "denominator": 5,
+      "rate": 0.0,
+      "threshold": 1.0,
+      "status": "fail"
+    },
+    "equation_coverage": {
+      "numerator": 0,
+      "denominator": 10,
+      "rate": 0.0,
+      "threshold": 0.9,
+      "status": "fail"
+    },
+    "formula": {
+      "numerator": 0,
+      "denominator": 10,
+      "rate": 0.0,
+      "threshold": 0.95,
+      "status": "fail"
+    },
+    "columns_coverage": {
+      "numerator": 127,
+      "denominator": 140,
+      "rate": 0.9071428571428571,
+      "threshold": 0.9,
+      "status": "pass"
+    },
+    "order_pair": {
+      "numerator": 119,
+      "denominator": 140,
+      "rate": 0.85,
+      "threshold": 0.98,
+      "status": "fail"
+    },
+    "chart_coverage": {
+      "numerator": 0,
+      "denominator": 20,
+      "rate": 0.0,
+      "threshold": 0.9,
+      "status": "fail"
+    },
+    "chart_labels": {
+      "numerator": 0,
+      "denominator": 5,
+      "rate": 0.0,
+      "threshold": 1.0,
+      "status": "fail"
+    }
+  },
+  "unmeasured": [
+    "citation correctness",
+    "unlabeled regions"
+  ],
+  "milestone": "blocked",
+  "pages": 50,
+  "page_seconds": 37.5170419139904,
+  "books": {
+    "principles-financial-accounting": {
+      "subset_sha256": "284546f6bc0fd20a05945202f22ebc5c8d080dcd9be6f858db21a6a5391cb71e",
+      "seconds": 16.801043302995822,
+      "routes": {
+        "ocr/no new result": 2,
+        "grid/no new result": 21,
+        "layout/unavailable": 1,
+        "ocr/candidate": 19
+      },
+      "task_seconds": {
+        "ocr": 8.649470237996866,
+        "grid": 0.07245541499651154,
+        "layout": 0.0
+      },
+      "lazy_load_seconds": 5.0869966798927635e-06,
+      "worker_peak_rss_kib": 114832
+    },
+    "university-physics-volume-1": {
+      "subset_sha256": "8e2c359ce613c2b39b3dc24502371d18ec053080fe7575e15ebe7d23b0b7d20c",
+      "seconds": 15.872610800994153,
+      "routes": {
+        "ocr/candidate": 13,
+        "grid/no new result": 20,
+        "ocr/no new result": 7,
+        "layout/unavailable": 14,
+        "chart/candidate": 1
+      },
+      "task_seconds": {
+        "ocr": 6.454650995994598,
+        "grid": 0.08254050101095345,
+        "layout": 0.0,
+        "chart": 2.4028030289991875
+      },
+      "lazy_load_seconds": 6.919999577803537e-06,
+      "worker_peak_rss_kib": 112512
+    },
+    "calculus-volume-1": {
+      "subset_sha256": "b8f93aaec7ec678b5ef01cf7754232922a8d0983cd5339743f27d1b313fa2606",
+      "seconds": 4.843387810000422,
+      "routes": {
+        "inline_math/review": 2,
+        "ocr/candidate": 4,
+        "grid/no new result": 4,
+        "layout/unavailable": 2,
+        "formula/unavailable": 1
+      },
+      "task_seconds": {
+        "inline_math": 0.0,
+        "ocr": 2.1626971890000277,
+        "grid": 0.013596704993688036,
+        "layout": 0.0,
+        "formula": 0.0
+      },
+      "lazy_load_seconds": 3.915996785508469e-06,
+      "worker_peak_rss_kib": 96952
+    }
+  }
+}
