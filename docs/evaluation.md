@@ -1309,3 +1309,43 @@ malformed prediction and other unresolved differences, including arrays
 and unit notation. No score implies algebraic equivalence. The worker now
 flags a bare `frac{` for verification when a verifier is available.
 No fresh recognition run was used to claim an accuracy gain.
+
+### Automatic vector bars
+
+[Bar trial 1](results/m1b-bars-1.json) ran the adaptive CLI with Tesseract
+and an empty Paddle model directory on every page of six CDC/NCHS Data
+Briefs. Restore `bars-1` with the [archive command](../README.md#restore-m1b-benchmarks).
+Each `runNNN/source.pdf` is the complete original. Inspect `review.html`
+alongside `scores.json`. All six reports now count as development material.
+
+The CLI sees only the PDF. It groups filled RGB rectangles by size, gap
+and baseline, checks for stacked segments and associates labels by position.
+Legend colors must match uniquely in both directions. Native text is
+deduplicated and split by size. Unresolved numbers get one tighter spacing
+pass. Each reading retains point coordinates, raw text when matched, raised
+numeric prefixes or dagger markers when recognized, and review issues.
+The marker itself does not establish the meaning of the footnote.
+
+| Input | Bar charts proposed | Number matches | With category, series and unit | Complete charts |
+| --- | ---: | ---: | ---: | ---: |
+| Development 507, 508, 510–512 | 18/19 | 186/194 | 180/194 | 17/19 |
+| Subsequent 513 | 1/4 | 4/24 | 2/24 | 0/4 |
+
+Number matches compare multisets on a page, counting duplicates once per
+occurrence. The stricter check requires a unique category and series key,
+correct unit and exact printed string. All bars must pass with no extras
+for a complete chart. We checked AI draft values against appendix page
+occurrences. The appendix sometimes uses a different ordering or precision.
+Birth totals are expressed in millions. Label assignments and units require
+independent review. No table values or chart metadata were supplied to
+the extractor. This is a bar-only test, one target per chart page.
+The final 513 report was run after fixing the extractor version. The
+reference was drafted from the report after inference, before scoring.
+It is a generalization check within a single publisher.
+
+The dual-axis plot in 507 had six numbers without usable associations.
+Report 510 page 1 was missed. On 513, three plots with no separate series
+keys were missed and the last plot lacked one legend assignment. Five
+readings triggered the tighter pass. There were 63 differences between
+raw and candidate readings, including unavailable raw words. All vector
+bar candidates require review. No model weights were trained.

@@ -537,3 +537,11 @@ digits merged into bar values. Font-size separation helped on these two
 reports. Keep it diagnostic until automatic series, sign, unit and footnote
 association are validated on independent pages. The math replay isolated
 formatting differences without changing the frozen scores. Keep M1b open.
+
+### M1b · Automatic vector bar associations
+
+The [six-report trial](evaluation.md#automatic-vector-bars) recovered complete
+associations on 17 development plots and none of four subsequent plots.
+Keep native as default. Test single-series plots, category-colored bars,
+separate scales and missing legend keys on fresh publishers. Verify
+footnote targets and reject sign or unit changes before accepting evidence.

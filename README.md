@@ -90,6 +90,15 @@ regions. Check the PDF even if there are no warnings. Each specialist block
 references a zero-based entry in the page's `decisions` array and requires
 review. Native mode remains the CLI default.
 
+Adaptive runs also emit review-only [vector bar candidates](docs/evaluation.md#automatic-vector-bars)
+when a page contains compatible colored rectangles and selectable labels.
+Read the JSON string in a chart block with provider `vector bars`.
+Bar and label boxes use displayed PDF points from the top left.
+Each adaptive page's `inventory` reports how many nonblank glyphs, image and
+vector centers fall outside relevant block boxes, with up to eight examples
+per kind. Decorative shapes can be counted. Being inside a box does not
+prove that the content was extracted correctly.
+
 ### Inspect results
 
 Open `document.json` to locate zero-based page files. Each block has a

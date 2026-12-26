@@ -46,6 +46,7 @@ def unpack(out):
         "paddle-matrix-1",
         "routing-1",
         "coverage-1",
+        "bars-1",
     ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
@@ -214,6 +215,20 @@ def rescore(out):
     ).read_bytes():
         raise ValueError("Coverage trial differs from published scores")
     print("Verified CDC chart and math formatting diagnostics.")
+    bars = out / "bars-1"
+    scored = out / "bars-replay"
+    subprocess.run(
+        [sys.executable, ROOT / "crates/document/bar_trial.py", bars, scored],
+        check=True,
+    )
+    for name in ("scores.json", "summary.json"):
+        if (scored / name).read_bytes() != (bars / name).read_bytes():
+            raise ValueError(f"Bar replay differs from {name}")
+    if (scored / "summary.json").read_bytes() != (
+        ROOT / "docs/results/m1b-bars-1.json"
+    ).read_bytes():
+        raise ValueError("Bar scores differ from published report")
+    print("Verified vector bar associations and values.")
 
 
 if __name__ == "__main__":

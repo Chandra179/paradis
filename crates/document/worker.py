@@ -39,6 +39,7 @@ if TYPE_CHECKING:
         link_sources,
         route_regions,
     )
+    from bars import page_inventory, vector_bars  # noqa: TC004
     from charts import chart_blocks  # noqa: TC004
 
 MOBILE = {
@@ -206,6 +207,7 @@ def extract(page, engine, pdf_page):
             crop, blocks, tables, engine, warnings, rendered, lines
         )
         link_sources(crop, blocks, pdf_page)
+        vector_bars(crop, blocks, decisions, warnings)
         if ocr == "tesseract":
             chart_blocks(pdf_page, crop, blocks, decisions, warnings)
         route = "adaptive"
@@ -279,6 +281,7 @@ def extract(page, engine, pdf_page):
     return {
         "blocks": blocks,
         "decisions": decisions,
+        **({"inventory": page_inventory(crop, blocks)} if mode == "adaptive" else {}),
         "warnings": warnings,
         "route": route,
         "crop": crop.bbox,

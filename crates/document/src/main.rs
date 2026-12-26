@@ -18,6 +18,8 @@ const WORKER: &str = concat!(
     "\n",
     include_str!("../charts.py"),
     "\n",
+    include_str!("../bars.py"),
+    "\n",
     include_str!("../worker.py")
 );
 const USAGE: &str = "paradis extract BOOK.pdf --output DIR [--mode native|paddle|hybrid|structure|adaptive] [--ocr tesseract|paddle] [--routing standard|content] [--models DIR] [--device cpu|gpu]";

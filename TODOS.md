@@ -113,6 +113,12 @@ as the default while evaluating adaptive routing.
   including the function, fraction, area and axis symbol.
 - [x] **Benchmark digital bar charts.** [Check eight CDC charts](docs/evaluation.md#cdc-charts-and-math-formatting)
   against published data. Exclude reports 507 and 508 from future holdouts.
+- [x] **Pilot automatic bar associations.** [Replay 23 bar charts](docs/evaluation.md#automatic-vector-bars)
+  across six reports. Preserve marker candidates and raw readings. Exclude
+  CDC briefs 510–513 from future holdouts.
+- [ ] **Improve missed bar formats.** Check single-series and category-colored
+  charts, long legend keys and dual axes on new publishers. Validate
+  marker-to-note links and audit page inventory omissions.
 - [ ] **Validate automatic chart associations.** Test series order, units and
   superscript footnotes on unseen reports. Add scatter, pie and histogram examples.
 - [ ] **Expand chart coverage.**
