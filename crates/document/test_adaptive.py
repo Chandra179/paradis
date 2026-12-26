@@ -597,6 +597,7 @@ class RoutingTests(TestCase):
         )
         events = route_regions(self.page, self.blocks, [], engine, self.warnings)
         self.assertEqual([e["provider"] for e in events], ["layout", "S", "S", "L"])
+        self.assertEqual(events[2]["verification_reason"], "suspect syntax")
         self.assertEqual(events[-1]["small_prediction"], "x_{")
         self.assertFalse(events[-1]["agrees"])
         self.assertEqual([b["content"] for b in self.blocks[1:]], ["x", "x_1"])
@@ -700,6 +701,19 @@ class RoutingTests(TestCase):
 
 
 class ConsolidationTests(TestCase):
+    def test_selective_formula_routing(self):
+        from adaptive import needs_verification
+
+        for latex in ("x\\ ", r"z_{\parallel}(u)", r"x_{\ l}", r"x==\frac{1}{2}"):
+            self.assertTrue(needs_verification(latex, 0.99), latex)
+        for latex in (r"z_{\parallel}", r"x\\", r"x_{1}(u)"):
+            self.assertFalse(needs_verification(latex, 0.99), latex)
+        for latex in ("W=10", "-A", r"v=\omega/k"):
+            self.assertFalse(needs_verification(latex, 0.6), latex)
+            self.assertTrue(needs_verification(latex, 0.49), latex)
+        for latex in (r"x_{1}", "f(x)", r"x=\unknown", "a=b=c"):
+            self.assertTrue(needs_verification(latex, 0.6), latex)
+
     def test_suspicious_scripts(self):
         from adaptive import needs_verification
 

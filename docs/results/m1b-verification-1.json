@@ -1,0 +1,24 @@
+{
+  "scope": "Reserve-1 development replay. AI drafts only. Mixed prior and new verifier timings, excluding new model startup.",
+  "document_sha256": "9216a7f32973b86bf8bb17a1bb74fead823ae1f7f05ccb82c6733fe75dc41a4c",
+  "model": "PP-FormulaNet_plus-L",
+  "regions": 41,
+  "before": {
+    "calls": 26,
+    "seconds": 890.495,
+    "strict": 0,
+    "presentation": 1,
+    "missed_without_check": 2
+  },
+  "after": {
+    "calls": 21,
+    "seconds": 777.541,
+    "strict": 0,
+    "presentation": 2,
+    "missed_without_check": 0
+  },
+  "targets": 3,
+  "added": 4,
+  "removed": 9,
+  "removed_with_changed_output": 0
+}

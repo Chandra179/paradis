@@ -1023,3 +1023,47 @@ On p. 697 the small formula model stopped after the interest rate digit
 and a dangling backslash. The fraction and result were missing. The model
 received the right region, but the verification rule did not escalate the
 incomplete prediction. It remained a review candidate.
+
+### Selective formula replay
+
+The [development replay](results/m1b-verification-1.json) keeps the ten reserve
+pages, layout boxes and small-model predictions fixed. We tuned the rule on
+these errors. Only three of 41 regions have pre-existing visual AI drafts.
+There is no independent accuracy estimate.
+
+The rule checks a dangling backslash, suspicious scripts and a repeated
+equals sign before a fraction even at high layout confidence. Layout confidence
+measures detection. For scores from 0.5 up to 0.8, short scalar expressions
+can skip verification. Lower scores always trigger a check. The verifier
+retains both readings for review when they disagree.
+
+| Measure | Original | Replay |
+| --- | ---: | ---: |
+| Large-model calls | 26 | 21 |
+| Sum of verifier seconds | 890.495 | 777.541 |
+| Strict matches | 0/3 | 0/3 |
+| Matches after presentation normalization | 1/3 | 2/3 |
+| Presentation mismatches bypassing verification | 2 | 0 |
+
+All nine removed checks had byte-identical predictions. We reused 17 prior
+checks and ran four new PP-FormulaNet_plus-L checks on 216 dpi RGB crops
+with a one-thread OpenMP limit. The model hash matched the pilot. New
+timings omit model initialization. The 12.7% reduction in verifier time
+combines two runs and does not measure end-to-end speed.
+
+On Accounting p. 697 the larger model recovered the fraction and 150 but
+read both dollar signs as `\S`. On Physics p. 777 it corrected the parallel
+symbol to subscript 1. Physics p. 776 still matched only after presentation
+normalization. The other two new checks addressed a doubled equals sign
+and a malformed subscript outside the three scored regions.
+
+[Restore with --rescore](../README.md#restore-m1b-benchmarks) to verify every
+decision from the saved predictions. The verification-1 folder includes
+`review.html`, crops, `records.json`, raw `extra.jsonl` and logs. For fresh
+CPU predictions use a new output directory and the original pilot models.
+
+```bash
+OMP_THREAD_LIMIT=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True python crates/document/verification_trial.py \
+  ../m1b ../verification-new --models MODEL_DIRECTORY
+```

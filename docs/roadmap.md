@@ -489,6 +489,13 @@ The Accounting p. 697 result was truncated.
 
 The 26 large-model checks used 890.49 s, about 69% of Paddle page time.
 None of the three scored equations triggered a large-model check.
-Next, test whether verification catches incomplete LaTeX and incorrect
-subscripts, measuring both wrong results that bypass checks and the cost
-of unnecessary checks. Retain the [original scores](evaluation.md#ten-page-reserve-pilot).
+
+### M1b · Selective formula replay
+
+The [replay](evaluation.md#selective-formula-replay) caught both previously
+unchecked errors and reduced large-model calls from 26 to 21. Strict matches
+remained 0/3. The larger model recovered the interest calculation but confused
+both dollar signs with section signs. Keep native extraction as the default
+and all specialist equations under review. Next, obtain blind readings of
+all 41 crops and test currency, scripts and simple expressions on fresh pages
+before drawing conclusions about accuracy or end-to-end speed.

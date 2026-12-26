@@ -35,7 +35,14 @@ def restore_files(out):
 
 
 def unpack(out):
-    for name in ("reports", "runs", "candidate-2", "dev-3-input", "reserve-1"):
+    for name in (
+        "reports",
+        "runs",
+        "candidate-2",
+        "dev-3-input",
+        "reserve-1",
+        "verification-1",
+    ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
     runs = out / "runs"
@@ -107,6 +114,22 @@ def rescore(out):
     ):
         raise ValueError(f"Aggregate differs from {expected}")
     print("Verified reserve pilot scores.")
+    archive = out / "verification-1"
+    replay = out / "verification-replay"
+    replay.mkdir()
+    shutil.copyfile(archive / "extra.jsonl", replay / "extra.jsonl")
+    subprocess.run(
+        [sys.executable, ROOT / "crates/document/verification_trial.py", out, replay],
+        check=True,
+    )
+    for name in ("summary.json", "records.json"):
+        if (replay / name).read_bytes() != (archive / name).read_bytes():
+            raise ValueError(f"Formula replay differs from {name}")
+    if (replay / "summary.json").read_bytes() != (
+        ROOT / "docs/results/m1b-verification-1.json"
+    ).read_bytes():
+        raise ValueError("Formula replay differs from published scores")
+    print("Verified formula replay and individual decisions.")
 
 
 if __name__ == "__main__":

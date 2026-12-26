@@ -57,8 +57,10 @@ as the default while evaluating adaptive routing.
   on all ten development equations. Preserve the strict scorer.
 - [x] **Compare FormulaNet S and L.** [Measure prediction time and mismatches](docs/results/m1b-dev-3-formulas.json)
   and replay selective verification on the same draft crops.
-- [ ] **Audit selective verification.** Replay the reserve pilot against
-  independently checked crops. Count truncated expressions and subscript
+- [x] **Replay selective verification.** [Compare 41 formula regions](docs/evaluation.md#selective-formula-replay)
+  and retain the original scores. Nine skipped checks returned identical text.
+- [ ] **Audit selective verification independently.** Check the reserve pilot against
+  blind human readings of all 41 crops, including currency signs. Count truncation and subscript
   errors missed by verification, changes in correctness and CPU time.
 - [ ] **Compare formula models.** Test more lightweight models and a small
   model with selective large-model verification. Count wrong expressions that

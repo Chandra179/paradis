@@ -99,7 +99,9 @@ Run `python3 scripts/restore_m1b.py ../m1b` with Python 3.11+ and a new
 destination. The script joins split files, verifies [SHA-256 checksums](benchmarks/m1b/SHA256SUMS)
 and ZIP contents, restores run directories and checks page overlap.
 Add `--rescore` in the extraction environment to compare the three frozen
-runs and three reserve pilot runs with their published scores without loading OCR models.
+runs, three reserve pilot runs and the selective formula replay with their
+published scores without loading OCR models. Open
+`../m1b/verification-1/review.html` to inspect all 41 formula crops.
 
 Open `../m1b/reports/M1b-comparison.html` for the comparison or
 `../m1b/reports/M1b-review.html` for the reference pages.

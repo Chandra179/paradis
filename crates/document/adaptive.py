@@ -209,16 +209,39 @@ def build_specialists(options, device, ocr, structure):
     return Specialists(adapters)
 
 
-def needs_verification(latex, layout_score):
-    """Escalate suspicious output without consulting evaluation labels."""
-    compact = "".join(latex.split())
-    return (
-        not compact
-        or (layout_score is not None and layout_score < 0.8)
-        or any(compact.count(a) != compact.count(b) for a, b in ("{}", "()", "[]"))
-        or bool(re.search(r"[_^]\{?\(\)", compact))
-        or bool(re.search(r"\{\}|[=+^_-]$|\^[a-zA-Z]\(", compact))
+def simple_formula(compact):
+    """Limit the layout exemption to short, unscripted scalar expressions."""
+    atom = r"(?:[A-Za-z]|[0-9]+(?:\.[0-9]+)?|\\(?:alpha|beta|gamma|delta|theta|lambda|mu|pi|rho|sigma|phi|omega))"
+    return len(compact) <= 16 and bool(
+        re.fullmatch(rf"(?:[A-Za-z]=)?[+-]?{atom}(?:/{atom})?", compact)
     )
+
+
+def verification_reason(latex, layout_score):
+    """Flag uncertain readings for comparison, never rewrite the symbols."""
+    compact = "".join(latex.split())
+    if not compact or (len(compact) - len(compact.rstrip("\\"))) % 2:
+        return "empty or truncated"
+    if (
+        any(compact.count(a) != compact.count(b) for a, b in ("{}", "()", "[]"))
+        or re.search(r"[_^]\{?\(\)", compact)
+        or re.search(r"\{\}|[=+^_-]$|\^[a-zA-Z]\(|==\\frac", compact)
+    ):
+        return "suspect syntax"
+    # A direction subscript can be valid. Compare readings only when it
+    # indexes a function call, where narrow digits can look like bars.
+    if re.search(r"[_^]\s*\{?\s*\\\s+[a-zA-Z]", latex) or re.search(
+        r"[_^]\{\\parallel\}(?:\\left)?\(", compact
+    ):
+        return "ambiguous script"
+    if layout_score is not None and layout_score < 0.8:
+        if layout_score < 0.5 or not simple_formula(compact):
+            return "low layout confidence"
+    return None
+
+
+def needs_verification(latex, layout_score):
+    return verification_reason(latex, layout_score) is not None
 
 
 def cell_jobs(table, values, curves):
@@ -891,7 +914,9 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None, li
                 results = specialists.run(task, image, record)
             if task == "formula" and "verify_formula" in specialists.adapters:
                 prediction = results[0][2] if results else ""
-                if needs_verification(prediction, context.get("layout_score")):
+                reason = verification_reason(prediction, context.get("layout_score"))
+                if reason:
+                    record["verification_reason"] = reason
                     jobs.append(
                         (
                             "verify_formula",
