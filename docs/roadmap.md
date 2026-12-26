@@ -529,3 +529,11 @@ twice as many formulas in less verifier time, with no measured gain in
 math token matches. Keep this route experimental. Before changing defaults,
 independently label symbol errors versus LaTeX formatting differences,
 test malformed fractions that bypass verification and repeat on new pages.
+
+### M1b · Chart labels and formula comparison
+
+The [CDC pilot](evaluation.md#cdc-charts-and-math-formatting) exposed footnote
+digits merged into bar values. Font-size separation helped on these two
+reports. Keep it diagnostic until automatic series, sign, unit and footnote
+association are validated on independent pages. The math replay isolated
+formatting differences without changing the frozen scores. Keep M1b open.

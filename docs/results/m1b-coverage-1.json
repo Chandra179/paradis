@@ -1,0 +1,29 @@
+{
+  "charts": {
+    "pages": 18,
+    "targets": 8,
+    "proposals": 8,
+    "localized": 8,
+    "cli_chart_blocks": 0,
+    "printed": 72,
+    "plain": 54,
+    "split": 72,
+    "unprinted": 8,
+    "detected_split": 72,
+    "estimates_in_tolerance": 8,
+    "max_span_error": 0.00084
+  },
+  "math": {
+    "baseline": {
+      "review difference": 6,
+      "formatting only": 2,
+      "invalid or missing": 1,
+      "original match": 1
+    },
+    "content": {
+      "review difference": 7,
+      "formatting only": 2,
+      "invalid or missing": 1
+    }
+  }
+}

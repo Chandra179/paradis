@@ -1,0 +1,12 @@
+Frozen overlap with candidate: [('principles-financial-accounting', 264), ('principles-financial-accounting', 318)]
+Frozen overlap with development: [('principles-financial-accounting', 637), ('principles-financial-accounting', 640), ('principles-financial-accounting', 712)]
+Checked 10 reserve pages against all three sets.
+Verified frozen native score.
+Verified frozen adaptive score.
+Verified frozen paddle score.
+Verified reserve pilot scores.
+Verified formula replay and individual decisions.
+Verified formula audit and fresh crop predictions.
+Verified Paddle matrix and individual recognition scores.
+Verified routing pilot and individual recognition scores.
+Verified CDC chart and math formatting diagnostics.

@@ -66,10 +66,12 @@ as the default while evaluating adaptive routing.
   three FormulaNet sizes and two text recognizers.
 - [x] **Pilot content routing.** [Compare two CPU routes](docs/evaluation.md#content-routing-pilot)
   on Accounting 550 and Physics 781 and 784. Exclude them from future holdouts.
-- [ ] **Separate math errors from formatting.** Independently review the
+- [x] **Replay math formatting differences.** [Check the routing pilot](docs/evaluation.md#cdc-charts-and-math-formatting)
+  and flag a missing fraction backslash for verification.
+- [ ] **Validate math differences.** Independently review the
   10 pilot targets. Test grouping variants against negative controls for
-  missing signs, changed variables and units. Catch malformed fraction
-  commands that bypass verification, then measure on new pages.
+  missing signs, changed variables and units. Measure malformed fraction
+  recovery on fresh pages with the verifier enabled.
 - [ ] **Validate financial routing on new pages.** Compare native text with
   PP-OCRv5 on amounts, negatives, percentages, decimal separators and currencies.
   Include scans without a usable text layer. Keep both readings on disagreement.
@@ -109,6 +111,10 @@ as the default while evaluating adaptive routing.
   strokes. Test separate legend keys and ambiguous leaders synthetically.
 - [x] **Recover calculus annotations.** [Check all nine chart annotations](docs/evaluation.md#inline-crop-selection-and-corrected-section-order)
   including the function, fraction, area and axis symbol.
+- [x] **Benchmark digital bar charts.** [Check eight CDC charts](docs/evaluation.md#cdc-charts-and-math-formatting)
+  against published data. Exclude reports 507 and 508 from future holdouts.
+- [ ] **Validate automatic chart associations.** Test series order, units and
+  superscript footnotes on unseen reports. Add scatter, pie and histogram examples.
 - [ ] **Expand chart coverage.**
   Test separate legends on real pages, crossings,
   missing ticks, nonlinear scales and uncolored lines on independent pages.

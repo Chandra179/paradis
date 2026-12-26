@@ -1272,3 +1272,40 @@ the velocity symbol and the slash in kg/m, but extra braces around a fraction
 cost a match. Both routes missed the same malformed inline density formula
 during verification. The 12 target counts exclude other extracted content.
 Review the full pages and decisions in the ZIP for additional predictions.
+
+### CDC charts and math formatting
+
+The [coverage pilot](results/m1b-coverage-1.json) adds both complete public
+domain CDC/NCHS Data Briefs [507](https://www.cdc.gov/nchs/data/databriefs/db507.pdf)
+and [508](https://www.cdc.gov/nchs/data/databriefs/db508.pdf). Treat all 18
+pages as development inputs. The restored `coverage-1` folder contains the
+PDFs, references, raw CPU outputs, reproduction commands and `review.html`.
+
+The adaptive Tesseract runs without Paddle models emitted no structured chart
+blocks. A separate PP-DocLayout_plus-L CPU pass localized all eight plots
+at 0.75 IoU. Boxes were drafted during development. This is a diagnostic.
+Seven plots contain grouped, stacked, horizontal or dual-axis bars. Within
+the supplied boxes, ordinary PDF word extraction matched 54/72 decimal
+labels in order. Separating words by font size matched 72/72 there and
+72/72 using detected boxes. For example, a raised 1 attached to 4.99
+became 14.99 on report 507 page 4. Preserve the marker for review.
+Blindly dropping smaller glyphs could lose a sign or exponent.
+
+Chart types, ordering and stack depths were supplied. The appendix check
+confirms numeric occurrences on the listed pages, including duplicates.
+Group and series assignments still require independent review. For the
+two-line plot on report 508 page 4, the diagnostic uses the supplied region,
+linear 0–50 percent scale and initial series order. It samples colored PDF
+segments at detected ticks. All eight estimates were within 0.05 percentage
+points of the source table. These are estimates, separate from printed
+values. The pilot does not measure automatic chart understanding.
+
+The same replay compares the ten routing-1 math predictions per route
+without changing frozen scores. A second comparison allows selected outer
+groups on fractions and roots, braces on single command scripts and slash
+sizing. Standard retained one original match and gained two formatting
+matches. Content gained two formatting matches. Both routes left one
+malformed prediction and other unresolved differences, including arrays
+and unit notation. No score implies algebraic equivalence. The worker now
+flags a bare `frac{` for verification when a verifier is available.
+No fresh recognition run was used to claim an accuracy gain.

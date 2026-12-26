@@ -45,6 +45,7 @@ def unpack(out):
         "formula-audit-1",
         "paddle-matrix-1",
         "routing-1",
+        "coverage-1",
     ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
@@ -193,6 +194,26 @@ def rescore(out):
     ).read_bytes():
         raise ValueError("Routing pilot differs from published scores")
     print("Verified routing pilot and individual recognition scores.")
+    coverage = out / "coverage-1"
+    scored = out / "coverage-replay"
+    subprocess.run(
+        [
+            sys.executable,
+            ROOT / "crates/document/coverage_trial.py",
+            coverage,
+            routing,
+            scored,
+        ],
+        check=True,
+    )
+    for name in ("scores.json", "summary.json"):
+        if (scored / name).read_bytes() != (coverage / name).read_bytes():
+            raise ValueError(f"Coverage trial differs from {name}")
+    if (scored / "summary.json").read_bytes() != (
+        ROOT / "docs/results/m1b-coverage-1.json"
+    ).read_bytes():
+        raise ValueError("Coverage trial differs from published scores")
+    print("Verified CDC chart and math formatting diagnostics.")
 
 
 if __name__ == "__main__":

@@ -284,6 +284,9 @@ def verification_reason(latex, layout_score):
         or re.search(r"\{\}|[=+^_-]$|\^[a-zA-Z]\(|==\\frac", compact)
     ):
         return "suspect syntax"
+    # A lost command backslash can leave balanced but unreadable math.
+    if re.search(r"(?<![\\a-zA-Z])frac\s*\{", latex):
+        return "missing fraction command"
     # A direction subscript can be valid. Compare readings only when it
     # indexes a function call, where narrow digits can look like bars.
     if re.search(r"[_^]\s*\{?\s*\\\s+[a-zA-Z]", latex) or re.search(
