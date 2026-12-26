@@ -11,11 +11,13 @@ these items in order. Keep native as the default.
 
 - [x] **Audit exit-1 against the original PDFs.** [Recount both runs](docs/evaluation.md#source-check-of-the-exit-audit)
   and preserve the original labels and scores.
-- [ ] **DOC-002 · Validate a revised scorer.** Allow section-aware order
-  and separate caption identity from transcription. Test marker and line
-  bounds against adjacent decoys. Correct the p. 123 axis in a new label
-  version. Separate numeric recognition from table structure. Use reviewed
-  fixtures before applying new rules to holdouts.
+- [x] **Build and rerun [Benchmark V2](docs/evaluation.md#benchmark-v2).**
+  Preserve V1 and compare the same predictions. Separate numeric token
+  matches from grid placement and arithmetic from transcription.
+- [ ] **DOC-002 · Verify V2 independently.** Check the revised order,
+  tiny markers, caption identity, signed cells and axis labels against
+  new examples including nearby decoys. Confirm whether OCR words can be
+  placed in the correct cells on the nine missed table regions.
 - [ ] **DOC-001 and DOC-002 · Prepare independent evidence.** Obtain fresh,
   prediction-free human annotations for all seven categories under the
   [frozen rules](docs/evaluation.md#next-m1b-evaluation). Verify citation

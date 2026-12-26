@@ -130,6 +130,21 @@ includes the original PDF and extracted text. To try a generated fixture,
 run `python crates/document/fixture.py ../sample.pdf` and use that file as
 the input. No API key or database is needed.
 
+## Run Benchmark V2
+
+After [restoring the archive](#restore-m1b-benchmarks) into `../m1b`,
+open `../m1b/benchmark-v2/review.html` for all 50 page comparisons.
+To [rescore V1 and V2](docs/evaluation.md#benchmark-v2) together, run
+the following in the extraction environment.
+
+```bash
+python crates/document/benchmark_v2.py ../m1b ../m1b/benchmark-v2 ../v2-results
+```
+
+Read `summary.json` for aggregate counts and `pages.json` for the page
+hashes, block IDs and measurements. The restored `benchmark-v2/REPRODUCE.txt`
+includes fresh extraction commands. Paddle results are archived predictions.
+
 ## Restore M1b benchmarks
 
 Run `python3 scripts/restore_m1b.py ../m1b` with Python 3.11+ and a new

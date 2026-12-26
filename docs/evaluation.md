@@ -171,6 +171,85 @@ separately from measured full-book times. Compare eligible strategies on
 coverage and accuracy first, then runtime and memory. Record why the selected
 strategy won and which content still requires review.
 
+### Benchmark V2
+
+**Development comparison only.** The [paired scores](results/m1b-benchmark-v2.json)
+use the same raw predictions under two measurement rules. On extraction
+revision `39419e8` we reran native and adaptive Tesseract on the 50 m1b-1
+pages. The third column of V2 results reuses an older adaptive Paddle
+worker. It cannot establish a current model ranking. All three V1 category
+summaries match the previous reports. No extraction rules or weights changed.
+
+| Correct / marked units | Native V2 | Tesseract V1 | Tesseract V2 | Archived Paddle V2 |
+| --- | ---: | ---: | ---: | ---: |
+| Normalized prose excerpts | 10/10 | 10/10 | 10/10 | 10/10 |
+| Ordered pairs | 15/140 | 119/140 | 140/140 | 15/140 |
+| Caption identities | 0/5 | 0/5 | 5/5 | 0/5 |
+| Footnote links | 0/5 | 0/5 | 5/5 | 0/5 |
+| Exact grid positions | 15/253 | 15/253 | 15/253 | 15/253 |
+| Signed numeric occurrences in table text | 0/85 | Unmeasured | 66/85 | 85/85 |
+| Numeric values at correct cell positions | 0/85 | Unmeasured | 0/85 | 0/85 |
+| Exact equations | 0/10 | 0/10 | 0/10 | 0/10 |
+| Chart points | 0/20 | 0/20 | 0/20 | 0/20 |
+
+**Versioning and provenance.** The [V2 scorer](../crates/document/benchmark_v2.py)
+first runs V1's hash, page render, configuration and source checks. It
+applies the [source audit](#source-check-of-the-exit-audit) as a separate
+patch pinned to the original label digest. The two section orders and
+corrected vertical scale appear in `summary.json`. Original labels and
+published V1 scores stay intact. Each row of `pages.json` identifies the
+original PDF and physical page, subset hash, zero-based page index,
+extraction version, page hash, reference box and contributing block IDs.
+These checks establish file identity. Human verification of citation
+meaning is still required.
+
+**How to read V2.** Report total reference units, misses, accepted and
+reviewed candidates separately. Quality divides all correct units by all
+marked units. Conditional accuracy divides by found units. Coverage divides
+unflagged units by all marked units. Wrong accepted units are explicit.
+Empty denominators produce null rates. For Tesseract all ten links and
+all 15 found cells remain flagged, so accepted coverage is zero for those
+categories. Do not promote candidates based on a diagnostic match.
+
+- Detection requires the expected block kind at ≥0.50 intersection over
+  union. Localization keeps the ≥0.75 threshold with a narrow text exception.
+  For columns, detection means at least one anchor, localization all eight.
+  Geometry is evaluated before transcription. The exception requires a
+  unique nearby line with exact normalized text, IoU ≥0.60, horizontal
+  edges within 0.003 page width and center within 20% of reference line
+  height. Two recovered anchors explain 13 pairs. Section ordering explains
+  eight more. Only 35/40 Tesseract anchor texts match exactly.
+- Caption identity requires the figure number, expected prefix ending at
+  a word boundary and caption location. A prefix cannot establish full
+  transcription. Footnotes require matching marker and note start plus
+  either strict marker overlap or a contained box covering ≥20% of the
+  marker region. The single-line exception also applies to notes. These
+  rules were designed after inspecting the same pages and need unseen
+  validation. [Decoy tests](../crates/document/test_benchmark_v2.py)
+  exercise wrong numbers, nearby lines and incorrect associations.
+- Number recognition compares multisets of signed decimal values in
+  text blocks more than half inside each labeled table. Whole numeric
+  tokens allow currency signs, thousands grouping and accounting parentheses.
+  Each occurrence can count once. Extra tokens include dates and identifiers.
+  Tesseract matched 66 of 73 output tokens and Paddle 85 of 90. Equal
+  numbers may coincide. This check cannot establish units, headings or
+  correct placement. Exact grid scoring separates 62 blanks from 191
+  nonblank positions and tracks shape, extra cells and merged headers.
+  No accepted numeric cells means sign accuracy remains unmeasured.
+- Formula metrics distinguish transcription, normalized notation and a
+  limited arithmetic test for equalities of integer fractions and differences.
+  Paddle detected seven equation regions, localized two and matched the
+  one supported rational chain on Calculus p. 42. General algebraic
+  equivalence and definition links remain unmeasured. No formula specialist
+  ran in the two fresh configurations.
+- A chart point needs both errors within 5% of the corresponding reference
+  axis span. Labels are scored separately. Physics p. 123 uses −6 through
+  +6. None of these runs returned qualifying chart blocks. The old labels
+  cannot independently establish series identity or full-page omissions.
+
+The [prospective rules](#next-m1b-evaluation) still govern advancement.
+Keep V2 as a regression tool pending independent, prediction-free validation.
+
 ### Source check of the exit audit
 
 **Verdict — the frozen arithmetic reproduces, but parts of the reference
@@ -302,6 +381,7 @@ The files in `benchmarks/m1b` are stored directly in Git with pieces capped at
 | `runs/` | Original extraction outputs, exploratory probes, source subsets and diagnostics. Historical test logs, failures and detailed scores are under `checks/`. |
 | `candidate-2/` | Rebuilt review packet with 50 verified PNGs and blank annotations |
 | `dev-3-input/` | Rebuilt development subset and manifest. All 50 rendered page hashes match. |
+| `benchmark-v2/` | Paired scores, per-page trace records, fresh CPU predictions, review HTML and replay commands |
 | `exit-1/` | CPU regression runs, raw predictions, recovery probe, diagnostics, scores and reproduction commands |
 | `reserve-1/` | Ten-page pilot, AI drafts, prediction-free review ZIP, three CPU runs, logs, page scores and HTML comparison |
 

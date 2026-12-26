@@ -4,6 +4,16 @@
 See the [M1b checklist](../TODOS.md) for next steps and the
 [architecture](architecture.md) for crate boundaries.
 
+## M1b Benchmark V2
+
+**Blocked.** [Paired regression scores](evaluation.md#benchmark-v2)
+resolve the 21 order disagreements for adaptive Tesseract on seen pages.
+All caption and footnote links matched the revised checks but still need
+review. No numeric table positions, exact equations or chart points passed.
+Keep native as default. Independently validate the scorer on fresh labels.
+Use the table regions to isolate structure failures from recognition failures
+before changing models. The historical Paddle comparison reuses predictions.
+
 ## M1b exit audit
 
 **Decision at `464ceb5` — blocked.** Keep native as the default and M1c
