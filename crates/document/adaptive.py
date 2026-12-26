@@ -90,6 +90,15 @@ def ruled_image_table(image):
         yield "table", box, [[" ".join(words) for words in row] for row in grid], None
 
 
+def layout_task(label):
+    """Route formula classes from both DocLayout label sets, excluding equation numbers."""
+    if label in ("formula", "display_formula", "inline_formula"):
+        return "formula"
+    if label in ("table", "chart"):
+        return label
+    return None
+
+
 def paddle_adapter(task, options, device):
     import numpy as np
     from paddleocr import FormulaRecognition, LayoutDetection, PaddleOCR, PPStructureV3
@@ -128,7 +137,7 @@ def paddle_adapter(task, options, device):
                 yield "text", box, text, score
         elif task == "layout":
             for b in res["boxes"]:
-                if b["label"] in ("table", "formula", "display_formula", "chart"):
+                if layout_task(b["label"]):
                     yield b["label"], b["coordinate"], "", b["score"]
         else:
             for b in res["parsing_res_list"]:
@@ -967,7 +976,7 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None, li
                 # A partial native grid can intersect an entire raster table.
                 jobs.append(
                     (
-                        "formula" if kind == "display_formula" else kind,
+                        layout_task(kind) or kind,
                         region,
                         "layout detection",
                         {"layout_score": score},

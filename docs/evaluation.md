@@ -1115,3 +1115,106 @@ archive includes the raw predictions, crop coordinates at 216 dpi, labels,
 a review page and a blind packet with 49 original and context image pairs.
 Keep human readings separate from the AI drafts. Exclude these pages from
 future held-out evaluation.
+
+### PaddleOCR model and parameter matrix
+
+This CPU development experiment separates locating a formula from reading an
+already complete crop. It uses OpenStax PDF page numbers. The visual references
+are AI drafts. The sample was selected from earlier errors and does not
+estimate accuracy on a new book.
+
+**Model configuration.** We checked the PaddleOCR 3.8.0 documentation for
+[layout detection](https://github.com/PaddlePaddle/PaddleOCR/blob/v3.8.0/docs/version3.x/module_usage/layout_detection.en.md),
+[formula recognition](https://github.com/PaddlePaddle/PaddleOCR/blob/v3.8.0/docs/version3.x/module_usage/formula_recognition.en.md)
+and [text recognition](https://github.com/PaddlePaddle/PaddleOCR/blob/v3.8.0/docs/version3.x/module_usage/text_recognition.en.md)
+against the installed wrappers and exported inference configurations. Both
+DocLayout models resize to 800 × 800. FormulaNet plus-S and plus-M use 384 × 384
+inputs, plus-L uses 768 × 768. The sequence limits are 1,024 tokens for S and
+2,560 for M and L. M is the default in the formula wrapper. Paradis explicitly
+uses S and selectively checks with L. Rendering at higher DPI changes the
+source raster before these transforms. It cannot increase model input size.
+
+**Layout.** Accounting p. 696 and Physics pp. 777 and 779 provide 15 targets.
+We used the earlier boxes with the manual source corrections. We excluded
+9-13, which combines 9-10 and 9-12, and 9-14, a fragment of 9-11. This design
+favors the original plus-L detector. We count one-to-one matches at IoU ≥ 0.75.
+A second diagnostic counts regions with at least 99% of their dark pixels
+covered by the union of formula boxes. It permits line splits. We count
+dark pixels below grayscale 128 on the 216 DPI raster. Ink outside the
+reference is a warning about potential extra content. Neither the number
+of unmatched predictions nor the ink count establishes precision.
+
+We ran at 144, 216, 300 and 400 DPI with a 0.25 detection floor, repeating
+216 DPI with layout NMS on. We replayed score cutoffs of 0.25, 0.50 and 0.75
+and expanded horizontal bounds by 0%, 5% or 15% per side. Replays reuse
+predictions and timings. Width changes are geometric simulations. V4 was
+also scored with its inline formula label excluded. The plus-L oneDNN probe
+failed on the first page with an unsupported PaddlePaddle 3.3.1 PIR array
+attribute. Compare detectors with oneDNN off. FormulaNet requested oneDNN
+and text recognizers disabled it. This machine had no NVIDIA device.
+
+**Recognition.** All three FormulaNet sizes received the same ten 216 DPI
+images from the [source audit](#formula-source-audit), including eight
+manually widened regions and two currency expressions. S also received the
+three other resolutions. We kept strict LaTeX, presentation and function-alias
+scores separate. Mobile and Server PP-OCRv5 text recognizers received the
+same two currency crops at all four resolutions. Compare plain text after
+removing whitespace and terminal punctuation. Preserve internal separators,
+currency signs, multiplication signs and percentages.
+
+**Additional accounting checks.** On pp. 706, 707, 713, 718 and 727 we used
+the first matching native dollar-times-percent expression to locate the crop
+and supply its reference. These checks only measure recognition on selectable
+lines. They cannot estimate detection recall or performance on scans.
+We ran Paddle batches of 1, 5, 5 and 1 in that order on each set of five,
+plus Tesseract with English single-line mode. The first pass includes cold
+inference. Model construction, rendering and other workers' time are excluded
+from each predict timer. The CPU workers overlapped. Repeat on an idle host
+before using these observations for capacity planning.
+
+**Findings.** At 216 DPI plus-L matched 12/15 target boxes at both 0.50
+and 0.25. Lowering the cutoff raised coverage of at least 99% of source ink
+from 12 to 14 targets while increasing proposals from 24 to 43. The 0.352
+proposal on Accounting p. 696 included the entire calculation. PP-OCRv5
+Mobile read `$400 × 1.5%` from that actual detector crop. The detector had
+no proposal there at 144 DPI, one at 300 and two overlapping proposals at
+400. All four returned the correct text. These are observations of the
+same expression. A global threshold change would add work across all pages.
+
+With the 0.50 cutoff at 216 DPI, adding 5% to each side gave no additional
+matches and added outside ink in seven matched boxes. NMS did not change
+the hit count. V4 found displays and split multiline equations into rows.
+It matched one whole region and covered the ink of three. The V4 export
+advertises an inline class. No such label appeared in this sample even at
+0.25. The adapter now accepts that class from compatible models. No default
+model, threshold or extraction mode changed.
+
+FormulaNet S matched 0, 4, 3 and 2 of the ten presentation targets in
+increasing DPI order. On the original two accounting crops at 216 DPI,
+none of the three formula models recovered both dollar signs. The Mobile
+text model matched both readings. Server changed the thousands separator
+in one. Both text models matched all five additional native readings at
+both resolutions and batch sizes. Tesseract preserved the amounts but
+transcribed the multiplication signs as the letter x. These examples do
+not cover negative amounts, international notation or damaged scans.
+
+| FormulaNet at 216 DPI | Strict | Presentation | Alias diagnostic | Sum of prediction times |
+| --- | ---: | ---: | ---: | ---: |
+| Small | 1/10 | 4/10 | 7/10 | 29.86 s |
+| Medium | 2/10 | 6/10 | 6/10 | 194.04 s |
+| Large | 1/10 | 6/10 | 6/10 | 692.75 s |
+
+Medium and Large tied on presentation but differed on individual readings.
+Two Medium results enclosed fractions in extra braces. The alias diagnostic
+accepts some named function variants that helped Small. None of these
+comparisons tests algebraic equivalence. Do not infer a reliable model ranking
+from these ten crops. Medium ran in two shards. Times are sums of individual
+calls under different levels of CPU contention.
+
+See the [matrix summary](results/m1b-paddle-matrix-1.json). Use the
+[archive restore command](../README.md#restore-m1b-benchmarks) with
+`--rescore` to verify the saved predictions and page hashes. The
+`paddle-matrix-1` directory contains the review HTML, raw outputs, scores,
+source crops, model checksums, package versions and fresh inference commands.
+Weights are external. Exclude the five additional Accounting pages from
+future held-out evaluations.

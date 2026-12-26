@@ -491,6 +491,27 @@ class RoutingTests(TestCase):
         self.assertEqual(values[0][0], "shift up units")
         self.assertEqual(len(self.blocks), 1)
 
+    def test_layout_formula_classes_preserve_native(self):
+        from adaptive import layout_task
+
+        self.assertIsNone(layout_task("formula_number"))
+        self.page.chars = [{"text": "∑"}]
+
+        def detect(_image):
+            for i, label in enumerate(("formula", "display_formula", "inline_formula")):
+                yield label, (10, i * 20, 70, i * 20 + 15), "", 0.9
+
+        def read(image):
+            yield "equation", (0, 0, *image.size), "x=1", None
+
+        engine = Specialists(
+            {"layout": ("layout", lambda: detect), "formula": ("reader", lambda: read)}
+        )
+        events = route_regions(self.page, self.blocks, [], engine, self.warnings)
+        self.assertEqual([e["task"] for e in events], ["layout"] + ["formula"] * 3)
+        self.assertEqual(self.blocks[0]["content"], "Original")
+        self.assertTrue(all(b["review"] for b in self.blocks[1:]))
+
     def test_layout_dispatch_and_missing_specialist(self):
         self.page.chars = [{"text": "∑"}]
 

@@ -43,6 +43,7 @@ def unpack(out):
         "reserve-1",
         "verification-1",
         "formula-audit-1",
+        "paddle-matrix-1",
     ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
@@ -151,6 +152,26 @@ def rescore(out):
     ).read_bytes():
         raise ValueError("Formula audit differs from published scores")
     print("Verified formula audit and fresh crop predictions.")
+    matrix = out / "paddle-matrix-1"
+    scored = out / "matrix-replay"
+    subprocess.run(
+        [
+            sys.executable,
+            ROOT / "crates/document/paddle_matrix.py",
+            out,
+            matrix,
+            scored,
+        ],
+        check=True,
+    )
+    for name in ("summary.json", "scores.json"):
+        if (scored / name).read_bytes() != (matrix / name).read_bytes():
+            raise ValueError(f"Paddle matrix differs from {name}")
+    if (scored / "summary.json").read_bytes() != (
+        ROOT / "docs/results/m1b-paddle-matrix-1.json"
+    ).read_bytes():
+        raise ValueError("Paddle matrix differs from published scores")
+    print("Verified Paddle matrix and individual recognition scores.")
 
 
 if __name__ == "__main__":
@@ -159,7 +180,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--rescore",
         action="store_true",
-        help="Check frozen and reserve scores with the extraction environment",
+        help="Check all archived M1b scores with the extraction environment",
     )
     args = parser.parse_args()
     output = args.destination

@@ -61,6 +61,12 @@ as the default while evaluating adaptive routing.
   and retain the original scores. Nine skipped checks returned identical text.
 - [x] **Compare crops with full source expressions.** [Audit 41 regions and eight fresh examples](docs/evaluation.md#formula-source-audit)
   with AI drafts and test eight manual crop expansions.
+- [x] **Compare PaddleOCR configurations.** [Separate layout and recognition](docs/evaluation.md#paddleocr-model-and-parameter-matrix)
+  on the same inputs. Compare thresholds, NMS, horizontal padding, DPI,
+  three FormulaNet sizes and two text recognizers.
+- [ ] **Validate financial routing on new pages.** Compare native text with
+  PP-OCRv5 on amounts, negatives, percentages, decimal separators and currencies.
+  Include scans without a usable text layer. Keep both readings on disagreement.
 - [ ] **Test automatic crop expansion.** Detect missing units and operators using
   nearby source text or ink. Measure extra prose and incorrect joins on new pages.
   Preserve native currency expressions and flag conflicting readings.

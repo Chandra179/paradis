@@ -509,3 +509,14 @@ Both models lost the dollar sign in two fresh inline calculations that native
 text preserved. Next, compare automatic boundary expansion against the
 original crops on new pages. Check missing units, operators and prose leakage.
 Keep M1b open pending independent review. Native remains the default.
+
+### M1b · PaddleOCR selection and tuning
+
+The [CPU matrix](evaluation.md#paddleocr-model-and-parameter-matrix) found
+a task-specific difference. PP-OCRv5 Mobile matched seven currency examples
+at 216 DPI. FormulaNet S, M and L missed the dollar sign in both shared
+examples. A lower threshold recovered one low-confidence calculation but
+nearly doubled proposal volume. Retain native text, the current model defaults
+and review status. Test Mobile on independently selected financial pages
+with missing native text before changing routing. Compare Medium with the
+current verifier on longer equations and check disagreements visually.

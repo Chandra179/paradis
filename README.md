@@ -110,6 +110,8 @@ Open `../m1b/reports/M1b-comparison.html` for the comparison or
 `../m1b/reports/M1b-review.html` for the reference pages.
 Open `../m1b/reserve-1/review.html` for the ten-page pilot. Independent reviewers
 should receive only `../m1b/reserve-1/blind-review.zip` before labeling.
+Open `../m1b/paddle-matrix-1/review.html` for the [PaddleOCR comparison](docs/evaluation.md#paddleocr-model-and-parameter-matrix).
+The adjacent `REPRODUCE.txt` covers fresh inference.
 See the [archive inventory and limitations](docs/evaluation.md#m1b-evidence-archive).
 
 ## Project guide
