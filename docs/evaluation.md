@@ -1067,3 +1067,51 @@ OMP_THREAD_LIMIT=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
   PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True python crates/document/verification_trial.py \
   ../m1b ../verification-new --models MODEL_DIRECTORY
 ```
+
+### Formula source audit
+
+[Results](results/m1b-formula-audit-1.json) cover OpenStax PDF page numbers.
+Reserve readings are retrospective visual AI drafts with access to earlier
+predictions. Fresh crop labels preceded inference. We then inspected adjacent
+text and recorded missing terms separately. These are development diagnostics.
+No independent human labels or whole-page recall estimates are available.
+
+| Compared with full source | Strict | Presentation |
+| --- | ---: | ---: |
+| Reserve small model | 10/41 | 17/41 |
+| Original selection | 9/41 | 21/41 |
+| Revised selection | 9/41 | 24/41 |
+| Revised selection excluding six incomplete crops | 9/35 | 24/35 |
+| Fresh Physics selection | 0/6 | 4/6 |
+| Fresh Accounting manual selection | 0/2 | 0/2 |
+
+Use the existing strict and presentation scorers. Presentation comparison
+preserves operators and grouping. Array wrappers or named function formatting
+can still cause mismatches. Seven reserve presentation mismatches bypassed
+verification. One dropped the division in the wave speed on Physics p. 771.
+The crops on p. 713 omitted Pa and two metre units. Three others cut into
+a variable, a subscripted term or a sine expression on pp. 776–777.
+
+PP-DocLayout_plus-L found 33 formula regions on Physics pp. 778–780. We
+selected six to test subscripts and simple expressions. The revised rule
+requested one check. All six matched the visible crops after normalization.
+Two p. 779 boxes excluded the preceding tangent operator. Both FormulaNet
+models reproduced the incomplete expressions. No formula regions were
+returned on Accounting pp. 696, 699, 701–703. We manually cropped two inline
+calculations on pp. 696 and 701. Both models corrupted both dollar signs.
+Native PDF text retained $400 × 1.5% and $12,000 × 2%. The manual calls
+used no layout score and measure recognition only.
+
+We ran both models on all eight fresh examples for comparison. The selective
+choice was replayed from those predictions. Concurrent CPU timings are
+unsuitable for speed comparisons. Manually expanding eight incomplete boxes
+raised small-model presentation matches from 0/8 to 4/8. Three additional
+retries recovered the functions using operatorname notation. One metre unit
+remained malformed. No automatic expansion rule was deployed.
+
+[Restore with --rescore](../README.md#restore-m1b-benchmarks) to check the
+published scores, fresh PDF crops and prediction hashes. The formula-audit-1
+archive includes the raw predictions, crop coordinates at 216 dpi, labels,
+a review page and a blind packet with 49 original and context image pairs.
+Keep human readings separate from the AI drafts. Exclude these pages from
+future held-out evaluation.

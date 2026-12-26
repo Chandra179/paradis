@@ -42,6 +42,7 @@ def unpack(out):
         "dev-3-input",
         "reserve-1",
         "verification-1",
+        "formula-audit-1",
     ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
@@ -130,6 +131,26 @@ def rescore(out):
     ).read_bytes():
         raise ValueError("Formula replay differs from published scores")
     print("Verified formula replay and individual decisions.")
+    audit = out / "formula-audit-1"
+    checked = out / "audit-replay"
+    subprocess.run(
+        [
+            sys.executable,
+            ROOT / "crates/document/formula_audit.py",
+            out,
+            audit,
+            checked,
+        ],
+        check=True,
+    )
+    for name in ("summary.json", "records.json"):
+        if (checked / name).read_bytes() != (audit / name).read_bytes():
+            raise ValueError(f"Formula audit differs from {name}")
+    if (checked / "summary.json").read_bytes() != (
+        ROOT / "docs/results/m1b-formula-audit-1.json"
+    ).read_bytes():
+        raise ValueError("Formula audit differs from published scores")
+    print("Verified formula audit and fresh crop predictions.")
 
 
 if __name__ == "__main__":

@@ -102,6 +102,9 @@ Add `--rescore` in the extraction environment to compare the three frozen
 runs, three reserve pilot runs and the selective formula replay with their
 published scores without loading OCR models. Open
 `../m1b/verification-1/review.html` to inspect all 41 formula crops.
+For the [source audit](docs/evaluation.md#formula-source-audit), open
+`../m1b/formula-audit-1/review.html`. Give reviewers only the adjacent
+`blind-review.zip` before they label the crops.
 
 Open `../m1b/reports/M1b-comparison.html` for the comparison or
 `../m1b/reports/M1b-review.html` for the reference pages.

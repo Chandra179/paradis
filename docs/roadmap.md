@@ -499,3 +499,13 @@ both dollar signs with section signs. Keep native extraction as the default
 and all specialist equations under review. Next, obtain blind readings of
 all 41 crops and test currency, scripts and simple expressions on fresh pages
 before drawing conclusions about accuracy or end-to-end speed.
+
+### M1b · Source context and formula boundaries
+
+The [source audit](evaluation.md#formula-source-audit) found six incomplete
+reserve regions and two fresh regions missing the tangent operator.
+Selective verification improved presentation matches from 21 to 24 of 41.
+Both models lost the dollar sign in two fresh inline calculations that native
+text preserved. Next, compare automatic boundary expansion against the
+original crops on new pages. Check missing units, operators and prose leakage.
+Keep M1b open pending independent review. Native remains the default.

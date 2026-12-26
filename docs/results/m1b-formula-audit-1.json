@@ -1,0 +1,113 @@
+{
+  "scope": "Visual AI drafts. Fresh crop targets preceded inference. Wider source readings and reserve audit are retrospective. No human review.",
+  "reserve_vs_source": {
+    "count": 41,
+    "checks": 21,
+    "small": {
+      "strict": 10,
+      "presentation": 17
+    },
+    "before": {
+      "strict": 9,
+      "presentation": 21
+    },
+    "after": {
+      "strict": 9,
+      "presentation": 24
+    },
+    "unchecked_mismatches": 7
+  },
+  "expanded_vs_source": {
+    "count": 8,
+    "small": {
+      "strict": 0,
+      "presentation": 0
+    },
+    "wide": {
+      "strict": 1,
+      "presentation": 4
+    }
+  },
+  "reserve_excluding_clipped": {
+    "count": 35,
+    "checks": 17,
+    "small": {
+      "strict": 10,
+      "presentation": 17
+    },
+    "before": {
+      "strict": 9,
+      "presentation": 21
+    },
+    "after": {
+      "strict": 9,
+      "presentation": 24
+    },
+    "unchecked_mismatches": 5
+  },
+  "fresh_pages": {
+    "principles-financial-accounting": [
+      696,
+      699,
+      701,
+      702,
+      703
+    ],
+    "university-physics-volume-1": [
+      778,
+      779,
+      780
+    ]
+  },
+  "fresh_detected": {
+    "count": 6,
+    "checks": 1,
+    "small": {
+      "strict": 0,
+      "presentation": 6
+    },
+    "large": {
+      "strict": 0,
+      "presentation": 5
+    },
+    "selected": {
+      "strict": 0,
+      "presentation": 6
+    },
+    "unchecked_mismatches": 0
+  },
+  "fresh_manual": {
+    "count": 2,
+    "checks": 0,
+    "small": {
+      "strict": 0,
+      "presentation": 0
+    },
+    "large": {
+      "strict": 0,
+      "presentation": 0
+    },
+    "selected": {
+      "strict": 0,
+      "presentation": 0
+    },
+    "unchecked_mismatches": 2
+  },
+  "fresh_detected_vs_source": {
+    "count": 6,
+    "checks": 1,
+    "small": {
+      "strict": 0,
+      "presentation": 4
+    },
+    "large": {
+      "strict": 0,
+      "presentation": 3
+    },
+    "selected": {
+      "strict": 0,
+      "presentation": 4
+    },
+    "unchecked_mismatches": 2
+  }
+}

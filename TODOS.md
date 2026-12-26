@@ -59,6 +59,11 @@ as the default while evaluating adaptive routing.
   and replay selective verification on the same draft crops.
 - [x] **Replay selective verification.** [Compare 41 formula regions](docs/evaluation.md#selective-formula-replay)
   and retain the original scores. Nine skipped checks returned identical text.
+- [x] **Compare crops with full source expressions.** [Audit 41 regions and eight fresh examples](docs/evaluation.md#formula-source-audit)
+  with AI drafts and test eight manual crop expansions.
+- [ ] **Test automatic crop expansion.** Detect missing units and operators using
+  nearby source text or ink. Measure extra prose and incorrect joins on new pages.
+  Preserve native currency expressions and flag conflicting readings.
 - [ ] **Audit selective verification independently.** Check the reserve pilot against
   blind human readings of all 41 crops, including currency signs. Count truncation and subscript
   errors missed by verification, changes in correctness and CPU time.
