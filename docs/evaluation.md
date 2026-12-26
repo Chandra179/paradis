@@ -171,6 +171,50 @@ separately from measured full-book times. Compare eligible strategies on
 coverage and accuracy first, then runtime and memory. Record why the selected
 strategy won and which content still requires review.
 
+### Native row recovery
+
+**Review only.** The [adaptive worker](../crates/document/native_rows.py)
+checks for a single merged multiline body below a ruled band of distinct
+year headers. It groups native words by vertical position and assigns
+values using the horizontal bounds of those headers. Each year must
+have at least three numeric observations. A crossing value, conflicting
+amounts in one cell or missing label can prevent replacement. The original
+grid remains in the routing decision. The CLI's native mode is unchanged.
+
+**Federal Reserve results.** [Placement scores](results/m1b-native-rows-1-scores.json)
+use the [same matching rules](#selective-table-retries) on physical pages
+6 and 7 of the 2024 and 2023 reports and two more pages of the
+[2022 report](https://www.federalreserve.gov/aboutthefed/files/combinedfinstmt2022.pdf).
+Each target requires a unique row, year and exact amount. The
+reports share a layout and some fiscal years. Labels were transcribed
+by AI and need independent human review.
+
+| Source | Original native grid | Adaptive with native words | Adaptive on image-only copies |
+| --- | ---: | ---: | ---: |
+| 2024 and 2023 | 0/16 | 16/16 | 4/16 |
+| 2022 after revision | 0/10 | 10/10 | 0/10 |
+
+The first 2022 run matched 4/10. A dollar sign followed by a dash made
+the parser reject the operations table. It now preserves the dash as
+printed and marks it for review. The revised 2022 scores include two
+parenthesized losses. That report is now development evidence. The
+image-only results show the limits of a method that relies on PDF words.
+OCR found 20/26 amount tokens. Five of six image-only grids lacked the
+year header despite the year tokens appearing in page text. The
+[50-page rerun](results/m1b-native-rows-1.json) preserved all category
+scores under both measurement versions, including 85/85 numeric positions
+on the accounting pages. No report cell was automatically accepted.
+
+**Audit.** The [replay](../crates/document/rows_trial.py) checks input and
+page hashes, rebuilds the text of every proposed cell from its recorded
+sources, reads sampled row names, years and amounts back from the saved
+PDF coordinates using PDFium, and checks the year, printed dollar symbol and millions scale
+for both value columns on each recovered report page. Currency symbols
+are column observations. A dollar symbol alone does not identify a currency
+code. The worker does not multiply values by the scale or infer zeroes.
+Physical text lines remain separate, including section headings and
+wrapped labels. The sample does not validate every row in these statements.
+
 ### Selective table retries
 
 **M1b remains open.** [Benchmark V2](results/m1b-retry-1.json) reran on
@@ -521,6 +565,7 @@ The files in `benchmarks/m1b` are stored directly in Git with pieces capped at
 | `runs/` | Original extraction outputs, exploratory probes, source subsets and diagnostics. Historical test logs, failures and detailed scores are under `checks/`. |
 | `candidate-2/` | Rebuilt review packet with 50 verified PNGs and blank annotations |
 | `dev-3-input/` | Rebuilt development subset and manifest. All 50 rendered page hashes match. |
+| `native-rows-1/` | Financial report source comparisons, initial 2022 failure, new PDF, paired subsets and 50-page V2 replay |
 | `retry-1/` | Selective OCR trials, paired report inputs, model checks, review PDF and V2 replay |
 | `geometry-1/` | Fifty-page rerun, ten raw Paddle crop predictions, grid comparisons, source review HTML and model hashes |
 | `benchmark-v2/` | Paired scores, per-page trace records, fresh CPU predictions, review HTML and replay commands |

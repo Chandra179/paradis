@@ -154,6 +154,19 @@ Read `summary.json` for aggregate counts and `pages.json` for the page
 hashes, block IDs and measurements. The restored `benchmark-v2/REPRODUCE.txt`
 includes fresh extraction commands. Paddle results are archived predictions.
 
+For [native row recovery](docs/evaluation.md#native-row-recovery), open
+`../m1b/native-rows-1/report.pdf` for the six financial statement pages.
+Use `--mode adaptive` to enable recovery. On a recovered table,
+`word_sources` parallels `content` and records PDF coordinates in points
+from the top left of the displayed page. Headers use cell bounds.
+`financial_columns` describes the value columns after the row label.
+Follow `decision` to the archived `prior_grid` in the same page JSON.
+To replay the report checks, run
+
+```bash
+python crates/document/rows_trial.py ../m1b ../m1b/native-rows-1
+```
+
 For the [selective retry trial](docs/evaluation.md#selective-table-retries),
 open `../m1b/retry-1/review.pdf` for the accounting grids or
 `../m1b/retry-1/review.html` for all 50 pages. The `fresh/` directory

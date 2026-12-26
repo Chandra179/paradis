@@ -1,0 +1,26 @@
+Frozen overlap with candidate: [('principles-financial-accounting', 264), ('principles-financial-accounting', 318)]
+Frozen overlap with development: [('principles-financial-accounting', 637), ('principles-financial-accounting', 640), ('principles-financial-accounting', 712)]
+Checked 10 reserve pages against all three sets.
+Verified frozen native score.
+Verified frozen adaptive score.
+Verified frozen paddle score.
+Verified frozen exit-1-native score.
+Verified frozen exit-1-adaptive score.
+Verified all five recovered page hashes and blocks against the clean run.
+Verified exit-1 source audit for both CPU configurations.
+Verified benchmark-v2 metrics and page diagnostics.
+Verified geometry-1 metrics and page diagnostics.
+Verified retry-1 metrics and page diagnostics.
+Verified native-rows-1 metrics and page diagnostics.
+Verified native row recovery, OCR comparison and word evidence.
+Verified selective retries and new report cells.
+Verified reserve pilot scores.
+Verified formula replay and individual decisions.
+Verified formula audit and fresh crop predictions.
+Verified Paddle matrix and individual recognition scores.
+Verified routing pilot and individual recognition scores.
+Verified CDC chart and math formatting diagnostics.
+Verified bars-1 vector bar associations and values.
+Verified bar-types-1 vector bar associations and values.
+Verified bar-types-1/first vector bar associations and values.
+Verified chart-to-table reconciliation.

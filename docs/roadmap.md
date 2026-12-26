@@ -4,6 +4,13 @@
 See the [M1b checklist](../TODOS.md) for next steps and the
 [architecture](architecture.md) for crate boundaries.
 
+## M1b recovery of financial statement rows
+
+**Blocked.** [Adaptive native row recovery](evaluation.md#native-row-recovery)
+matched 26/26 sampled cells across three related reports after revision.
+Image-only copies matched 4/26. Evaluate year headings and row alignment
+on scans and check other publishers before changing the default.
+
 ## M1b selective table retries
 
 **Blocked.** [Selective retries](evaluation.md#selective-table-retries)

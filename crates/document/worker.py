@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     )
     from bars import page_inventory, vector_bars  # noqa: TC004
     from charts import chart_blocks  # noqa: TC004
+    from native_rows import recover_native_rows  # noqa: TC004
     from table_geometry import geometry_tables  # noqa: TC004
 
 MOBILE = {
@@ -207,6 +208,7 @@ def extract(page, engine, pdf_page):
         decisions = route_regions(
             crop, blocks, tables, engine, warnings, rendered, lines, geometry_tables
         )
+        recover_native_rows(crop, tables, blocks, decisions)
         link_sources(crop, blocks, pdf_page)
         vector_bars(crop, blocks, decisions, warnings)
         if ocr == "tesseract":

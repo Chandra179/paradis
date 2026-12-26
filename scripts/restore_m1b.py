@@ -54,6 +54,7 @@ def unpack(out):
         "benchmark-v2",
         "geometry-1",
         "retry-1",
+        "native-rows-1",
     ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
@@ -69,7 +70,13 @@ def unpack(out):
         for mode in ("native", "adaptive", "paddle"):
             shutil.copyfile(pdf, runs / f"m1b-{mode}" / pdf.stem / "source.pdf")
         for mode in ("native", "adaptive"):
-            for trial in ("exit-1", "benchmark-v2", "geometry-1", "retry-1"):
+            for trial in (
+                "exit-1",
+                "benchmark-v2",
+                "geometry-1",
+                "retry-1",
+                "native-rows-1",
+            ):
                 shutil.copyfile(pdf, out / trial / mode / pdf.stem / "source.pdf")
     shutil.copyfile(
         runs / "m1b-inputs/calculus-volume-1.pdf", out / "exit-1/resumed/source.pdf"
@@ -148,7 +155,7 @@ def rescore(out):
     if recount != (out / "source-check-1/results.json").read_bytes():
         raise ValueError("Source audit differs from archived recount")
     print("Verified exit-1 source audit for both CPU configurations.")
-    for label in ("benchmark-v2", "geometry-1", "retry-1"):
+    for label in ("benchmark-v2", "geometry-1", "retry-1", "native-rows-1"):
         trial = out / label
         scored = out / (label + "-replay")
         scripts = ["benchmark_v2.py"]
@@ -171,6 +178,16 @@ def rescore(out):
                 ).read_bytes():
                     raise ValueError(f"{label} differs from published {name}")
         print(f"Verified {label} metrics and page diagnostics.")
+    trial = out / "native-rows-1"
+    rows = subprocess.check_output(
+        [sys.executable, ROOT / "crates/document/rows_trial.py", out, trial]
+    )
+    if (
+        rows != (trial / "scores.json").read_bytes()
+        or rows != (ROOT / "docs/results/m1b-native-rows-1-scores.json").read_bytes()
+    ):
+        raise ValueError("Native row evidence differs from saved scores")
+    print("Verified native row recovery, OCR comparison and word evidence.")
     trial = out / "retry-1"
     retry = subprocess.check_output(
         [sys.executable, ROOT / "crates/document/retry_trial.py", out, trial]

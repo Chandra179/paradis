@@ -20,6 +20,8 @@ const WORKER: &str = concat!(
     "\n",
     include_str!("../bars.py"),
     "\n",
+    include_str!("../native_rows.py"),
+    "\n",
     include_str!("../table_geometry.py"),
     "\n",
     include_str!("../worker.py")

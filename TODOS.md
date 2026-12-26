@@ -19,9 +19,13 @@ these items in order. Keep native as the default.
   then rerun adaptive extraction without supplied regions.
 - [x] **[Validate and retry table OCR](docs/evaluation.md#selective-table-retries).**
   Rerun V2, check both physics decoys and test two new financial reports.
-- [ ] **DOC-002 · Recover collapsed native grids.** Detect multiline body
+- [x] **DOC-002 · [Recover collapsed native grids](docs/evaluation.md#native-row-recovery).** Detect multiline body
   cells, recover rows from word positions and require correct year, unit
   and row identity. Use the archived Federal Reserve failures for regression.
+- [ ] **DOC-002 · Reconstruct year columns on image-only pages.**
+  Investigate the 22 missed report associations. Check whether each word
+  was recognized, linked to its row and placed under its printed year.
+  Validate wrapped labels and use new sources for generalization checks.
 - [ ] **DOC-002 · Verify V2 independently.** Check the revised order,
   tiny markers, caption identity, signed cells and axis labels against
   new examples including nearby decoys. Check unseen tables from another
