@@ -35,7 +35,7 @@ def restore_files(out):
 
 
 def unpack(out):
-    for name in ("reports", "runs", "candidate-2", "dev-3-input"):
+    for name in ("reports", "runs", "candidate-2", "dev-3-input", "reserve-1"):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
     runs = out / "runs"
@@ -97,6 +97,16 @@ def rescore(out):
         if json.loads(result) != json.loads(expected.read_bytes()):
             raise ValueError(f"Aggregate differs from {expected}")
         print(f"Verified frozen {mode} score.")
+    pilot = out / "reserve-1"
+    subprocess.run(
+        [sys.executable, ROOT / "crates/document/reserve.py", pilot, out], check=True
+    )
+    expected = ROOT / "docs/results/m1b-reserve-1.json"
+    if json.loads((pilot / "summary.json").read_bytes()) != json.loads(
+        expected.read_bytes()
+    ):
+        raise ValueError(f"Aggregate differs from {expected}")
+    print("Verified reserve pilot scores.")
 
 
 if __name__ == "__main__":
@@ -105,7 +115,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--rescore",
         action="store_true",
-        help="Check the three frozen scores with the extraction environment",
+        help="Check frozen and reserve scores with the extraction environment",
     )
     args = parser.parse_args()
     output = args.destination

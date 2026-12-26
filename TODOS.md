@@ -17,9 +17,11 @@ as the default while evaluating adaptive routing.
 - [x] **Rebuild the development benchmark.** Verify [50 development pages](docs/results/m1b-dev-3.json)
   and [rescore both CPU baselines](docs/evaluation.md#fresh-openstax-development-benchmark)
   from the private M1b-dev-3.zip archive. Keep frozen m1b-1 results separate.
+- [x] **Evaluate the ten reserve pages.** [Check three CPU runs](docs/evaluation.md#ten-page-reserve-pilot)
+  against visual AI drafts. Exclude these pages from future held-out sets.
 - [ ] **Obtain independent review.** Check the draft labels, especially the
-  PDFium-derived text, chart series and signs. Review the ten reserve pages
-  before selecting an independent evaluation set. Exclude all development
+  PDFium-derived text, chart series and signs. Collect separate human labels
+  using the prediction-free packet. Select fresh evaluation pages. Exclude all development
   pages and record the reviewed labels and provenance.
 - [ ] **Complete the page review.** Check remaining text, reading order and
   unlabeled regions against the PDF. Record independent human corrections
@@ -55,6 +57,9 @@ as the default while evaluating adaptive routing.
   on all ten development equations. Preserve the strict scorer.
 - [x] **Compare FormulaNet S and L.** [Measure prediction time and mismatches](docs/results/m1b-dev-3-formulas.json)
   and replay selective verification on the same draft crops.
+- [ ] **Audit selective verification.** Replay the reserve pilot against
+  independently checked crops. Count truncated expressions and subscript
+  errors missed by verification, changes in correctness and CPU time.
 - [ ] **Compare formula models.** Test more lightweight models and a small
   model with selective large-model verification. Count wrong expressions that
   bypass verification, including the known error on `cf(x)` and empty

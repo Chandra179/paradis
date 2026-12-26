@@ -185,6 +185,7 @@ The files in `benchmarks/m1b` are stored directly in Git with pieces capped at
 | `runs/` | Original extraction outputs, exploratory probes, source subsets and diagnostics. Historical test logs, failures and detailed scores are under `checks/`. |
 | `candidate-2/` | Rebuilt review packet with 50 verified PNGs and blank annotations |
 | `dev-3-input/` | Rebuilt development subset and manifest. All 50 rendered page hashes match. |
+| `reserve-1/` | Ten-page pilot, AI drafts, prediction-free review ZIP, three CPU runs, logs, page scores and HTML comparison |
 
 The [published results](results/m1b-dev-3-scores.json) remain in `docs/results/`.
 The original development ZIPs for dev-3, recovery, formulas, charts, linked,
@@ -553,8 +554,8 @@ boundaries and test pages with actual spanning tables and footnotes next.
 Principles of Financial Accounting, University Physics Volume 1 and Calculus
 Volume 1. All 50 are development data. The selection excludes the earlier
 candidate packet and known development pages. Accounting PDF pages 637, 640 and 712
-also occur in m1b-1. Ten additional candidate pages are
-reserved and unscored. Check their suitability before independent labeling.
+also occur in m1b-1. Ten pages reserved at that time now form the separate
+[reserve pilot](#ten-page-reserve-pilot).
 
 The private archive `M1b-dev-3.zip` contains `labels.json`, the source subset,
 per-page predictions, scores and timings. It was unavailable for the
@@ -972,3 +973,53 @@ python crates/document/fresh.py "$p/labels.json" "$p/sections"
 python crates/document/order_audit.py "$p/labels.json" "$p/sections"
 python crates/document/source_audit.py "$p/labels.json" "$p/sections" "$p/selected" "$p/inline-labels.json"
 ```
+
+### Ten-page reserve pilot
+
+The [pilot scores](results/m1b-reserve-1.json) cover one target per page.
+The ten book and PDF page pairs are distinct from the frozen, candidate,
+dev-3, exploratory and four-page inputs. Each original page and its subset
+copy matched at 144 dpi. A visual AI draft was recorded from the source
+before extraction. These are now development pages. No independent human
+has confirmed the targets. Keep the original frozen scores separate.
+
+Use the [archive restore command](../README.md#restore-m1b-benchmarks)
+with `--rescore`. To recheck only this pilot after restoring into `../m1b`,
+run the following from the repository root in the extraction environment.
+
+```bash
+python crates/document/reserve.py ../m1b/reserve-1 ../m1b
+diff docs/results/m1b-reserve-1.json ../m1b/reserve-1/summary.json
+```
+
+For new predictions, copy only `input.pdf` and `labels.json` to a fresh
+directory and run `bash ../m1b/reserve-1/run.sh NEW_DIRECTORY MODEL_DIRECTORY`
+with the built CLI. The extractor reads only the PDF. Score that directory
+with `reserve.py` and retain the new results separately. Give independent
+reviewers only `blind-review.zip`, which contains the page images, tasks and
+blank annotations. Record disagreements separately from the pinned draft.
+
+The [frozen scoring policy](#reference-set-m1b-1) applies to these regions.
+Reading order uses four questions per column in one section on each page.
+The journal uses its ruled body as one row and scores the merged heading
+separately. Ratings use printed dashes. Plain-text caption math uses 1/8 for
+the stacked fraction. Physics p. 777 preserves the printed second term
+`y(x,t)` in solution step 2. No chart, footnote or negative financial value
+was selected. The results cannot establish full-page coverage or sign safety.
+
+All three CPU runs used the same PDF, one pass and a one-thread OpenMP
+limit. Paddle requested four threads and reported using one. Compare these
+page times only within this pilot. All times exclude initial process startup.
+
+The first two runs recovered 70/78 table cells. In the adaptive Paddle run
+the journal on Accounting p. 705 contributed seven more exact cells. Both
+600 amounts and the merged heading matched. An extra colon changed the
+account text. All 78 cells remained under review. On p. 767 the native
+ratings grid scored 52/52 and an overlapping specialist grid scored 31/52.
+The scorer uses the highest IoU and reports competing grids separately
+under `table_candidates`. It never selects a grid by its transcription score.
+
+On p. 697 the small formula model stopped after the interest rate digit
+and a dangling backslash. The fraction and result were missing. The model
+received the right region, but the verification rule did not escalate the
+incomplete prediction. It remained a review candidate.

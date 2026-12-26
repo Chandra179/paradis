@@ -1,0 +1,628 @@
+{
+  "scope": "Development only. One visual AI target per page before prediction. No human review.",
+  "version": "m1b-reserve-1",
+  "pilot_base": "ed6251d",
+  "labels_sha256": "39861b2a86f5c4c79bfc60e7f04023f98e0dce4457ed2398e1ecd8ddb166bfc0",
+  "input_sha256": "8385cfd77beb69d2b4e3b14ead0c5f1d15f2d02b9a53f4a978d5c553fc05551b",
+  "sources": {
+    "principles-financial-accounting": "a98ed7dcb92eec2bd70f32b150aa4f1d3140ad78bb1477e86a31682ec5ac31e5",
+    "university-physics-volume-1": "93652b69c43197d10dc83438b813b5f7515e61e7ea4336da8636ff902cb4aba8"
+  },
+  "pages": [
+    {
+      "book": "principles-financial-accounting",
+      "page": 697,
+      "kind": "equation"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 705,
+      "kind": "table"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 737,
+      "kind": "table"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 767,
+      "kind": "table"
+    },
+    {
+      "book": "principles-financial-accounting",
+      "page": 756,
+      "kind": "prose"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 712,
+      "kind": "columns"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 713,
+      "kind": "columns"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 771,
+      "kind": "diagram"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 776,
+      "kind": "equation"
+    },
+    {
+      "book": "university-physics-volume-1",
+      "page": 777,
+      "kind": "equation"
+    }
+  ],
+  "minimum_iou": 0.75,
+  "runs": {
+    "native": {
+      "worker": "0bd33e2599fe77be7ddbfb47042f2a457f98cf601f284ab88f3a3de720015765",
+      "categories": {
+        "equation": {
+          "units": 3,
+          "accepted": 0,
+          "review": 0,
+          "missed": 3,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 3
+        },
+        "table": {
+          "units": 78,
+          "accepted": 0,
+          "review": 70,
+          "missed": 8,
+          "correct": 70,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 3,
+          "merged_headers": [
+            false
+          ]
+        },
+        "prose": {
+          "units": 1,
+          "accepted": 1,
+          "review": 0,
+          "missed": 0,
+          "correct": 1,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 1
+        },
+        "columns": {
+          "units": 56,
+          "accepted": 9,
+          "review": 0,
+          "missed": 47,
+          "correct": 6,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 2
+        },
+        "diagram": {
+          "units": 1,
+          "accepted": 0,
+          "review": 0,
+          "missed": 1,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 1,
+          "localized": 1
+        }
+      },
+      "tests": {
+        "equation_coverage": {
+          "numerator": 0,
+          "denominator": 3,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "formula": {
+          "numerator": 0,
+          "denominator": 3,
+          "rate": 0.0,
+          "threshold": 0.95,
+          "status": "fail"
+        },
+        "table_coverage": {
+          "numerator": 0,
+          "denominator": 78,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "table_cell": {
+          "numerator": 70,
+          "denominator": 78,
+          "rate": 0.8974358974358975,
+          "threshold": 0.98,
+          "status": "fail"
+        },
+        "accepted_signs": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null,
+          "threshold": 1.0,
+          "status": "unmeasured"
+        },
+        "prose_coverage": {
+          "numerator": 1,
+          "denominator": 1,
+          "rate": 1.0,
+          "threshold": 0.9,
+          "status": "pass"
+        },
+        "prose_cer": {
+          "numerator": 0,
+          "denominator": 163,
+          "rate": 0.0,
+          "threshold": 0.01,
+          "status": "pass"
+        },
+        "columns_coverage": {
+          "numerator": 9,
+          "denominator": 56,
+          "rate": 0.16071428571428573,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "order_pair": {
+          "numerator": 6,
+          "denominator": 56,
+          "rate": 0.10714285714285714,
+          "threshold": 0.98,
+          "status": "fail"
+        },
+        "diagram_coverage": {
+          "numerator": 0,
+          "denominator": 1,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "caption_link": {
+          "numerator": 0,
+          "denominator": 1,
+          "rate": 0.0,
+          "threshold": 1.0,
+          "status": "fail"
+        }
+      },
+      "calls": {},
+      "benchmark": {
+        "load_seconds": 1.3991999992413184e-05,
+        "page_seconds": 2.1663703319999854,
+        "pages": 10,
+        "projected_500_page_seconds": 108.31851659999927,
+        "reused_pages": 0,
+        "seconds_per_page": 0.21663703319999855,
+        "worker_peak_rss_kib": 63820
+      },
+      "table_candidates": [
+        {
+          "page": 737,
+          "block": 35,
+          "method": "native",
+          "scored": true,
+          "correct": 18,
+          "cells": 18,
+          "extra": 0
+        },
+        {
+          "page": 767,
+          "block": 31,
+          "method": "native",
+          "scored": true,
+          "correct": 52,
+          "cells": 52,
+          "extra": 0
+        }
+      ],
+      "provider_seconds": {}
+    },
+    "tesseract": {
+      "worker": "0bd33e2599fe77be7ddbfb47042f2a457f98cf601f284ab88f3a3de720015765",
+      "categories": {
+        "equation": {
+          "units": 3,
+          "accepted": 0,
+          "review": 0,
+          "missed": 3,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 3
+        },
+        "table": {
+          "units": 78,
+          "accepted": 0,
+          "review": 70,
+          "missed": 8,
+          "correct": 70,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 3,
+          "merged_headers": [
+            false
+          ]
+        },
+        "prose": {
+          "units": 1,
+          "accepted": 1,
+          "review": 0,
+          "missed": 0,
+          "correct": 1,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 1
+        },
+        "columns": {
+          "units": 56,
+          "accepted": 56,
+          "review": 0,
+          "missed": 0,
+          "correct": 56,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 2
+        },
+        "diagram": {
+          "units": 1,
+          "accepted": 0,
+          "review": 1,
+          "missed": 0,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 1,
+          "localized": 1
+        }
+      },
+      "tests": {
+        "equation_coverage": {
+          "numerator": 0,
+          "denominator": 3,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "formula": {
+          "numerator": 0,
+          "denominator": 3,
+          "rate": 0.0,
+          "threshold": 0.95,
+          "status": "fail"
+        },
+        "table_coverage": {
+          "numerator": 0,
+          "denominator": 78,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "table_cell": {
+          "numerator": 70,
+          "denominator": 78,
+          "rate": 0.8974358974358975,
+          "threshold": 0.98,
+          "status": "fail"
+        },
+        "accepted_signs": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null,
+          "threshold": 1.0,
+          "status": "unmeasured"
+        },
+        "prose_coverage": {
+          "numerator": 1,
+          "denominator": 1,
+          "rate": 1.0,
+          "threshold": 0.9,
+          "status": "pass"
+        },
+        "prose_cer": {
+          "numerator": 0,
+          "denominator": 163,
+          "rate": 0.0,
+          "threshold": 0.01,
+          "status": "pass"
+        },
+        "columns_coverage": {
+          "numerator": 56,
+          "denominator": 56,
+          "rate": 1.0,
+          "threshold": 0.9,
+          "status": "pass"
+        },
+        "order_pair": {
+          "numerator": 56,
+          "denominator": 56,
+          "rate": 1.0,
+          "threshold": 0.98,
+          "status": "pass"
+        },
+        "diagram_coverage": {
+          "numerator": 0,
+          "denominator": 1,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "caption_link": {
+          "numerator": 0,
+          "denominator": 1,
+          "rate": 0.0,
+          "threshold": 1.0,
+          "status": "fail"
+        }
+      },
+      "calls": {
+        "ocr": 6,
+        "grid": 6
+      },
+      "benchmark": {
+        "load_seconds": 2.741200000855315e-05,
+        "page_seconds": 4.674152247999984,
+        "pages": 10,
+        "projected_500_page_seconds": 233.7076123999992,
+        "reused_pages": 0,
+        "routing": {
+          "cache_hits": 0,
+          "lazy_load_seconds": 4.4270000216783956e-06,
+          "outcomes": {
+            "candidate": 3,
+            "no new result": 9,
+            "unavailable": 3
+          }
+        },
+        "seconds_per_page": 0.4674152247999984,
+        "worker_peak_rss_kib": 119092
+      },
+      "table_candidates": [
+        {
+          "page": 737,
+          "block": 35,
+          "method": "native",
+          "scored": true,
+          "correct": 18,
+          "cells": 18,
+          "extra": 0
+        },
+        {
+          "page": 767,
+          "block": 31,
+          "method": "native",
+          "scored": true,
+          "correct": 52,
+          "cells": 52,
+          "extra": 0
+        }
+      ],
+      "provider_seconds": {
+        "ocr": 1.8685803000000192,
+        "grid": 0.02017523099993923
+      }
+    },
+    "selective": {
+      "worker": "0bd33e2599fe77be7ddbfb47042f2a457f98cf601f284ab88f3a3de720015765",
+      "categories": {
+        "equation": {
+          "units": 3,
+          "accepted": 0,
+          "review": 3,
+          "missed": 0,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 3
+        },
+        "table": {
+          "units": 78,
+          "accepted": 0,
+          "review": 78,
+          "missed": 0,
+          "correct": 77,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 3,
+          "merged_headers": [
+            true
+          ]
+        },
+        "prose": {
+          "units": 1,
+          "accepted": 1,
+          "review": 0,
+          "missed": 0,
+          "correct": 1,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 1
+        },
+        "columns": {
+          "units": 56,
+          "accepted": 56,
+          "review": 0,
+          "missed": 0,
+          "correct": 56,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 2
+        },
+        "diagram": {
+          "units": 1,
+          "accepted": 0,
+          "review": 1,
+          "missed": 0,
+          "correct": 0,
+          "signs": 0,
+          "signs_correct": 0,
+          "pages": 1,
+          "localized": 1
+        }
+      },
+      "tests": {
+        "equation_coverage": {
+          "numerator": 0,
+          "denominator": 3,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "formula": {
+          "numerator": 0,
+          "denominator": 3,
+          "rate": 0.0,
+          "threshold": 0.95,
+          "status": "fail"
+        },
+        "table_coverage": {
+          "numerator": 0,
+          "denominator": 78,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "table_cell": {
+          "numerator": 77,
+          "denominator": 78,
+          "rate": 0.9871794871794872,
+          "threshold": 0.98,
+          "status": "pass"
+        },
+        "accepted_signs": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null,
+          "threshold": 1.0,
+          "status": "unmeasured"
+        },
+        "prose_coverage": {
+          "numerator": 1,
+          "denominator": 1,
+          "rate": 1.0,
+          "threshold": 0.9,
+          "status": "pass"
+        },
+        "prose_cer": {
+          "numerator": 0,
+          "denominator": 163,
+          "rate": 0.0,
+          "threshold": 0.01,
+          "status": "pass"
+        },
+        "columns_coverage": {
+          "numerator": 56,
+          "denominator": 56,
+          "rate": 1.0,
+          "threshold": 0.9,
+          "status": "pass"
+        },
+        "order_pair": {
+          "numerator": 56,
+          "denominator": 56,
+          "rate": 1.0,
+          "threshold": 0.98,
+          "status": "pass"
+        },
+        "diagram_coverage": {
+          "numerator": 0,
+          "denominator": 1,
+          "rate": 0.0,
+          "threshold": 0.9,
+          "status": "fail"
+        },
+        "caption_link": {
+          "numerator": 0,
+          "denominator": 1,
+          "rate": 0.0,
+          "threshold": 1.0,
+          "status": "fail"
+        }
+      },
+      "calls": {
+        "ocr": 7,
+        "layout": 10,
+        "formula": 41,
+        "table": 3,
+        "verify_formula": 26
+      },
+      "benchmark": {
+        "load_seconds": 6.993599998850186e-05,
+        "page_seconds": 1289.427995509,
+        "pages": 10,
+        "projected_500_page_seconds": 64471.39977545,
+        "reused_pages": 0,
+        "routing": {
+          "cache_hits": 0,
+          "lazy_load_seconds": 36.07490031800006,
+          "outcomes": {
+            "candidate": 83,
+            "native retained": 1,
+            "no new result": 3,
+            "unavailable": 1
+          }
+        },
+        "seconds_per_page": 128.94279955090002,
+        "worker_peak_rss_kib": 4381820
+      },
+      "table_candidates": [
+        {
+          "page": 705,
+          "block": 56,
+          "method": "specialist",
+          "scored": true,
+          "correct": 7,
+          "cells": 8,
+          "extra": 0
+        },
+        {
+          "page": 737,
+          "block": 35,
+          "method": "native",
+          "scored": true,
+          "correct": 18,
+          "cells": 18,
+          "extra": 0
+        },
+        {
+          "page": 767,
+          "block": 31,
+          "method": "native",
+          "scored": true,
+          "correct": 52,
+          "cells": 52,
+          "extra": 0
+        },
+        {
+          "page": 767,
+          "block": 32,
+          "method": "specialist",
+          "scored": false,
+          "correct": 31,
+          "cells": 52,
+          "extra": 0
+        }
+      ],
+      "provider_seconds": {
+        "ocr": 62.267882322999924,
+        "layout": 98.85726476200006,
+        "formula": 95.45392353500125,
+        "table": 139.47988469299992,
+        "verify_formula": 890.4949156150003
+      }
+    }
+  }
+}

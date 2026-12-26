@@ -98,11 +98,13 @@ the input. No API key or database is needed.
 Run `python3 scripts/restore_m1b.py ../m1b` with Python 3.11+ and a new
 destination. The script joins split files, verifies [SHA-256 checksums](benchmarks/m1b/SHA256SUMS)
 and ZIP contents, restores run directories and checks page overlap.
-Add `--rescore` in the extraction environment to compare all three frozen
-runs with the published scores without loading OCR models.
+Add `--rescore` in the extraction environment to compare the three frozen
+runs and three reserve pilot runs with their published scores without loading OCR models.
 
 Open `../m1b/reports/M1b-comparison.html` for the comparison or
 `../m1b/reports/M1b-review.html` for the reference pages.
+Open `../m1b/reserve-1/review.html` for the ten-page pilot. Independent reviewers
+should receive only `../m1b/reserve-1/blind-review.zip` before labeling.
 See the [archive inventory and limitations](docs/evaluation.md#m1b-evidence-archive).
 
 ## Project guide

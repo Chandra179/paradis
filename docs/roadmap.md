@@ -467,3 +467,28 @@ Keep native as the default. The next comparison should test independent
 pages for unsafe table skips, incorrect inline symbols, section boundaries
 and chart labels. Repeat the seven CPU configurations on the same inputs
 and report verification misses separately. Keep M1b open.
+
+### M1b · Ten-page reserve pilot
+
+The [three CPU runs](results/m1b-reserve-1.json) use one visual AI draft per
+page. These ten pages now belong to development. No human review has been
+recorded. Keep native as the default and M1b open.
+
+| Mode | Page time | Correct cells | Correct order pairs | Exact equations | Exact caption links |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Native | 2.17 s | 70/78 | 6/56 | 0/3 | 0/1 |
+| Adaptive Tesseract | 4.67 s | 70/78 | 56/56 | 0/3 | 0/1 |
+| Adaptive Paddle with selective verification | 1,289.43 s | 77/78 | 56/56 | 0/3 | 0/1 |
+
+All three matched the selected prose. All matched cells require review.
+Native missed 47 order pairs and reversed three. Both adaptive modes linked
+the correct diagram but omitted the inline time expressions from its caption.
+Paddle localized all three equations. Physics p. 776 matched after notation
+normalization. On p. 777 the first subscript 1 was read as a parallel symbol.
+The Accounting p. 697 result was truncated.
+
+The 26 large-model checks used 890.49 s, about 69% of Paddle page time.
+None of the three scored equations triggered a large-model check.
+Next, test whether verification catches incomplete LaTeX and incorrect
+subscripts, measuring both wrong results that bypass checks and the cost
+of unnecessary checks. Retain the [original scores](evaluation.md#ten-page-reserve-pilot).

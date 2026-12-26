@@ -15,7 +15,7 @@ from score import read_page, score_target, summarize
 
 VERSION = "m1b-dev-3"
 LABELS = "ae115ceb10594dce0918471d895141fddc36645a49941932aa5b5b85628f75e1"
-# Unscored reserve. Confirm category suitability before independent review.
+# Excluded from dev-3. Now used in the separate reserve pilot.
 RESERVE = {
     "principles-financial-accounting": [697, 705, 737, 767, 756],
     "university-physics-volume-1": [712, 713, 771, 776, 777],
