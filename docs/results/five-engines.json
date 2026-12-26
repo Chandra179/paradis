@@ -1,0 +1,420 @@
+{
+  "complete": false,
+  "paired_crops": 20,
+  "target_crops": 400,
+  "unimer": {
+    "dataset_sha256": "9bf370b8cac868fee84835f40dec26c477430611253e3feb681356a8149a3a90",
+    "sample_sha256": "eb7762e1e6c0f1b0ce2d50ed41002abeb3335c653a4f41fe1a8cb4a91e64f091",
+    "layout_iou": 0.5,
+    "engines": {
+      "pp-structure": {
+        "spe": {
+          "crops": 5,
+          "equation_labels": 0,
+          "latex_exact": 2,
+          "latex_exact_despite_missed_label": 2,
+          "latex_mean_normalized_edit_distance": 0.086806,
+          "exact_or_verified": 2,
+          "inconclusive": 3
+        },
+        "sce": {
+          "crops": 5,
+          "equation_labels": 0,
+          "latex_exact": 2,
+          "latex_exact_despite_missed_label": 2,
+          "latex_mean_normalized_edit_distance": 0.370425,
+          "exact_or_verified": 2,
+          "inconclusive": 2
+        },
+        "hwe": {
+          "crops": 5,
+          "equation_labels": 0,
+          "latex_exact": 2,
+          "latex_exact_despite_missed_label": 2,
+          "latex_mean_normalized_edit_distance": 0.031519,
+          "exact_or_verified": 2,
+          "inconclusive": 1
+        },
+        "cpe": {
+          "crops": 5,
+          "equation_labels": 3,
+          "latex_exact": 1,
+          "latex_exact_despite_missed_label": 1,
+          "latex_mean_normalized_edit_distance": 0.066969,
+          "exact_or_verified": 1,
+          "inconclusive": 4
+        },
+        "all": {
+          "crops": 20,
+          "equation_labels": 3,
+          "latex_exact": 7,
+          "latex_exact_despite_missed_label": 7,
+          "latex_mean_normalized_edit_distance": 0.13893,
+          "exact_or_verified": 7,
+          "inconclusive": 10
+        },
+        "mixed_layout": {
+          "pages": 5,
+          "matched": 15,
+          "false_positives": 2,
+          "missed": 5,
+          "precision": 0.882353,
+          "recall": 0.75
+        },
+        "resources": {
+          "timed_crops": 20,
+          "timed_sheets": 5,
+          "sheet_seconds": 66.777,
+          "crop_seconds": 1490.173,
+          "max_sampled_rss_kib": 1605900
+        }
+      },
+      "paddleocr-vl": {
+        "spe": {
+          "crops": 5,
+          "equation_labels": 0,
+          "latex_exact": 3,
+          "latex_exact_despite_missed_label": 3,
+          "latex_mean_normalized_edit_distance": 0.039584,
+          "exact_or_verified": 3,
+          "inconclusive": 2
+        },
+        "sce": {
+          "crops": 5,
+          "equation_labels": 0,
+          "latex_exact": 4,
+          "latex_exact_despite_missed_label": 4,
+          "latex_mean_normalized_edit_distance": 0.011765,
+          "exact_or_verified": 4,
+          "inconclusive": 1
+        },
+        "hwe": {
+          "crops": 5,
+          "equation_labels": 0,
+          "latex_exact": 1,
+          "latex_exact_despite_missed_label": 1,
+          "latex_mean_normalized_edit_distance": 0.066651,
+          "exact_or_verified": 1,
+          "inconclusive": 2
+        },
+        "cpe": {
+          "crops": 5,
+          "equation_labels": 0,
+          "latex_exact": 2,
+          "latex_exact_despite_missed_label": 2,
+          "latex_mean_normalized_edit_distance": 0.07674,
+          "exact_or_verified": 2,
+          "inconclusive": 3
+        },
+        "all": {
+          "crops": 20,
+          "equation_labels": 0,
+          "latex_exact": 10,
+          "latex_exact_despite_missed_label": 10,
+          "latex_mean_normalized_edit_distance": 0.048685,
+          "exact_or_verified": 10,
+          "inconclusive": 8
+        },
+        "mixed_layout": {
+          "pages": 5,
+          "matched": 16,
+          "false_positives": 3,
+          "missed": 4,
+          "precision": 0.842105,
+          "recall": 0.8
+        },
+        "resources": {
+          "timed_crops": 7,
+          "timed_sheets": 2,
+          "sheet_seconds": 33.882,
+          "crop_seconds": 861.583,
+          "max_sampled_rss_kib": 5871560
+        }
+      },
+      "surya": {
+        "spe": {
+          "crops": 5,
+          "equation_labels": 5,
+          "latex_exact": 0,
+          "latex_exact_despite_missed_label": 0,
+          "latex_mean_normalized_edit_distance": 0.175217,
+          "exact_or_verified": 0,
+          "inconclusive": 4
+        },
+        "sce": {
+          "crops": 5,
+          "equation_labels": 3,
+          "latex_exact": 1,
+          "latex_exact_despite_missed_label": 1,
+          "latex_mean_normalized_edit_distance": 0.497531,
+          "exact_or_verified": 2,
+          "inconclusive": 2
+        },
+        "hwe": {
+          "crops": 5,
+          "equation_labels": 5,
+          "latex_exact": 0,
+          "latex_exact_despite_missed_label": 0,
+          "latex_mean_normalized_edit_distance": 0.252775,
+          "exact_or_verified": 0,
+          "inconclusive": 3
+        },
+        "cpe": {
+          "crops": 5,
+          "equation_labels": 5,
+          "latex_exact": 0,
+          "latex_exact_despite_missed_label": 0,
+          "latex_mean_normalized_edit_distance": 0.330719,
+          "exact_or_verified": 0,
+          "inconclusive": 5
+        },
+        "all": {
+          "crops": 20,
+          "equation_labels": 18,
+          "latex_exact": 1,
+          "latex_exact_despite_missed_label": 1,
+          "latex_mean_normalized_edit_distance": 0.31406,
+          "exact_or_verified": 2,
+          "inconclusive": 14
+        },
+        "mixed_layout": {
+          "pages": 5,
+          "matched": 16,
+          "false_positives": 2,
+          "missed": 4,
+          "precision": 0.888889,
+          "recall": 0.8
+        },
+        "resources": {
+          "timed_crops": 20,
+          "timed_sheets": 5,
+          "sheet_seconds": 880.913,
+          "crop_seconds": 1288.789,
+          "max_sampled_rss_kib": 3768956
+        }
+      },
+      "mineru": {
+        "spe": {
+          "crops": 5,
+          "equation_labels": 1,
+          "latex_exact": 1,
+          "latex_exact_despite_missed_label": 0,
+          "latex_mean_normalized_edit_distance": 0.0894,
+          "exact_or_verified": 1,
+          "inconclusive": 3
+        },
+        "sce": {
+          "crops": 5,
+          "equation_labels": 0,
+          "latex_exact": 3,
+          "latex_exact_despite_missed_label": 3,
+          "latex_mean_normalized_edit_distance": 0.080882,
+          "exact_or_verified": 3,
+          "inconclusive": 1
+        },
+        "hwe": {
+          "crops": 5,
+          "equation_labels": 0,
+          "latex_exact": 1,
+          "latex_exact_despite_missed_label": 1,
+          "latex_mean_normalized_edit_distance": 0.179507,
+          "exact_or_verified": 1,
+          "inconclusive": 2
+        },
+        "cpe": {
+          "crops": 5,
+          "equation_labels": 2,
+          "latex_exact": 0,
+          "latex_exact_despite_missed_label": 0,
+          "latex_mean_normalized_edit_distance": 0.150659,
+          "exact_or_verified": 0,
+          "inconclusive": 5
+        },
+        "all": {
+          "crops": 20,
+          "equation_labels": 3,
+          "latex_exact": 5,
+          "latex_exact_despite_missed_label": 4,
+          "latex_mean_normalized_edit_distance": 0.125112,
+          "exact_or_verified": 5,
+          "inconclusive": 11
+        },
+        "mixed_layout": {
+          "pages": 5,
+          "matched": 17,
+          "false_positives": 2,
+          "missed": 3,
+          "precision": 0.894737,
+          "recall": 0.85
+        },
+        "resources": {
+          "timed_crops": 20,
+          "timed_sheets": 5,
+          "sheet_seconds": 23.392,
+          "crop_seconds": 1148.651,
+          "max_sampled_rss_kib": 2338504
+        }
+      },
+      "docling": {
+        "spe": {
+          "crops": 5,
+          "equation_labels": 0,
+          "latex_exact": 2,
+          "latex_exact_despite_missed_label": 2,
+          "latex_mean_normalized_edit_distance": 0.079667,
+          "exact_or_verified": 3,
+          "inconclusive": 2
+        },
+        "sce": {
+          "crops": 5,
+          "equation_labels": 0,
+          "latex_exact": 3,
+          "latex_exact_despite_missed_label": 3,
+          "latex_mean_normalized_edit_distance": 0.245098,
+          "exact_or_verified": 3,
+          "inconclusive": 1
+        },
+        "hwe": {
+          "crops": 5,
+          "equation_labels": 0,
+          "latex_exact": 0,
+          "latex_exact_despite_missed_label": 0,
+          "latex_mean_normalized_edit_distance": 0.466354,
+          "exact_or_verified": 0,
+          "inconclusive": 3
+        },
+        "cpe": {
+          "crops": 5,
+          "equation_labels": 2,
+          "latex_exact": 0,
+          "latex_exact_despite_missed_label": 0,
+          "latex_mean_normalized_edit_distance": 0.180833,
+          "exact_or_verified": 0,
+          "inconclusive": 5
+        },
+        "all": {
+          "crops": 20,
+          "equation_labels": 2,
+          "latex_exact": 5,
+          "latex_exact_despite_missed_label": 5,
+          "latex_mean_normalized_edit_distance": 0.242988,
+          "exact_or_verified": 6,
+          "inconclusive": 11
+        },
+        "mixed_layout": {
+          "pages": 5,
+          "matched": 14,
+          "false_positives": 3,
+          "missed": 6,
+          "precision": 0.823529,
+          "recall": 0.7
+        },
+        "resources": {
+          "timed_crops": 20,
+          "timed_sheets": 5,
+          "sheet_seconds": 30.377,
+          "crop_seconds": 2371.594,
+          "max_sampled_rss_kib": 1437972
+        }
+      }
+    }
+  },
+  "pdf": {
+    "pages": [
+      [
+        "db507",
+        2
+      ],
+      [
+        "university-physics-volume-1",
+        114
+      ],
+      [
+        "university-physics-volume-1",
+        39
+      ],
+      [
+        "principles-financial-accounting",
+        105
+      ],
+      [
+        "calculus-volume-1",
+        40
+      ]
+    ],
+    "sha256": "197ca9e52025d370c95a82499093884d6b43f7e805f7c84ea64aa51fc8b3db14",
+    "pending": [
+      "pp-structure",
+      "paddleocr-vl",
+      "surya",
+      "docling"
+    ],
+    "engines": {
+      "mineru": {
+        "pages": [
+          {
+            "target": "chart",
+            "text_anchors": 3,
+            "ordered_pairs": 3,
+            "visible_pairs": 3,
+            "best_iou": 0.985,
+            "located": true,
+            "generic_figure": false,
+            "has_payload": false,
+            "bar_values_present": 0
+          },
+          {
+            "target": "chart",
+            "text_anchors": 2,
+            "ordered_pairs": 1,
+            "visible_pairs": 1,
+            "best_iou": 0.8426,
+            "located": true,
+            "generic_figure": false,
+            "has_payload": false
+          },
+          {
+            "target": "illustration",
+            "text_anchors": 3,
+            "ordered_pairs": 3,
+            "visible_pairs": 3,
+            "best_iou": 0,
+            "chart_false_alarm": false,
+            "figure_found": true
+          },
+          {
+            "target": "table",
+            "text_anchors": 1,
+            "ordered_pairs": 0,
+            "visible_pairs": 0,
+            "best_iou": 0.8905,
+            "located": true,
+            "correct_amount_cells": 8
+          },
+          {
+            "target": "equation",
+            "text_anchors": 3,
+            "ordered_pairs": 3,
+            "visible_pairs": 3,
+            "best_iou": 0.2773,
+            "located": false,
+            "located_with_number": true,
+            "exact_latex": false
+          }
+        ],
+        "text_anchors": 12,
+        "ordered_pairs": 10,
+        "visible_pairs": 10,
+        "load_seconds": 1.994,
+        "page_seconds": [
+          52.637,
+          11.989,
+          14.709,
+          229.251,
+          139.257
+        ],
+        "worker_peak_rss_kib": 2624904
+      }
+    }
+  }
+}

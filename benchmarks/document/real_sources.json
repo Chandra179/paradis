@@ -1,0 +1,18 @@
+{
+  "principles-financial-accounting": {
+    "sha256": "a98ed7dcb92eec2bd70f32b150aa4f1d3140ad78bb1477e86a31682ec5ac31e5",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/principles-financial-accounting_-_WEB.pdf"
+  },
+  "calculus-volume-1": {
+    "sha256": "7303513c1927b9b6d04d150502e769cc1821638a24c774e2f6bba82bf9875990",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/calculus-volume-1_-_WEB.pdf"
+  },
+  "university-physics-volume-1": {
+    "sha256": "93652b69c43197d10dc83438b813b5f7515e61e7ea4336da8636ff902cb4aba8",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/university-physics-volume-1_-_WEB.pdf"
+  },
+  "db507": {
+    "url": "https://www.cdc.gov/nchs/data/databriefs/db507.pdf",
+    "sha256": "46038b52dad81b9fce3598cf5940e8128f4fa4954eecbceff5d52f53980b0fd3"
+  }
+}

@@ -1,5 +1,7 @@
 # UniMER-Test equation benchmark
 
+See the [five-engine comparison](five-engines.md) for the expanded benchmark.
+
 ## Scope
 
 This is a CPU pilot on 20 of the 23,757 formula images in
@@ -111,7 +113,7 @@ do
   if [ "$engine" = surya ]; then pkg=surya-ocr; fi
   sh benchmarks/document/unimer.sh "$engine" "$deps/$pkg" "$models/$engine" "$root" "$count"
 done
-python3 benchmarks/document/unimer.py "$root/UniMER-Test.zip" "$root/runs" --count "$count"
+python3 benchmarks/document/unimer.py "$root/UniMER-Test.zip" "$root/runs" --count "$count" --pilot
 ```
 
 Set count to zero for all available images. Increasing the count reuses

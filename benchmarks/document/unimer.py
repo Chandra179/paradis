@@ -7,12 +7,13 @@ import itertools
 import json
 import os
 import re
+import time
 import zipfile
 from pathlib import Path
 
 SHA = "9bf370b8cac868fee84835f40dec26c477430611253e3feb681356a8149a3a90"
 SPLITS = ("spe", "sce", "hwe", "cpe")
-ENGINES = ("pp-structure", "paddleocr-vl", "surya")
+ENGINES = ("pp-structure", "paddleocr-vl", "surya", "mineru", "docling")
 
 
 def sample(archive, count):
@@ -182,41 +183,133 @@ def run(archive, paths, engine, folder):
 
     output = folder / engine
     output.mkdir(parents=True, exist_ok=True)
-    predict, detect = surya() if engine == "surya" else paddle(engine)
+    adapter = {"surya": surya, "mineru": mineru_adapter, "docling": docling_adapter}
+    predict, detect = adapter[engine]() if engine in adapter else paddle(engine)
     for name, batch in sheets(paths):
         target = output / name
-        if target.exists():
+        if not target.exists():
+            image, targets = sheet(archive, batch)
+            print(engine, name, flush=True)
+            start = time.monotonic()
+            boxes = detect(image)
+            save(
+                target,
+                {
+                    "engine": engine,
+                    "paths": batch,
+                    "targets": targets,
+                    "boxes": boxes,
+                    "dataset": SHA,
+                    **resources(start),
+                },
+            )
+        for path in batch:
+            target = output / (path.replace("/", "-") + ".json")
+            if target.exists():
+                continue
+            image = Image.open(io.BytesIO(archive.read(path))).convert("RGB")
+            print(engine, path, image.size, flush=True)
+            start = time.monotonic()
+            labels, raw = predict(image)
+            if not isinstance(raw, str):
+                raise TypeError(type(raw))
+            save(
+                target,
+                {
+                    "engine": engine,
+                    "path": path,
+                    "labels": labels,
+                    "raw": raw,
+                    "dataset": SHA,
+                    **resources(start),
+                },
+            )
+
+
+def resources(start):
+    elapsed = time.monotonic() - start
+    rss = 0
+    for status in Path("/proc").glob("[0-9]*/status"):
+        try:
+            match = re.search(r"VmRSS:\s+(\d+)", status.read_text())
+        except FileNotFoundError:
             continue
-        image, targets = sheet(archive, batch)
-        print(engine, name, flush=True)
-        boxes = detect(image)
-        save(
-            target,
-            {
-                "engine": engine,
-                "paths": batch,
-                "targets": targets,
-                "boxes": boxes,
-                "dataset": SHA,
-            },
+        if match:
+            rss += int(match[1])
+    return {"seconds": elapsed, "rss_kib": rss}
+
+
+def mineru_adapter():
+    from mineru.model.layout.pp_doclayout_v4_onnx import PPDocLayoutV4LayoutModelONNX
+    from mineru.model.vlm.client import get_vlm_predictor
+
+    layout = PPDocLayoutV4LayoutModelONNX(
+        str(
+            next(
+                Path.home().glob(
+                    ".mineru/models/*/Layout/PP-DocLayoutV4/inference.onnx"
+                )
+            )
+        ),
+        intra_op_num_threads=1,
+    )
+    rec, _ = get_vlm_predictor()
+
+    def detect(image):
+        return [
+            (b["label"], list(map(float, b["bbox"]))) for b in layout.predict(image)
+        ]
+
+    def predict(image):
+        block = {"type": "equation", "bbox": [0.0, 0.0, 1.0, 1.0]}
+        page = rec.batch_extract_with_layout([image], [[block]])[0]
+        return [label for label, _ in detect(image)], page[0]["content"] if page else ""
+
+    return predict, detect
+
+
+def docling_adapter():
+    from docling.datamodel.pipeline_options import PdfPipelineOptions
+    from docling.models.stages.code_formula.code_formula_vlm_model import (
+        CodeFormulaVlmModel,
+        VlmEngineInput,
+    )
+    from docling.models.stages.layout.layout_object_detection_model import (
+        LayoutObjectDetectionModel,
+        ObjectDetectionEngineInput,
+    )
+
+    options = PdfPipelineOptions(do_formula_enrichment=True)
+    options.accelerator_options.num_threads = 1
+    layout = LayoutObjectDetectionModel(
+        None, options.accelerator_options, options.layout_options
+    )
+    rec = CodeFormulaVlmModel(
+        True, False, None, options.code_formula_options, options.accelerator_options
+    )
+
+    def detect(image):
+        result = layout.engine.predict_batch([ObjectDetectionEngineInput(image=image)])[
+            0
+        ]
+        return [
+            (layout._label_map[i].value, list(map(float, box)))
+            for i, box in zip(result.label_ids, result.bboxes, strict=True)
+        ]
+
+    def predict(image):
+        req = VlmEngineInput(
+            image=image,
+            prompt=rec._get_prompt("formula"),
+            temperature=0.0,
+            max_new_tokens=1024,
         )
-    for path in paths:
-        target = output / (path.replace("/", "-") + ".json")
-        if target.exists():
-            continue
-        image = Image.open(io.BytesIO(archive.read(path))).convert("RGB")
-        print(engine, path, image.size, flush=True)
-        labels, raw = predict(image)
-        if not isinstance(raw, str):
-            raise TypeError(type(raw))
-        row = {
-            "engine": engine,
-            "path": path,
-            "labels": labels,
-            "raw": raw,
-            "dataset": SHA,
-        }
-        save(target, row)
+        result = rec.engine.predict_batch([req])[0]
+        return [label for label, _ in detect(image)], rec._post_process([result.text])[
+            0
+        ]
+
+    return predict, detect
 
 
 def save(target, row):
@@ -284,7 +377,10 @@ def summarize(values):
     }
 
 
-def score(archive, paths, folder):
+def score(archive, paths, folder, *, pilot=False, symbolic=False):
+    if symbolic:
+        from equivalence import check
+
     refs = {
         split: archive.read(f"UniMER-Test/{split}.txt").decode().splitlines()
         for split in SPLITS
@@ -296,8 +392,10 @@ def score(archive, paths, folder):
         "engines": {},
     }
     geometry = {}
-    for engine in ENGINES:
+    for engine in ENGINES[:3] if pilot else ENGINES:
         groups = {s: [] for s in SPLITS}
+        costs = []
+        checks = {s: [] for s in SPLITS}
         for path in paths:
             _, split, filename = path.split("/")
             ref = refs[split][int(Path(filename).stem)]
@@ -306,7 +404,12 @@ def score(archive, paths, folder):
             )
             if (row["path"], row["engine"], row["dataset"]) != (path, engine, SHA):
                 raise ValueError(f"Wrong result for {engine} {path}")
-            groups[split].append(measure(row, ref))
+            value = measure(row, ref)
+            groups[split].append(value)
+            if symbolic:
+                checks[split].append(value[1] or check(ref, unwrap(row["raw"])))
+            if "seconds" in row:
+                costs.append(row)
         report["engines"][engine] = {s: summarize(items) for s, items in groups.items()}
         report["engines"][engine]["all"] = summarize(sum(groups.values(), []))
         rows = []
@@ -321,7 +424,22 @@ def score(archive, paths, folder):
             if geometry.setdefault(name, row["targets"]) != row["targets"]:
                 raise ValueError(f"Different page geometry for {name}")
             rows.append(row)
-        report["engines"][engine]["mixed_layout"] = layout_score(rows)
+        result = report["engines"][engine]
+        result["mixed_layout"] = layout_score(rows)
+        if symbolic:
+            checks["all"] = sum(checks.values(), [])
+            for split, outcomes in checks.items():
+                result[split]["exact_or_verified"] = outcomes.count(True)
+                result[split]["inconclusive"] = outcomes.count(None)
+        timed_sheets = [r for r in rows if "seconds" in r]
+        if costs and timed_sheets:
+            result["resources"] = {
+                "timed_crops": len(costs),
+                "timed_sheets": len(timed_sheets),
+                "sheet_seconds": round(sum(r["seconds"] for r in timed_sheets), 3),
+                "crop_seconds": round(sum(r["seconds"] for r in costs), 3),
+                "max_sampled_rss_kib": max(r["rss_kib"] for r in timed_sheets + costs),
+            }
     return report
 
 
@@ -333,6 +451,10 @@ def main():
     parser.add_argument(
         "--count", type=int, default=5, help="crops per split, or 0 for every crop"
     )
+    parser.add_argument(
+        "--pilot", action="store_true", help="score the original three profiles"
+    )
+    parser.add_argument("--symbolic", action="store_true")
     args = parser.parse_args()
     with args.archive.open("rb") as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != SHA:
@@ -342,7 +464,18 @@ def main():
         if args.engine:
             run(archive, paths, args.engine, args.folder)
         else:
-            print(json.dumps(score(archive, paths, args.folder), indent=2))
+            print(
+                json.dumps(
+                    score(
+                        archive,
+                        paths,
+                        args.folder,
+                        pilot=args.pilot,
+                        symbolic=args.symbolic,
+                    ),
+                    indent=2,
+                )
+            )
 
 
 if __name__ == "__main__":
