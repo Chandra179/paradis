@@ -13,3 +13,7 @@ lcov.info
 # Extraction development tools
 __pycache__/
 .ruff_cache/
+
+# Large benchmark inputs and replay packets
+/benchmarks/m1b/*.pdf*
+/benchmarks/m1b/*.zip*

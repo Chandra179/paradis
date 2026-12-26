@@ -1,8 +1,11 @@
 """Keep the assisted probe conservative on ambiguous axes and series."""
 
+import json
+from types import SimpleNamespace
 from unittest import TestCase
+from unittest.mock import patch
 
-from charts import geometry, scale, trace
+from charts import chart_blocks, geometry, scale, trace
 from PIL import Image, ImageDraw
 
 
@@ -40,3 +43,54 @@ class ChartTests(TestCase):
     def test_no_axis(self):
         with self.assertRaises(ValueError):
             geometry(Image.new("RGB", (200, 200), "white"))
+
+    def test_layout_time_series_inside_scan(self):
+        image = Image.new("RGB", (400, 400), "white")
+        draw = ImageDraw.Draw(image)
+        for p in range(140, 261, 30):
+            draw.line((p, 120, p, 280), fill="lightgray")
+            draw.line((120, p, 280, p), fill="lightgray")
+        draw.line((140, 120, 140, 280), fill="black")
+        draw.line((120, 200, 280, 200), fill="black")
+        draw.line((140, 170, 260, 170), fill="red", width=2)
+        page = SimpleNamespace(
+            get_size=lambda: (200, 200),
+            render=lambda scale: SimpleNamespace(to_pil=lambda: image),
+        )
+        crop = SimpleNamespace(bbox=(10, 20, 210, 220))
+        blocks = [{"kind": "figure", "method": "native", "bbox": [0, 0, 1, 1]}]
+        events = [
+            {"task": "layout", "status": "candidate"},
+            {
+                "task": "chart",
+                "reason": "layout detection",
+                "region": [60, 70, 160, 170],
+            },
+        ]
+        with (
+            patch(
+                "charts.labels",
+                return_value=[[2018, 2019, None, 2021, 2022], [2, 1, 0, -1, -2]],
+            ),
+            patch("charts.tesseract", return_value=[]),
+        ):
+            chart_blocks(page, crop, blocks, events, [])
+        self.assertEqual(len(blocks), 2)
+        self.assertEqual(blocks[-1]["bbox"], [0.25, 0.25, 0.75, 0.75])
+        self.assertEqual(events[blocks[-1]["decision"]]["layout_decision"], 1)
+        chart = json.loads(blocks[-1]["content"])
+        self.assertEqual(chart["x_samples"][::60], [2018, 2022])
+        self.assertIsNone(chart["printed_ticks"][0][2])
+        self.assertAlmostEqual(
+            chart["series"][0]["estimated_points"][30][1], 1, delta=0.03
+        )
+
+    def test_ignore_illustration_after_layout(self):
+        blocks = [{"kind": "figure", "method": "native", "bbox": [0, 0, 1, 1]}]
+        events = [{"task": "layout", "status": "no new result"}]
+        chart_blocks(None, SimpleNamespace(bbox=(0, 0, 100, 100)), blocks, events, [])
+        self.assertEqual(len(blocks), 1)
+
+    def test_irregular_years_rejected(self):
+        with self.assertRaises(ValueError):
+            scale([40, 70, 100, 130], [2010, 2011, 2013, 2014], 40, 1)

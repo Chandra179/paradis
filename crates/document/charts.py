@@ -111,9 +111,9 @@ def labels(image, geo):
     raw = [values[: len(xt)], values[len(xt) :]]
     for axis, (positions, origin, direction) in enumerate(((xt, x, 1), (yt, y, -1))):
         zero, slope = scale(positions, raw[axis], origin, direction)
-        unit = slope * (positions[-1] - positions[0]) / (len(positions) - 1)
+        pitch = (positions[-1] - positions[0]) / (len(positions) - 1)
         for j, (pos, value) in enumerate(zip(positions, raw[axis], strict=True)):
-            expected = (j - positions.index(zero)) * unit
+            expected = (positions[0] + j * pitch - zero) * slope
             if value is not None and abs(value - expected) < 1e-6:
                 continue
             if not grid and pos == zero:
@@ -138,6 +138,26 @@ def labels(image, geo):
 
 
 def scale(ticks, values, origin, direction):
+    # Calendar axes have a nonzero intercept. Require consistent printed
+    # years before extrapolating the pixel position of year zero.
+    years = [(i, v) for i, v in enumerate(values) if v is not None]
+    if (
+        direction == 1
+        and len(years) >= 3
+        and all(1000 <= v <= 2999 and v == int(v) for _, v in years)
+    ):
+        first, year = years[0]
+        last, end = years[-1]
+        step = (end - year) / (last - first)
+        require(
+            step > 0
+            and step.is_integer()
+            and all(v == year + (i - first) * step for i, v in years),
+            "ambiguous year scale",
+        )
+        pitch = (ticks[-1] - ticks[0]) / (len(ticks) - 1)
+        slope = step / pitch
+        return ticks[0] + first * pitch - year / slope, slope
     zero = min(range(len(ticks)), key=lambda i: abs(ticks[i] - origin))
     steps = [
         v / (i - zero) for i, v in enumerate(values) if i != zero and v is not None
@@ -500,12 +520,35 @@ def extract_chart(image):
     }
 
 
+def line_regions(crop, blocks, events):
+    """Prefer detected chart crops over whole images, including scanned pages."""
+    if any(
+        e["task"] == "layout" and e["status"] in ("candidate", "no new result")
+        for e in events
+    ):
+        x, y, r, b = crop.bbox
+        for index, event in enumerate(events):
+            if event["task"] != "chart" or event["reason"] != "layout detection":
+                continue
+            left, top, right, bottom = event["region"]
+            box = [
+                (left - x) / (r - x),
+                (top - y) / (b - y),
+                (right - x) / (r - x),
+                (bottom - y) / (b - y),
+            ]
+            if 0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1:
+                yield box, index
+    else:
+        for block in blocks:
+            if block["kind"] == "figure" and block["method"] == "native":
+                yield block["bbox"], None
+
+
 def chart_blocks(pdf_page, crop, blocks, events, warnings):
-    figures = [b for b in blocks if b["kind"] == "figure" and b["method"] == "native"]
     image = None
     x, y, r, b = crop.bbox
-    for figure in figures:
-        box = figure["bbox"]
+    for box, source in list(line_regions(crop, blocks, events)):
         if min(box[2] - box[0], box[3] - box[1]) < 0.10:
             continue
         start = time.monotonic()
@@ -539,12 +582,18 @@ def chart_blocks(pdf_page, crop, blocks, events, warnings):
         events.append(
             {
                 "task": "chart",
-                "reason": "embedded line plot",
+                "reason": "embedded line plot"
+                if source is None
+                else "layout line plot",
                 "provider": provider,
                 "status": "candidate",
                 "outputs": 1,
                 "seconds": time.monotonic() - start,
-                "figure_bbox": box,
+                **(
+                    {"figure_bbox": box}
+                    if source is None
+                    else {"layout_decision": source}
+                ),
                 "region": [
                     x + box[0] * (r - x),
                     y + box[1] * (b - y),

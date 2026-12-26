@@ -11,20 +11,37 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "benchmarks/m1b"
+REVISION = "ca87093270cf581feed19d6372a064148f970984"
 
 
-def restore_files(out):
+def restore_files(out, assets=None):
+    if assets is None:
+        tree = f"{REVISION}:benchmarks/m1b"
+        names = subprocess.check_output(
+            ["git", "ls-tree", "--name-only", tree], cwd=ROOT, text=True
+        ).splitlines()
+    else:
+        names = [path.name for path in assets.iterdir()]
     out.mkdir(parents=True, exist_ok=False)
     for line in (ARCHIVE / "SHA256SUMS").read_text().splitlines():
         digest, name = line.split("  ")
         if Path(name).name != name:
             raise ValueError(name)
         target = out / name
-        pieces = sorted(ARCHIVE.glob(name + ".part-*")) or [ARCHIVE / name]
+        pieces = sorted(n for n in names if n.startswith(name + ".part-")) or [name]
         with target.open("xb") as dest:
             for piece in pieces:
-                with piece.open("rb") as src:
-                    shutil.copyfileobj(src, dest)
+                if assets is None and target.suffix != ".log":
+                    subprocess.run(
+                        ["git", "show", f"{tree}/{piece}"],
+                        cwd=ROOT,
+                        stdout=dest,
+                        check=True,
+                    )
+                else:
+                    directory = ARCHIVE if target.suffix == ".log" else assets
+                    with (directory / piece).open("rb") as src:
+                        shutil.copyfileobj(src, dest)
         with target.open("rb") as src:
             if hashlib.file_digest(src, "sha256").hexdigest() != digest:
                 raise ValueError(f"SHA-256 mismatch for {name}")
@@ -111,6 +128,14 @@ def check_overlap(out):
 
 
 def rescore(out):
+    subprocess.run(
+        [
+            sys.executable,
+            ROOT / "crates/document/check_packet.py",
+            out / "reserve-1.zip",
+        ],
+        check=True,
+    )
     runs = out / "runs"
     for name in ("native", "adaptive", "paddle", "exit-1-native", "exit-1-adaptive"):
         trial = name.startswith("exit-1-")
@@ -344,9 +369,14 @@ if __name__ == "__main__":
         action="store_true",
         help="Check all archived M1b scores with the extraction environment",
     )
+    parser.add_argument(
+        "--assets",
+        type=Path,
+        help="Local directory of original PDF and ZIP pieces instead of Git history",
+    )
     args = parser.parse_args()
     output = args.destination
-    restore_files(output)
+    restore_files(output, args.assets)
     unpack(output)
     check_overlap(output)
     if args.rescore:

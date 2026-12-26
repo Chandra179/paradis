@@ -68,7 +68,7 @@ alternatives and `validation` on geometry grids for remaining issues.
 With Paddle, an aligned and fully populated
 native word grid can [skip table inference](docs/evaluation.md#native-grid-routing-trial).
 Skipped grids still require review. Detected charts can yield printed labels for
-review. Chart point transcription remains disabled. Native text in
+review. Paddle chart transcription remains disabled. Native text in
 two columns uses a central gutter heuristic between headings and tables.
 
 Installing `python crates/document/setup_models.py ../models --formula-small`
@@ -98,6 +98,18 @@ directory. Missing specialists appear as `unavailable`. The router can miss
 regions. Check the PDF even if there are no warnings. Each specialist block
 references a zero-based entry in the page's `decisions` array and requires
 review. Native mode remains the CLI default.
+
+### Chart detection
+
+In adaptive mode with Tesseract, a successful layout pass restricts line
+tracing to regions labeled `chart`. Other illustrations stay available as
+figures. Without a successful layout pass the reader probes embedded images.
+It requires regular numeric ticks, calibrated axes and an extended colored
+trace. Evenly spaced four-digit years can anchor the horizontal axis.
+Dates written as month names, irregular intervals and arbitrary diagrams
+are outside this reader's scope. A physics plot with clear axes can still
+qualify. Layout predicts location, not subject or reliable values.
+Review estimated points against the PDF. Missing estimates remain null.
 
 Adaptive runs also emit review-only [vector bar candidates](docs/evaluation.md#automatic-vector-bars)
 when a page contains compatible colored rectangles and selectable labels.
@@ -188,6 +200,12 @@ python ../m1b/geometry-1/audit.py ../m1b ../grid-results
 ```
 
 ## Restore M1b benchmarks
+
+Routine tests need no binary archives. The [original files](https://github.com/Chandra179/paradis/tree/ca87093270cf581feed19d6372a064148f970984/benchmarks/m1b)
+remain in Git history. For a lightweight checkout use a shallow clone after
+the cleanup lands. For replay, use a full clone or provide the downloaded
+pieces with `--assets ../paradis-assets/m1b`. Keep original filenames.
+The reserve packet integrity test runs with `--rescore`.
 
 Run `python3 scripts/restore_m1b.py ../m1b` with Python 3.11+ and a new
 destination. The script joins split files, verifies [SHA-256 checksums](benchmarks/m1b/SHA256SUMS)

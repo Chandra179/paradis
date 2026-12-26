@@ -265,7 +265,7 @@ Combined Financial Statements before testing. The reports share a layout
 and one fiscal year. These AI-transcribed labels need human review.
 [Diagnostics](results/m1b-retry-1-diagnostics.json) compare the previous
 and current adaptive workers on the original and rasterized pages. The
-[report review PDF](../benchmarks/m1b/retry-1-reports.pdf) shows each
+[report review PDF](https://github.com/Chandra179/paradis/blob/ca87093270cf581feed19d6372a064148f970984/benchmarks/m1b/retry-1-reports.pdf) shows each
 reference row and excerpts from the resulting native cells.
 
 | Source | Exact tokens before → after | Exact row and year before → after |
@@ -348,7 +348,7 @@ page 151, where the worker grouped horizontal tick labels from a position
 versus time chart. The run added 19 geometry grids, nine at labeled
 targets, nine elsewhere on accounting pages and one on that chart.
 All 476 cell-to-word links resolved to text blocks. The
-[20-page PDF review](../benchmarks/m1b/geometry-1-review.pdf) includes
+[20-page PDF review](https://github.com/Chandra179/paradis/blob/ca87093270cf581feed19d6372a064148f970984/benchmarks/m1b/geometry-1-review.pdf) includes
 the ten marked grids and every additional proposal. Two unmarked grids
 on pages 637 and 640 lost the quantity column. The ten labels do
 not measure full-page precision. Next, annotate unseen
@@ -555,7 +555,7 @@ Use the [exit audit](roadmap.md#m1b-exit-audit) as the regression baseline.
 ### M1b evidence archive
 
 [Restore the archive](../README.md#restore-m1b-benchmarks) into a new directory.
-The files in `benchmarks/m1b` are stored directly in Git with pieces capped at
+The [original PDFs and ZIPs](https://github.com/Chandra179/paradis/tree/ca87093270cf581feed19d6372a064148f970984/benchmarks/m1b) remain in the pinned revision with pieces capped at
 48 MiB. The [checksums](../benchmarks/m1b/SHA256SUMS) cover the joined originals.
 
 | Restored location | Contents |
