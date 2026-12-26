@@ -4,18 +4,23 @@ M1b stays open until the [extraction benchmark](docs/evaluation.md#extraction-be
 has enough evidence for DOC-001 through DOC-003. Keep native extraction
 as the default while evaluating adaptive routing.
 
+- [x] **Recover the frozen runs.** [Restore the archive](README.md#restore-m1b-benchmarks)
+  and reproduce the three m1b-1 aggregates. Flag the five reused Accounting pages.
+- [ ] **Recover missing development evidence.** Check the original dev-3 labels
+  against the pinned hash and archive the remaining runs if recovered. Save
+  new shareable inputs, raw predictions, scores and review ZIPs with each trial.
 - [x] **Prepare the region reference set.** Pin the 50 evaluation pages,
   seven categories, visual targets and [scoring policy](docs/evaluation.md#reference-set-m1b-1).
 - [x] **Automate region scoring.** [Score verified runs](docs/evaluation.md#score-an-extraction)
   with separate recognition, review and accepted coverage counts.
-- [x] **Prepare 50 candidate pages.** Build and verify the [private review packet](docs/evaluation.md#replacement-review-packet).
-- [x] **Rebuild the development benchmark.** Verify [50 fresh pages](docs/results/m1b-dev-3.json)
+- [x] **Prepare 50 candidate pages.** Build and verify the [review packet](docs/evaluation.md#replacement-review-packet).
+- [x] **Rebuild the development benchmark.** Verify [50 development pages](docs/results/m1b-dev-3.json)
   and [rescore both CPU baselines](docs/evaluation.md#fresh-openstax-development-benchmark)
   from the private M1b-dev-3.zip archive. Keep frozen m1b-1 results separate.
 - [ ] **Obtain independent review.** Check the draft labels, especially the
   PDFium-derived text, chart series and signs. Review the ten reserve pages
   before selecting an independent evaluation set. Exclude all development
-  pages and document long-term private storage of the reviewed labels.
+  pages and record the reviewed labels and provenance.
 - [ ] **Complete the page review.** Check remaining text, reading order and
   unlabeled regions against the PDF. Record independent human corrections
   separately. Keep automatic drafts and the 16 supplemental tables outside

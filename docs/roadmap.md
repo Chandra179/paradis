@@ -454,3 +454,16 @@ reading-order corrections agree with the PDF text stream and visible
 section breaks. These examples remain development data. Check held-out
 pages with different fonts, plot styles and overlapping formulas before
 changing defaults or moving to M1c.
+
+### M1b · Restored benchmark evidence
+
+The [archive](evaluation.md#m1b-evidence-archive) reproduces all three frozen
+aggregates with the scorer from `3b00078`. Two candidate and three dev-3
+Accounting pages overlap m1b-1. None of the ten reserve pages overlap these
+three sets. Check them against other experiments and obtain independent
+labels before treating any as held out.
+
+Keep native as the default. The next comparison should test independent
+pages for unsafe table skips, incorrect inline symbols, section boundaries
+and chart labels. Repeat the seven CPU configurations on the same inputs
+and report verification misses separately. Keep M1b open.

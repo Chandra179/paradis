@@ -172,11 +172,52 @@ separately from measured full-book times. Compare eligible strategies on
 coverage and accuracy first, then runtime and memory. Record why the selected
 strategy won and which content still requires review.
 
+### M1b evidence archive
+
+[Restore the archive](../README.md#restore-m1b-benchmarks) into a new directory.
+The files in `benchmarks/m1b` are stored directly in Git with pieces capped at
+48 MiB. The [checksums](../benchmarks/m1b/SHA256SUMS) cover the joined originals.
+
+| Restored location | Contents |
+| --- | --- |
+| Root | Four original textbooks, California WARN report, exploratory sample PDF and original Extraction, M1b-reference-pack, M1b-scores and M1b-comparison ZIPs |
+| `reports/` | Fourteen exports including HTML reviews, Markdown, frozen labels and drafts |
+| `runs/` | Original extraction outputs, exploratory probes, source subsets and diagnostics. Historical test logs, failures and detailed scores are under `checks/`. |
+| `candidate-2/` | Rebuilt review packet with 50 verified PNGs and blank annotations |
+| `dev-3-input/` | Rebuilt development subset and manifest. All 50 rendered page hashes match. |
+
+The [published results](results/m1b-dev-3-scores.json) remain in `docs/results/`.
+The original development ZIPs for dev-3, recovery, formulas, charts, linked,
+series and sections, plus the five-page column trial archive, were unavailable
+when this snapshot was made. The commands below for these runs require those
+original artifacts. Do not substitute rebuilt inputs for missing labels or predictions.
+
+For each new shareable trial, preserve the source or its existing digest, page map,
+configuration, raw predictions, timings, scores, logs and review exports. Record
+the code revision and label digest. Add the ZIP checksum and test restoration
+before reporting a result. Keep private books, credentials, personal notes,
+reviewer identities and unreleased evaluation labels out of Git.
+
+**Access for free at openstax.org.** OpenStax, Rice University.
+[Principles of Finance](https://openstax.org/details/books/principles-finance)
+by Julie Dahlquist and Rainford Knight (©2026),
+[Financial Accounting](https://openstax.org/details/books/principles-financial-accounting)
+by Mitchell Franklin, Patty Graybeal and Dixon Cooper (©2019),
+[Calculus Volume 1](https://openstax.org/details/books/calculus-volume-1)
+by Gilbert Strang and Edwin Herman (©2016), and
+[University Physics Volume 1](https://openstax.org/details/books/university-physics-volume-1)
+by William Moebs, Samuel Ling and Jeff Sanny (©2026).
+The unchanged textbooks and their selected, rendered, transcribed or annotated
+excerpts are for noncommercial use under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Retain attribution in every digital view and check original pages for third-party
+credits and exceptions. The [California report](#embedded-image-development-check)
+is a separate source. These materials are excluded from the code license.
+
 ### Replacement review packet
 
 The [candidate manifest](results/m1b-candidate-2.json) records 50 assignments
 across seven categories. Use the four pinned OpenStax PDFs, Python 3.12,
-pypdfium2 5.16.0 and Pillow 13.0.0. Keep the packet outside Git. Supply a
+pypdfium2 5.16.0 and Pillow 13.0.0. Keep reviewer copies separate. Supply a
 new output directory on creation. To recheck a saved packet, run only the
 second command.
 
@@ -185,14 +226,14 @@ python crates/document/review_packet.py ../bench ../review-50
 python crates/document/review_packet.py ../bench ../review-50 --verify-only
 ```
 
-Each private PNG is a 144 dpi render of the indicated one-based PDF page.
+Each PNG is a 144 dpi render of the indicated one-based PDF page.
 The verifier checks the source and PNG hashes and the assignment mapping.
 It does not validate the transcriptions. Use separate copies of
 `annotations.json` for independent reviews. Resolve unsuitable regions,
 reviewer disagreements and page overlap before freezing any release.
 The candidate excludes the listed development subsets and four-page
-comparison. Finance has had exploratory extraction, and overlap with the
-unavailable m1b-1 labels is unknown. Do not claim held-out accuracy.
+comparison. Finance has had exploratory extraction. Accounting PDF pages
+264 and 318 also appear in the recovered m1b-1 labels. Do not claim held-out accuracy.
 The current scorer and comparison runner still require the original
 m1b-1 reference. No draft can replace it implicitly.
 
@@ -230,12 +271,12 @@ tables and is excluded from the frozen scores.
 
 ### Reference set m1b-1
 
-The private `M1b-reference.json` contains visual targets on 50 physical
+The archived `M1b-reference.json` contains visual targets on 50 physical
 pages. The [validator](../crates/document/reference.py) pins its SHA-256,
 book editions, category counts and thresholds. Use the original OpenStax
 PDFs from the [exploratory benchmark](#openstax-exploratory-benchmark)
 for calculus and physics plus [Financial Accounting](https://assets.openstax.org/oscms-prodcms/media/documents/principles-financial-accounting_-_WEB.pdf).
-Keep the packet, PDFs and generated subsets outside Git. Use Python 3.12
+Work in a separate directory. Use Python 3.12
 with the extraction environment and pypdf 7.4.2.
 
 ```bash
@@ -310,7 +351,7 @@ It ignores sizing commands, common spacing commands, terminal punctuation
 and braces around single alphanumeric script tokens. It cannot establish
 algebraic equivalence. A below-threshold candidate remains a miss.
 
-Keep detailed reports private because they include expected and extracted text.
+Check distribution rights for detailed reports containing book text.
 The scorer rejects changed pages, incomplete runs, inconsistent worker
 settings and mismatched source renders. A successful process means the
 report was generated. Inspect `tests` for pass, fail and unmeasured results.
@@ -394,7 +435,7 @@ Use a private working directory outside the repository. The public OpenStax
 editions are [Principles of Finance](https://openstax.org/details/books/principles-finance),
 [Calculus Volume 1](https://openstax.org/details/books/calculus-volume-1) and
 [University Physics Volume 1](https://openstax.org/details/books/university-physics-volume-1).
-Keep downloaded material and derivatives out of version control. The
+The [archive](#m1b-evidence-archive) includes these editions. The
 [benchmark script](../crates/document/benchmark.py) checks the edition
 fingerprints and selects 30, 10 and 10 physical pages respectively.
 The combined sample is only for extraction. Do not use the combined PDF
@@ -508,16 +549,16 @@ boundaries and test pages with actual spanning tables and footnotes next.
 
 ### Fresh OpenStax development benchmark
 
-[m1b-dev-3](results/m1b-dev-3.json) covers 50 new physical pages across
+[m1b-dev-3](results/m1b-dev-3.json) covers 50 physical pages across
 Principles of Financial Accounting, University Physics Volume 1 and Calculus
 Volume 1. All 50 are development data. The selection excludes the earlier
-candidate packet and known development pages. Overlap with the unavailable
-private m1b-1 list cannot be ruled out. Ten additional candidate pages are
+candidate packet and known development pages. Accounting PDF pages 637, 640 and 712
+also occur in m1b-1. Ten additional candidate pages are
 reserved and unscored. Check their suitability before independent labeling.
 
 The private archive `M1b-dev-3.zip` contains `labels.json`, the source subset,
-per-page predictions, scores and timings. Store it outside Git with the
-review materials. Only hashes, page numbers and summaries belong in Git.
+per-page predictions, scores and timings. It was unavailable for the
+[archive](#m1b-evidence-archive).
 From the repository root, set PACKET to the extracted directory. Rescore
 without downloading any books or running OCR.
 

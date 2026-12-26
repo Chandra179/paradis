@@ -1,0 +1,2 @@
+benchmarks/m1b/* -text -diff
+benchmarks/m1b/SHA256SUMS text eol=lf diff

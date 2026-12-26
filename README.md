@@ -93,6 +93,18 @@ includes the original PDF and extracted text. To try a generated fixture,
 run `python crates/document/fixture.py ../sample.pdf` and use that file as
 the input. No API key or database is needed.
 
+## Restore M1b benchmarks
+
+Run `python3 scripts/restore_m1b.py ../m1b` with Python 3.11+ and a new
+destination. The script joins split files, verifies [SHA-256 checksums](benchmarks/m1b/SHA256SUMS)
+and ZIP contents, restores run directories and checks page overlap.
+Add `--rescore` in the extraction environment to compare all three frozen
+runs with the published scores without loading OCR models.
+
+Open `../m1b/reports/M1b-comparison.html` for the comparison or
+`../m1b/reports/M1b-review.html` for the reference pages.
+See the [archive inventory and limitations](docs/evaluation.md#m1b-evidence-archive).
+
 ## Project guide
 
 | Document | Purpose |
@@ -215,4 +227,5 @@ Run `make verify` for the dependency audit and `make build` for a release build.
 
 ## License
 
-[MIT](LICENSE)
+The code is [MIT licensed](LICENSE). The benchmark books and excerpts have
+[separate terms](docs/evaluation.md#m1b-evidence-archive). Access for free at openstax.org.

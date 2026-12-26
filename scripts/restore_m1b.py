@@ -1,0 +1,116 @@
+"""Restore the M1b evidence archive to a new directory using only Python 3.11+."""
+
+import argparse
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+ARCHIVE = ROOT / "benchmarks/m1b"
+
+
+def restore_files(out):
+    out.mkdir(parents=True, exist_ok=False)
+    for line in (ARCHIVE / "SHA256SUMS").read_text().splitlines():
+        digest, name = line.split("  ")
+        if Path(name).name != name:
+            raise ValueError(name)
+        target = out / name
+        pieces = sorted(ARCHIVE.glob(name + ".part-*")) or [ARCHIVE / name]
+        with target.open("xb") as dest:
+            for piece in pieces:
+                with piece.open("rb") as src:
+                    shutil.copyfileobj(src, dest)
+        with target.open("rb") as src:
+            if hashlib.file_digest(src, "sha256").hexdigest() != digest:
+                raise ValueError(f"SHA-256 mismatch for {name}")
+        if target.suffix == ".zip":
+            with ZipFile(target) as packet:
+                if bad := packet.testzip():
+                    raise ValueError(f"Corrupt member {name}/{bad}")
+
+
+def unpack(out):
+    for name in ("reports", "runs", "candidate-2", "dev-3-input"):
+        with ZipFile(out / f"{name}.zip") as packet:
+            packet.extractall(out / name)
+    runs = out / "runs"
+    with ZipFile(out / "M1b-reference-pack.zip") as packet:
+        for member in packet.namelist():
+            if member.startswith("inputs/"):
+                packet.extract(member, runs)
+    (runs / "inputs").rename(runs / "m1b-inputs")
+
+    # The original CLI copied its input into each run. Store each PDF only once.
+    for pdf in (runs / "m1b-inputs").glob("*.pdf"):
+        for mode in ("native", "adaptive", "paddle"):
+            shutil.copyfile(pdf, runs / f"m1b-{mode}" / pdf.stem / "source.pdf")
+    for source, folders in [
+        (out / "principles-finance.pdf", ["full"]),
+        (out / "sample.pdf", ["sample-native", "sample-paddle", "ad50"]),
+        (runs / "hybrid.pdf", ["hybrid", "ad1", "ad2", "ad-review"]),
+        (runs / "crops.pdf", ["structure"]),
+    ]:
+        for folder in folders:
+            shutil.copyfile(source, runs / folder / "source.pdf")
+
+
+def check_overlap(out):
+    results = ROOT / "docs/results"
+    candidate = json.loads((results / "m1b-candidate-2.json").read_text())
+    dev = json.loads((results / "m1b-dev-3.json").read_text())
+    reference = json.loads((out / "reports/M1b-reference.json").read_text())
+
+    def pages(data):
+        return {(row["book"], row["page"]) for row in data["pages"]}
+
+    frozen = pages(reference)
+    reserve = {(book, n) for book, nums in dev["reserve"].items() for n in nums}
+    for label, sample in [("candidate", pages(candidate)), ("development", pages(dev))]:
+        print(f"Frozen overlap with {label}: {sorted(frozen & sample)}")
+    overlap = reserve & (frozen | pages(candidate) | pages(dev))
+    if overlap:
+        raise ValueError(f"Reserve pages already used: {sorted(overlap)}")
+    print(f"Checked {len(reserve)} reserve pages against all three sets.")
+
+
+def rescore(out):
+    runs = out / "runs"
+    for mode in ("native", "adaptive", "paddle"):
+        result = subprocess.check_output(
+            [
+                sys.executable,
+                ROOT / "crates/document/score.py",
+                out / "reports/M1b-reference.json",
+                runs / "m1b-inputs",
+                runs / f"m1b-{mode}",
+                "--books",
+                out,
+                "--aggregate",
+            ]
+        )
+        expected = ROOT / f"docs/results/m1b-{mode}.json"
+        if json.loads(result) != json.loads(expected.read_bytes()):
+            raise ValueError(f"Aggregate differs from {expected}")
+        print(f"Verified frozen {mode} score.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("destination", type=Path)
+    parser.add_argument(
+        "--rescore",
+        action="store_true",
+        help="Check the three frozen scores with the extraction environment",
+    )
+    args = parser.parse_args()
+    output = args.destination
+    restore_files(output)
+    unpack(output)
+    check_overlap(output)
+    if args.rescore:
+        rescore(output)

@@ -13,3 +13,4 @@ docs
 # this file; keep it out so rustup does not try to resolve or install
 # toolchains and components inside the build.
 rust-toolchain.toml
+benchmarks
