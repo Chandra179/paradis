@@ -56,7 +56,12 @@ target/debug/paradis extract book.pdf --mode adaptive --ocr tesseract --models .
 
 Adaptive mode checks substantial embedded images for layout when the
 detector is installed. Without a table model, Tesseract can recover
-fully ruled image grids. With Paddle, an aligned and fully populated
+fully ruled image grids. For embedded images without an overlapping table,
+adaptive mode can also reconstruct [financial grids](docs/evaluation.md#financial-table-reconstruction)
+from OCR coordinates. Review `content` alongside `header_paths` and
+`cell_sources` in the page JSON. Each source ID indexes a page block.
+An empty list means no assigned word. Check the image before treating a
+cell as blank. With Paddle, an aligned and fully populated
 native word grid can [skip table inference](docs/evaluation.md#native-grid-routing-trial).
 Skipped grids still require review. Detected charts can yield printed labels for
 review. Chart point transcription remains disabled. Native text in
@@ -144,6 +149,16 @@ python crates/document/benchmark_v2.py ../m1b ../m1b/benchmark-v2 ../v2-results
 Read `summary.json` for aggregate counts and `pages.json` for the page
 hashes, block IDs and measurements. The restored `benchmark-v2/REPRODUCE.txt`
 includes fresh extraction commands. Paddle results are archived predictions.
+
+For the table experiment open `../m1b/geometry-1/tables.html` to compare
+ten source images and four predictions per table. The same folder contains
+`review.html` for all 50 pages. To replay without loading Paddle weights, run
+
+```bash
+python crates/document/benchmark_v2.py ../m1b ../m1b/geometry-1 ../grid-results
+python crates/document/geometry_trial.py ../m1b ../m1b/geometry-1 ../grid-results
+python ../m1b/geometry-1/audit.py ../m1b ../grid-results
+```
 
 ## Restore M1b benchmarks
 

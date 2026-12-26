@@ -14,10 +14,16 @@ these items in order. Keep native as the default.
 - [x] **Build and rerun [Benchmark V2](docs/evaluation.md#benchmark-v2).**
   Preserve V1 and compare the same predictions. Separate numeric token
   matches from grid placement and arithmetic from transcription.
+- [x] **Compare [table reconstruction](docs/evaluation.md#financial-table-reconstruction).**
+  Test OCR geometry and Paddle table structure on the same ten crops,
+  then rerun adaptive extraction without supplied regions.
 - [ ] **DOC-002 · Verify V2 independently.** Check the revised order,
   tiny markers, caption identity, signed cells and axis labels against
-  new examples including nearby decoys. Confirm whether OCR words can be
-  placed in the correct cells on the nine missed table regions.
+  new examples including nearby decoys. Check unseen tables from another
+  publisher, including financial statements with scale factors, negative
+  values, merged headings and empty cells. Count spurious grids on pages
+  with charts, equations and prose. Include the known false grid on physics
+  page 151 as a regression case. Keep all candidates under review.
 - [ ] **DOC-001 and DOC-002 · Prepare independent evidence.** Obtain fresh,
   prediction-free human annotations for all seven categories under the
   [frozen rules](docs/evaluation.md#next-m1b-evaluation). Verify citation

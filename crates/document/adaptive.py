@@ -737,7 +737,9 @@ def matching_inline(gap, region):
     ) and overlap >= 0.4 * (gap[2] - gap[0]) * (gap[3] - gap[1])
 
 
-def route_regions(page, blocks, tables, specialists, warnings, rendered=None, lines=()):
+def route_regions(
+    page, blocks, tables, specialists, warnings, rendered=None, lines=(), geometry=None
+):
     x, y, _, _ = page.bbox
     width, height = page.width, page.height
 
@@ -1096,6 +1098,15 @@ def route_regions(page, blocks, tables, specialists, warnings, rendered=None, li
             record["status"] = "native retained"
         elif not record["outputs"] and task != "grid":
             warnings.append(f"{task} returned no new result")
+    if geometry:
+        geometry(
+            page,
+            blocks,
+            events,
+            render,
+            digit_words if "digits" in specialists.adapters else None,
+            warnings,
+        )
     return events
 
 

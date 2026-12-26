@@ -4,6 +4,13 @@
 See the [M1b checklist](../TODOS.md) for next steps and the
 [architecture](architecture.md) for crate boundaries.
 
+## M1b financial tables
+
+**Blocked.** [Table reconstruction](evaluation.md#financial-table-reconstruction)
+now links candidate cells to OCR blocks in adaptive mode. Validate values,
+headers, units and false positives on independently labeled pages before
+changing the default. The previous V2 results below are the baseline.
+
 ## M1b Benchmark V2
 
 **Blocked.** [Paired regression scores](evaluation.md#benchmark-v2)

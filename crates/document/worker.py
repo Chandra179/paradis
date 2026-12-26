@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     )
     from bars import page_inventory, vector_bars  # noqa: TC004
     from charts import chart_blocks  # noqa: TC004
+    from table_geometry import geometry_tables  # noqa: TC004
 
 MOBILE = {
     "text_detection": "PP-OCRv5_mobile_det",
@@ -204,7 +205,7 @@ def extract(page, engine, pdf_page):
     has_text = any(b["kind"] == "text" for b in blocks)
     if mode == "adaptive":
         decisions = route_regions(
-            crop, blocks, tables, engine, warnings, rendered, lines
+            crop, blocks, tables, engine, warnings, rendered, lines, geometry_tables
         )
         link_sources(crop, blocks, pdf_page)
         vector_bars(crop, blocks, decisions, warnings)

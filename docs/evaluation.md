@@ -171,6 +171,80 @@ separately from measured full-book times. Compare eligible strategies on
 coverage and accuracy first, then runtime and memory. Record why the selected
 strategy won and which content still requires review.
 
+### Financial table reconstruction
+
+**Development evidence only.** The [50-page rerun](results/m1b-geometry-1.json)
+uses the original three OpenStax subsets and unchanged V2 rules. All ten
+labeled tables are from *Principles of Financial Accounting*. We inspected
+these pages during development. No held-out or independently annotated
+table set has passed. Native remains the default.
+
+| Full pages | Correct dimensions | Exact cells | Exact nonblank cells | Signed amounts in position |
+| --- | ---: | ---: | ---: | ---: |
+| Previous adaptive Tesseract | 1/10 | 15/253 | 14/191 | 0/85 |
+| Adaptive Tesseract with geometry | 10/10 | 238/253 | 176/191 | 81/85 |
+| Archived Paddle OCR replay with geometry | 10/10 | 237/253 | 175/191 | 85/85 |
+
+The first two rows compare full extraction runs. The last row applies
+today's reconstruction to saved OCR blocks on ten pages, including an
+existing table on page 712. It cannot measure current Paddle routing or
+runtime. All 253 adaptive cells require review. Of 238 matches, 62 were
+blank. No missing amount is filled from totals. Six other V2 categories
+were unchanged, including 0/10 exact equations and 0/20 chart points.
+
+**Controlled comparison.** We supplied identical labeled regions at
+216 dpi to PaddleOCR 3.8 TableRecognitionPipelineV2 and the
+[geometry comparison](../crates/document/geometry_trial.py). Layout
+detection was disabled. Both used the same PP-OCRv5 mobile detections
+and recognition results. The pipeline used table classification,
+SLANeXt wired, SLANet plus for wireless tables and the two RT-DETR-L
+cell detectors. The [scores](results/m1b-geometry-1-comparison.json)
+compare their outputs under the existing V2 grid parser. They include
+HTML parsing and formatting effects. Supplying regions removes the
+page detection problem.
+
+| Supplied crops | Correct dimensions | Exact cells | Exact nonblank cells | Signed amounts in position |
+| --- | ---: | ---: | ---: | ---: |
+| Paddle table pipeline | 6/10 | 102/253 | 91/191 | 42/85 |
+| Geometry on its OCR boxes | 9/10 | 224/253 | 163/191 | 85/85 |
+
+Geometry skips the nonnumeric page 712 crop. Its full-page results
+retain the existing grid. The exported-grid recount in `audit.py`
+reproduces these counts. Allowing a space after a dollar sign changes
+the pipeline's numeric result to 43/85. Numeric matches tolerate equivalent
+minus signs and ignore dollar signs. They cannot establish currency, unit,
+scale, column identity or exact transcription.
+
+**What changed.** [Geometry](../crates/document/table_geometry.py) clusters
+OCR words by baseline, uses long vertical rules or recurring right edges,
+and keeps separate columns for aligned equation operators. It proposes
+a single merged heading above child headers. Both full-page variants
+matched the only annotated span, “Other Accounts” on page 455. This is
+insufficient to validate general merged cells. The Tesseract worker can
+retry up to three image regions per page with PSM 6 when repeated labels
+leave the right side empty. It retains only new amount fragments to the
+right that lead to a grid proposal. The original page blocks remain available.
+
+**Residual errors.** Page 108 has a spurious closing parenthesis in
+`2,125)`. Three amounts are absent on page 110. On page 307 Tesseract
+read a plus sign in the heading as “a” despite correct numeric values.
+On page 455 a check mark became `|V|`. Inspect `tables.html` in the
+restored archive for each crop and mismatch. A rule-only row previously
+shifted the totals. A chart on physics page 123 produced a false grid.
+The worker now ignores rule-only rows and requires a majority of body
+rows with distinct amount cells. This can suppress sparse tables.
+The page 123 proposal disappeared. **A false grid remains** on physics
+page 151, where the worker grouped horizontal tick labels from a position
+versus time chart. The run added 19 geometry grids, nine at labeled
+targets, nine elsewhere on accounting pages and one on that chart.
+All 476 cell-to-word links resolved to text blocks. The
+[20-page PDF review](../benchmarks/m1b/geometry-1-review.pdf) includes
+the ten marked grids and every additional proposal. Two unmarked grids
+on pages 637 and 640 lost the quantity column. The ten labels do
+not measure full-page precision. Next, annotate unseen
+pages including chart decoys, sparse ledgers, currencies and scale factors
+before promoting any cell or selecting an OCR engine.
+
 ### Benchmark V2
 
 **Development comparison only.** The [paired scores](results/m1b-benchmark-v2.json)
@@ -381,6 +455,7 @@ The files in `benchmarks/m1b` are stored directly in Git with pieces capped at
 | `runs/` | Original extraction outputs, exploratory probes, source subsets and diagnostics. Historical test logs, failures and detailed scores are under `checks/`. |
 | `candidate-2/` | Rebuilt review packet with 50 verified PNGs and blank annotations |
 | `dev-3-input/` | Rebuilt development subset and manifest. All 50 rendered page hashes match. |
+| `geometry-1/` | Fifty-page rerun, ten raw Paddle crop predictions, grid comparisons, source review HTML and model hashes |
 | `benchmark-v2/` | Paired scores, per-page trace records, fresh CPU predictions, review HTML and replay commands |
 | `exit-1/` | CPU regression runs, raw predictions, recovery probe, diagnostics, scores and reproduction commands |
 | `reserve-1/` | Ten-page pilot, AI drafts, prediction-free review ZIP, three CPU runs, logs, page scores and HTML comparison |

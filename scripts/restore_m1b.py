@@ -52,6 +52,7 @@ def unpack(out):
         "exit-1",
         "source-check-1",
         "benchmark-v2",
+        "geometry-1",
     ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
@@ -67,7 +68,7 @@ def unpack(out):
         for mode in ("native", "adaptive", "paddle"):
             shutil.copyfile(pdf, runs / f"m1b-{mode}" / pdf.stem / "source.pdf")
         for mode in ("native", "adaptive"):
-            for trial in ("exit-1", "benchmark-v2"):
+            for trial in ("exit-1", "benchmark-v2", "geometry-1"):
                 shutil.copyfile(pdf, out / trial / mode / pdf.stem / "source.pdf")
     shutil.copyfile(
         runs / "m1b-inputs/calculus-volume-1.pdf", out / "exit-1/resumed/source.pdf"
@@ -146,20 +147,29 @@ def rescore(out):
     if recount != (out / "source-check-1/results.json").read_bytes():
         raise ValueError("Source audit differs from archived recount")
     print("Verified exit-1 source audit for both CPU configurations.")
-    trial = out / "benchmark-v2"
-    scored = out / "benchmark-v2-replay"
-    subprocess.run(
-        [sys.executable, ROOT / "crates/document/benchmark_v2.py", out, trial, scored],
-        check=True,
-    )
-    for name in ("summary.json", "pages.json"):
-        if (scored / name).read_bytes() != (trial / name).read_bytes():
-            raise ValueError(f"V2 replay differs from {name}")
-    if (scored / "summary.json").read_bytes() != (
-        ROOT / "docs/results/m1b-benchmark-v2.json"
-    ).read_bytes():
-        raise ValueError("V2 summary differs from published results")
-    print("Verified paired V1 and V2 metrics and page diagnostics.")
+    for label in ("benchmark-v2", "geometry-1"):
+        trial = out / label
+        scored = out / (label + "-replay")
+        scripts = ["benchmark_v2.py"]
+        files = ["summary.json", "pages.json"]
+        if label == "geometry-1":
+            scripts.append("geometry_trial.py")
+            files.extend(["comparison.json", "tables.json"])
+        for script in scripts:
+            subprocess.run(
+                [sys.executable, ROOT / "crates/document" / script, out, trial, scored],
+                check=True,
+            )
+        for name in files:
+            if (scored / name).read_bytes() != (trial / name).read_bytes():
+                raise ValueError(f"{label} replay differs from {name}")
+            if name in ("summary.json", "comparison.json"):
+                suffix = "-comparison" if name == "comparison.json" else ""
+                if (scored / name).read_bytes() != (
+                    ROOT / "docs/results" / f"m1b-{label}{suffix}.json"
+                ).read_bytes():
+                    raise ValueError(f"{label} differs from published {name}")
+        print(f"Verified {label} metrics and page diagnostics.")
     pilot = out / "reserve-1"
     subprocess.run(
         [sys.executable, ROOT / "crates/document/reserve.py", pilot, out], check=True
