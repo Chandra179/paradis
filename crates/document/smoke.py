@@ -81,6 +81,10 @@ with tempfile.TemporaryDirectory() as work:
     ):
         adaptive = root / "adaptive"
         run(adaptive, "--mode", "adaptive")
+        original = read(adaptive / "reconciliation.json")
+        assert original["pages"] == 4
+        subprocess.run(["target/debug/paradis", "reconcile", adaptive], check=True)
+        assert read(adaptive / "reconciliation.json") == original
         scan = read(adaptive / "pages/00002.json")
         assert any("Inventory" in b["content"] and b["review"] for b in scan["blocks"])
         run(adaptive, "--mode", "adaptive")

@@ -1,0 +1,138 @@
+{
+  "run507": {
+    "pages": 8,
+    "charts": 4,
+    "agree": 12,
+    "conflict": 0,
+    "unresolved": 27,
+    "paired": 4,
+    "complete": 1,
+    "also_passed_axis_check": 12,
+    "reasons": {
+      "unsupported table layout": 27
+    }
+  },
+  "run508": {
+    "pages": 10,
+    "charts": 3,
+    "agree": 6,
+    "conflict": 0,
+    "unresolved": 27,
+    "paired": 3,
+    "complete": 0,
+    "also_passed_axis_check": 6,
+    "reasons": {
+      "unsupported table layout": 24,
+      "category or series unresolved": 3
+    }
+  },
+  "run510": {
+    "pages": 10,
+    "charts": 4,
+    "agree": 24,
+    "conflict": 0,
+    "unresolved": 8,
+    "paired": 3,
+    "complete": 3,
+    "also_passed_axis_check": 24,
+    "reasons": {
+      "caption disagreement": 8
+    }
+  },
+  "run511": {
+    "pages": 11,
+    "charts": 5,
+    "agree": 51,
+    "conflict": 0,
+    "unresolved": 3,
+    "paired": 5,
+    "complete": 4,
+    "also_passed_axis_check": 51,
+    "reasons": {
+      "category or series unresolved": 3
+    }
+  },
+  "run512": {
+    "pages": 9,
+    "charts": 3,
+    "agree": 9,
+    "conflict": 0,
+    "unresolved": 27,
+    "paired": 3,
+    "complete": 1,
+    "also_passed_axis_check": 9,
+    "reasons": {
+      "unit unresolved": 27
+    }
+  },
+  "run513": {
+    "pages": 10,
+    "charts": 4,
+    "agree": 7,
+    "conflict": 0,
+    "unresolved": 17,
+    "paired": 2,
+    "complete": 1,
+    "also_passed_axis_check": 7,
+    "reasons": {
+      "caption disagreement": 15,
+      "category or series unresolved": 2
+    }
+  },
+  "run514": {
+    "pages": 9,
+    "charts": 4,
+    "agree": 11,
+    "conflict": 0,
+    "unresolved": 11,
+    "paired": 3,
+    "complete": 2,
+    "also_passed_axis_check": 11,
+    "reasons": {
+      "caption disagreement": 7,
+      "category or series unresolved": 4
+    }
+  },
+  "db515": {
+    "pages": 8,
+    "charts": 2,
+    "agree": 12,
+    "conflict": 0,
+    "unresolved": 12,
+    "paired": 2,
+    "complete": 0,
+    "reasons": {
+      "category or series unresolved": 6,
+      "missing chart context": 6
+    }
+  },
+  "db516": {
+    "pages": 11,
+    "charts": 3,
+    "agree": 7,
+    "conflict": 0,
+    "unresolved": 11,
+    "paired": 3,
+    "complete": 0,
+    "reasons": {
+      "missing value": 7,
+      "category or series unresolved": 4
+    }
+  },
+  "cpi_01152025": {
+    "pages": 39,
+    "charts": 0,
+    "agree": 0,
+    "conflict": 0,
+    "unresolved": 0,
+    "reasons": {}
+  },
+  "empsit_01072022": {
+    "pages": 43,
+    "charts": 0,
+    "agree": 0,
+    "conflict": 0,
+    "unresolved": 0,
+    "reasons": {}
+  }
+}

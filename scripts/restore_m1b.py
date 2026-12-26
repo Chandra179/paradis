@@ -48,6 +48,7 @@ def unpack(out):
         "coverage-1",
         "bars-1",
         "bar-types-1",
+        "reconcile-1",
     ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
@@ -234,6 +235,18 @@ def rescore(out):
         if (scored / "summary.json").read_bytes() != published.read_bytes():
             raise ValueError(f"{name} scores differ from published report")
         print(f"Verified {name} vector bar associations and values.")
+
+    summary = subprocess.check_output(
+        [
+            sys.executable,
+            ROOT / "crates/document/reconcile_trial.py",
+            out / "bar-types-1",
+            out / "reconcile-1",
+        ]
+    )
+    if summary != (ROOT / "docs/results/m1b-reconcile-1.json").read_bytes():
+        raise ValueError("Reconciliation replay differs from published scores")
+    print("Verified chart-to-table reconciliation.")
 
 
 if __name__ == "__main__":

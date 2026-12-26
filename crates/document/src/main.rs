@@ -22,7 +22,7 @@ const WORKER: &str = concat!(
     "\n",
     include_str!("../worker.py")
 );
-const USAGE: &str = "paradis extract BOOK.pdf --output DIR [--mode native|paddle|hybrid|structure|adaptive] [--ocr tesseract|paddle] [--routing standard|content] [--models DIR] [--device cpu|gpu]";
+const USAGE: &str = "paradis reconcile DIR | paradis extract BOOK.pdf --output DIR [--mode native|paddle|hybrid|structure|adaptive] [--ocr tesseract|paddle] [--routing standard|content] [--models DIR] [--device cpu|gpu]";
 
 fn fingerprint(bytes: &[u8]) -> String {
     SourceId::from_bytes(bytes)
@@ -246,9 +246,38 @@ fn process(child: &mut Child, root: &Path, source: &str, mode: &str, device: &st
     save(&manifest, &doc)
 }
 
+fn reconcile(root: &Path) -> Result<()> {
+    let output = Command::new("python3")
+        .args(["-I", "-c", include_str!("../reconcile.py")])
+        .arg(root)
+        .output()?;
+    if !output.status.success() {
+        return Err(format!(
+            "reconciliation failed {}",
+            String::from_utf8_lossy(&output.stderr)
+        )
+        .into());
+    }
+    // Preserve the PDF worker's exact coordinate strings on replay.
+    let temp = root.join("reconciliation.tmp");
+    fs::write(&temp, output.stdout)?;
+    fs::rename(temp, root.join("reconciliation.json"))?;
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let mut args = env::args().skip(1);
-    if args.next().as_deref() != Some("extract") {
+    let command = args.next();
+    if command.as_deref() == Some("reconcile") {
+        let root = PathBuf::from(args.next().ok_or(USAGE)?);
+        if args.next().is_some() {
+            return Err(USAGE.into());
+        }
+        let lock = fs::File::open(&root)?;
+        lock.try_lock()?;
+        return reconcile(&root);
+    }
+    if command.as_deref() != Some("extract") {
         return Err(USAGE.into());
     }
     let input = args.next().ok_or(USAGE)?;
@@ -327,7 +356,12 @@ fn main() -> Result<()> {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;
-    let result = process(&mut child, &root, &source, &mode, &device);
+    let result = process(&mut child, &root, &source, &mode, &device).and_then(|()| {
+        if mode == "adaptive" {
+            reconcile(&root)?;
+        }
+        Ok(())
+    });
     if let Err(error) = &result {
         let _ = child.kill();
         let _ = child.wait();

@@ -547,3 +547,10 @@ numbers after tuning. Subgroup headings and caption meaning remain open.
 Keep native as default. Test single-series plots, category-colored bars,
 separate scales and missing legend keys on fresh publishers. Verify
 footnote targets and reject sign or unit changes before accepting evidence.
+
+### M1b · Chart and table consistency
+
+[Published table checks](evaluation.md#chart-to-table-reconciliation)
+remain review-only. Prioritize explicit subgroup labels, multirow headers
+and rate denominators. Require independent checks on additional publishers
+before treating matched numbers as reliable evidence.

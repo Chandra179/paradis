@@ -98,6 +98,15 @@ Check each reading's `unit` on dual-axis charts. Single-series candidates
 use the printed caption as context. Inspect `issues` for inferred legends.
 [Compare the original and tuned runs](docs/evaluation.md#bar-formats-and-axes)
 in the restored `bar-types-1/first/review.html` and `bar-types-1/review.html`.
+
+Adaptive extraction also writes `reconciliation.json`. Recheck an existing
+complete adaptive run with `target/debug/paradis reconcile DIR`. The command
+verifies source and page hashes before comparing candidate bars with
+explicitly numbered data tables in the same PDF. Inspect `charts[].rows`
+for the original reading, any matched table row and the `agree`, `conflict`
+or `unresolved` status. Pages count from one. All candidates require review.
+See the [reconciliation results](docs/evaluation.md#chart-to-table-reconciliation).
+
 Each adaptive page's `inventory` reports how many nonblank glyphs, image and
 vector centers fall outside relevant block boxes, with up to eight examples
 per kind. Decorative shapes can be counted. Being inside a box does not

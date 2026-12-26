@@ -118,6 +118,11 @@ as the default while evaluating adaptive routing.
   CDC briefs 510–513 from future holdouts.
 - [x] **Replay missed formats.** [Compare both passes](docs/evaluation.md#bar-formats-and-axes)
   and exclude brief 514 from future holdouts.
+- [x] **Compare charts with published tables.** [Replay 11 PDFs](docs/evaluation.md#chart-to-table-reconciliation)
+  with separate results for unmatched labels and unsupported layouts.
+  Exclude CDC 515–516 and the two BLS reports from future holdouts.
+- [ ] **Resolve table headers.** Test multirow units and crude versus adjusted
+  estimates with explicit subgroup labels. Investigate missing BLS bar candidates.
 - [ ] **Verify bar context.** Attach subgroup headings to Yes/No categories.
   Verify caption meaning against published tables. Check single-series and category-colored
   charts, long legend keys and dual axes on new publishers. Validate

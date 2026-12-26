@@ -1390,3 +1390,37 @@ one publisher and one target plot per chart page. The tuned output has
 word alone leaves context unresolved. Appendix checks verify occurrences,
 not row relationships. Footnote links and caption meaning still require
 independent review. Keep every candidate review-only.
+
+### Chart-to-table reconciliation
+
+[Replay results](results/m1b-reconcile-1.json) cover seven archived CDC
+runs, two additional CDC reports and two BLS releases. Restore the archive
+and open `reconcile-1/review.html`. The four new CLI runs used adaptive
+extraction with Tesseract on CPU. The archive includes original PDFs, logs,
+per-row JSON and reproduction commands. The seven previous runs remain
+in `bar-types-1`. No table labels or benchmark targets enter extraction.
+
+| Inputs | Pages | Bar candidates | Linked tables | Agree | Unresolved | Conflicts | All rows agree |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous CDC | 67 | 27 | 23 | 120 | 120 | 0 | 12 |
+| CDC 515 and 516 | 19 | 5 | 5 | 19 | 23 | 0 | 0 |
+| BLS CPI and employment | 82 | 0 | 0 | — | — | — | — |
+
+The matcher requires a unique figure number and matching full caption
+under case, whitespace and dash normalization. It reads selectable text
+under “Data table for Figure N” on one page and supports single estimates
+with standard errors and some matrices with year headers. It selects cells
+by labels before comparing units and signed decimal values. A single series
+uses the caption for context and preserves any table subgroup. Reused cells,
+ambiguous labels and unknown units stay unresolved. Matches include the
+printed table line and its bounds in top-left PDF points. Disagreements
+never overwrite a chart reading. Synthetic tests exercise wrong signs,
+units, categories, repeated labels and changed checkpoint data.
+
+Of the earlier readings, 51 lacked supported table layouts, 30 had
+caption differences, 27 lacked confirmed units and 12 had unresolved labels.
+The additional CDC reports had ten unresolved labels, seven missing values
+and six readings with missing chart context. Neither BLS report yielded
+a supported bar candidate. Their charts never reached reconciliation.
+These are consistency counts within the same document. They do not measure
+independently verified accuracy, missing charts or missing table rows.
