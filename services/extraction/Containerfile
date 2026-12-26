@@ -1,0 +1,10 @@
+FROM python:3.12-slim AS base
+ARG ENGINE=docling-lite
+RUN if [ "$ENGINE" != docling-lite ]; then apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1 && rm -rf /var/lib/apt/lists/*; fi
+FROM base
+ARG MODEL_USER=1000:1000
+COPY --chown=$MODEL_USER models/ /tmp/
+COPY deps /opt/deps
+ENV PYTHONPATH=/opt/deps PATH=/opt/deps/bin:$PATH HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK=True
+COPY --chmod=644 worker.py /worker.py
+ENTRYPOINT ["python","/worker.py"]

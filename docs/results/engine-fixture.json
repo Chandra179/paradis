@@ -1,0 +1,95 @@
+{
+  "results": {
+    "docling": {
+      "bar_chart_labeled": false,
+      "correct_table_cells_of_9": 9,
+      "digital_sentence": true,
+      "equation_labeled": false,
+      "image": "sha256:ff1830a02d4d56790e083241988d0f90fddf313b07c1ae83f4568f5ca879c2eb",
+      "other_pages_labeled_chart": 0,
+      "raster_sentence": true,
+      "seconds": [
+        28.93,
+        20.75,
+        17.99,
+        8.28
+      ]
+    },
+    "docling-lite": {
+      "bar_chart_labeled": false,
+      "correct_table_cells_of_9": 0,
+      "digital_sentence": true,
+      "equation_labeled": false,
+      "image": "sha256:5b5df7451c26bac19d251394d2fd6ca99108480547a5a1bb8aefee97a1c53629",
+      "other_pages_labeled_chart": 0,
+      "raster_sentence": true,
+      "seconds": [
+        0.01,
+        0.05,
+        27.32,
+        0.05
+      ]
+    },
+    "mineru": {
+      "bar_chart_labeled": false,
+      "correct_table_cells_of_9": 9,
+      "digital_sentence": true,
+      "equation_labeled": false,
+      "image": "sha256:77991e12eb000ddf89fbfd61791a9183b840f6c14ad0c3eca6d3bc90e716268b",
+      "other_pages_labeled_chart": 0,
+      "raster_sentence": true,
+      "seconds": [
+        123.01,
+        430.68,
+        18.45,
+        29.61
+      ]
+    },
+    "paddleocr-vl": {
+      "bar_chart_labeled": false,
+      "correct_table_cells_of_9": 9,
+      "digital_sentence": true,
+      "equation_labeled": false,
+      "image": "sha256:2dfae5ab2ed7bc0bf050671f943bb46bf3418de7887b1362ad9baf700c24bb71",
+      "other_pages_labeled_chart": 0,
+      "raster_sentence": true,
+      "seconds": [
+        100.59,
+        429.9,
+        53.3,
+        238.36
+      ]
+    },
+    "pp-structure": {
+      "bar_chart_labeled": false,
+      "correct_table_cells_of_9": 9,
+      "digital_sentence": true,
+      "equation_labeled": true,
+      "image": "sha256:ff1830a02d4d56790e083241988d0f90fddf313b07c1ae83f4568f5ca879c2eb",
+      "other_pages_labeled_chart": 0,
+      "raster_sentence": true,
+      "seconds": [
+        170.54,
+        186.09,
+        173.4,
+        168.87
+      ]
+    },
+    "surya": {
+      "bar_chart_labeled": false,
+      "correct_table_cells_of_9": 9,
+      "digital_sentence": true,
+      "equation_labeled": true,
+      "image": "sha256:ff1830a02d4d56790e083241988d0f90fddf313b07c1ae83f4568f5ca879c2eb",
+      "other_pages_labeled_chart": 0,
+      "raster_sentence": true,
+      "seconds": [
+        276.53,
+        261.7,
+        218.13,
+        265.34
+      ]
+    }
+  },
+  "source_sha256": "973bd97bac48f6094bd254525400e04c0997d44aeaeddb9a5839e38237d04e4a"
+}

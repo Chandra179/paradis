@@ -1,4 +1,0 @@
-pdfplumber==0.11.11
-reportlab==5.2.0
-ruff==0.17.8
-z3-solver==4.15.4.0

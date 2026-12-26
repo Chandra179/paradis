@@ -55,14 +55,17 @@ jobs:
 
       - name: Install extraction check dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
           python3.12 -m venv "$RUNNER_TEMP/checks"
-          "$RUNNER_TEMP/checks/bin/pip" install -r crates/document/requirements-check.txt
+          "$RUNNER_TEMP/checks/bin/pip" install -r benchmarks/document/requirements-check.txt
           echo "$RUNNER_TEMP/checks/bin" >> "$GITHUB_PATH"
 
       - name: Check workspace and extraction
         run: make check
+      - name: Exercise offline document container
+        run: |
+          python -m pip install uv==0.13.9
+          sh services/extraction/build.sh docling-lite
+          sh benchmarks/document/smoke.sh
 
   audit:
     runs-on: ubuntu-latest

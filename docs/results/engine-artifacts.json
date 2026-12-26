@@ -1,0 +1,64 @@
+{
+  "docling": {
+    ".cache/huggingface/hub/models--docling-project--CodeFormulaV2/blobs/120f755869b80a9ad41aea3ba95acff83051886e": "5ec5d3780a2e01b140cf34f023eb600263855a99aacdc3eb0f2600d7b1b4ac96",
+    ".cache/huggingface/hub/models--docling-project--CodeFormulaV2/blobs/3d43e13943cfbdbd6f1d50aad78c7ea229bb15a6": "8922f7e91084b9862d270c16ce1027071214aa252a1567a4b410f952101005fc",
+    ".cache/huggingface/hub/models--docling-project--CodeFormulaV2/blobs/4b04e77af34c4e682a7ab1617628340d658f3c3dcd12456dd2a7fff805cf79d2": "4b04e77af34c4e682a7ab1617628340d658f3c3dcd12456dd2a7fff805cf79d2",
+    ".cache/huggingface/hub/models--docling-project--DocumentFigureClassifier-v2.5/blobs/27ffc48c27ae4e12c99b6f6de0dd730005245e47b70dd0c1339e62cbac3ec4c0": "27ffc48c27ae4e12c99b6f6de0dd730005245e47b70dd0c1339e62cbac3ec4c0",
+    ".cache/huggingface/hub/models--docling-project--DocumentFigureClassifier-v2.5/blobs/6bf1e44d6bce316dcade6eb9929d8f8d23b6e8d9d29062b3b4011cff87c7c3cd": "6bf1e44d6bce316dcade6eb9929d8f8d23b6e8d9d29062b3b4011cff87c7c3cd",
+    ".cache/huggingface/hub/models--docling-project--docling-layout-heron/blobs/00333a43451945aaf89db8ca9c0a17e75d1537c17db60fdb91aa95f4c7929e0c": "00333a43451945aaf89db8ca9c0a17e75d1537c17db60fdb91aa95f4c7929e0c",
+    ".cache/huggingface/hub/models--docling-project--docling-models/blobs/2a7d6c924b3cd12fb99a09280ca9c33a89c5d60b93253617d2e088c1a40374d9": "2a7d6c924b3cd12fb99a09280ca9c33a89c5d60b93253617d2e088c1a40374d9",
+    ".cache/huggingface/hub/models--docling-project--docling-models/blobs/3119563aab5a7c96fda4d621119b63fd8806272b86c30936d15507616422f718": "3119563aab5a7c96fda4d621119b63fd8806272b86c30936d15507616422f718",
+    ".cache/huggingface/hub/models--ibm-granite--granite-vision-4.1-4b/blobs/395051b0b2dd55ff3a2ef95378da36568d4edd8e56f710f43bb28bc52e6209a8": "395051b0b2dd55ff3a2ef95378da36568d4edd8e56f710f43bb28bc52e6209a8",
+    ".cache/huggingface/hub/models--ibm-granite--granite-vision-4.1-4b/blobs/71d866cf0f20a5d487e17d7c6b839939d6ce126d8a0d175abb34c55131ccd156": "71d866cf0f20a5d487e17d7c6b839939d6ce126d8a0d175abb34c55131ccd156",
+    ".cache/huggingface/hub/models--ibm-granite--granite-vision-4.1-4b/blobs/8db038edfaa23127de4dbf4aee931fbba92183cb": "3efa1cc7301ba3f2c0cb36f4c9ec1ece4e10eaadc60d29462013269769c161fb",
+    ".cache/huggingface/hub/models--ibm-granite--granite-vision-4.1-4b/blobs/f7a3810bea19dee1fc04f9a9839ee645403dbe43": "ab67c81a103c0ade199853ccffee38f88374190663662a81cc31393633c42f38"
+  },
+  "mineru": {
+    ".mineru/models/.derived/ocr-rec/ctc-ids-scores-v1-5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634.onnx": "ec2795ae0a82d64c9a7c5ab21dbff6ca797d1a3f40b0211d8176fa4fbcbf99d4",
+    ".mineru/models/MinerU-4.5_models_onnx/Layout/PP-DocLayoutV4/inference.onnx": "47e158c877ba082674a00463e01a52aa84917f3ba5a2c77731688c85eb4b6e75",
+    ".mineru/models/MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_small_det_infer.onnx": "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e",
+    ".mineru/models/MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_small_rec_infer.onnx": "5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634",
+    ".mineru/models/MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_tiny_det_infer.onnx": "193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8",
+    ".mineru/models/MinerU2.5-Pro-2605-1.2B-GGUF/MinerU2.5-Pro-2605-1.2B-Q8_0.gguf": "3f3523429c880d675c0330cb3de78240452bc40a961d037e24f91ab8488f03e7",
+    ".mineru/models/MinerU2.5-Pro-2605-1.2B-GGUF/mmproj-MinerU2.5-Pro-2605-1.2B-Q8_0.gguf": "b6c08ab50352677f7396af45ee60682f353f55488e26911d8154bfc37514d3f8"
+  },
+  "paddleocr-vl": {
+    ".paddlex/official_models/PP-DocLayoutV4/inference.json": "9c4cdcecfee996d8c3f209b896ed10171e5e82821e8de5fdeecdef8769a3793b",
+    ".paddlex/official_models/PP-DocLayoutV4/inference.pdiparams": "7d05848c1c8639b11c550b3579c46050079489d1dceb236e84c373ba29cbcc8b",
+    ".paddlex/official_models/PaddleOCR-VL-1.8/model.safetensors": "f81de9c1db9fa5efcc0e7b330ae139303293706c071bbaeea2b0e8cd21c66b61",
+    ".paddlex/official_models/PaddleOCR-VL-1.8/tokenizer.json": "c8a215a59183d0d0781adc33bacd3ce6162716f7fd568fb30234a74d69803a7d",
+    ".paddlex/official_models/PaddleOCR-VL-1.8/tokenizer.model": "34ef7db83df785924fb83d7b887b6e822a031c56e15cff40aaf9b982988180df"
+  },
+  "pp-structure": {
+    ".paddlex/official_models/PP-Chart2Table_safetensors/merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+    ".paddlex/official_models/PP-Chart2Table_safetensors/model.safetensors": "725fec36a72e44cf5e1b5e8f1055b1a7d015b730919809a5cfa352f56b4d60bd",
+    ".paddlex/official_models/PP-Chart2Table_safetensors/qwen.tiktoken": "b2b1b8dfb5cc5f024bafc373121c6aba3f66f9a5a0269e243470a1de16a33186",
+    ".paddlex/official_models/PP-Chart2Table_safetensors/tokenizer.json": "804a00c21a315623fe96133d70eef3d2bd091bef6579b3ef16ce0e946b555f88",
+    ".paddlex/official_models/PP-Chart2Table_safetensors/vocab.json": "87a257b04b17642a0688c98cd1df89c398bda4fee532d6f88b38a659ecb4ac8d",
+    ".paddlex/official_models/PP-DocBlockLayout/inference.json": "abea237f1e53d3dc3bf7ea1321dfebe78552a6070e567dfc94028b622fd575e8",
+    ".paddlex/official_models/PP-DocBlockLayout/inference.pdiparams": "0ab733dcabfee41517b68b37fde4c696129b88096a93f8b9d8feaa43c27c8942",
+    ".paddlex/official_models/PP-DocLayout_plus-L/inference.json": "99bd09c0a1b9e88d35c65c305b91711d98055fc94b4a6eecd50da02e04729384",
+    ".paddlex/official_models/PP-DocLayout_plus-L/inference.pdiparams": "24ca3e2e442164505e250deef59f7ee9a54ea12dd32875c9cd6155d959dc97da",
+    ".paddlex/official_models/PP-FormulaNet_plus-L/config.json": "44e0be0fd39b676cc409c2ef537b4a52509db55cc79bacbbe65b55fe8d64c6a4",
+    ".paddlex/official_models/PP-FormulaNet_plus-L/inference.json": "ad259c4b896d99aa3479336b9121112fb40ff1ababfbf8765a3428a3b86df582",
+    ".paddlex/official_models/PP-FormulaNet_plus-L/inference.pdiparams": "4245c39c181d1d21e472bc85c7434df9b23f177be46552c0542bf153addbc355",
+    ".paddlex/official_models/PP-FormulaNet_plus-L/inference.yml": "afc92a2737268da0499c37b0b6741da268c369fd7424667fcfeb8fa6c7b22d30",
+    ".paddlex/official_models/PP-LCNet_x1_0_doc_ori/inference.pdiparams": "e8d6e7c5d264507e40e58a655779059d616b20d7441ea22047d829eb3931989c",
+    ".paddlex/official_models/PP-LCNet_x1_0_table_cls/inference.pdiparams": "d0224afd9cfddf22da17407c6c78491baaa1f25922fbb312c9b0d2037c802db0",
+    ".paddlex/official_models/PP-LCNet_x1_0_textline_ori/inference.pdiparams": "0de2bcf996cf553e2b848dd7b1769dafffc6917b1ccdf55c1d8efe7909fbf743",
+    ".paddlex/official_models/PP-OCRv4_server_seal_det/inference.pdiparams": "62dc877ad9357bc19e2bd5260523a1736b0d7f311ec11ec60f7e4059af996a64",
+    ".paddlex/official_models/PP-OCRv5_server_det/inference.pdiparams": "183146fe9d9910352f68482f623bcbbb9fa7b9e8fa1463b9ad288cef00524d2d",
+    ".paddlex/official_models/PP-OCRv5_server_rec/inference.pdiparams": "63853f062a5f4089befc16f565a68277618e0da5cb45468b49d11079de0ada77",
+    ".paddlex/official_models/RT-DETR-L_wired_table_cell_det/inference.json": "abea237f1e53d3dc3bf7ea1321dfebe78552a6070e567dfc94028b622fd575e8",
+    ".paddlex/official_models/RT-DETR-L_wired_table_cell_det/inference.pdiparams": "357321c2845f0a035e8d118622649685a3cdb89d28b09a64e45a5a3df7a9fedc",
+    ".paddlex/official_models/RT-DETR-L_wireless_table_cell_det/inference.json": "abea237f1e53d3dc3bf7ea1321dfebe78552a6070e567dfc94028b622fd575e8",
+    ".paddlex/official_models/RT-DETR-L_wireless_table_cell_det/inference.pdiparams": "c0f8c9ea07be8916ece73a8acf807bd21aed3ef11969b319c2dccb2406774c34",
+    ".paddlex/official_models/SLANeXt_wired/inference.pdiparams": "ff0362a30f707fa7d27d8453c4396b992fca287377a42d01515bca6eeb3908f5",
+    ".paddlex/official_models/SLANet_plus/inference.pdiparams": "012986b0e2bfe90410618bfb4b7cf4fcb6c978caefd84c63c2934f8387b09ab8"
+  },
+  "surya": {
+    "llama-b13721-bin-ubuntu-x64.tar.gz": "c88b424a2f51751706c078811b5927c11c2d7d22b720678470d06caf86cad8ac",
+    "surya-2.5-mmproj.gguf": "f245dbf784cf73683a273a37fefae0d0d7983b083a5d2fecf9309476f861f659",
+    "surya-2.5.gguf": "45fa3e587cf5a475f06e949fbe40e67b759dbcee1830e7effbcb172445d4b6bf"
+  }
+}

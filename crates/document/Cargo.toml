@@ -1,6 +1,6 @@
 [package]
 name = "paradis-document"
-description = "Local PDF extraction experiments"
+description = "Offline PDF extraction through local engine containers"
 
 version.workspace = true
 edition.workspace = true

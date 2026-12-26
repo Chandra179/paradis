@@ -6,7 +6,7 @@ describes the current starter. The [roadmap](roadmap.md) tracks the transition.
 
 ```mermaid
 flowchart TD
-    PDF[Digital PDF] --> Extract[Native extraction and layout recognition]
+    PDF[Digital PDF] --> Extract[Local extraction container]
     Extract --> Evidence[Versioned evidence]
     Evidence --> Graph[Statements and relations]
     Graph --> Retrieve[Bounded candidate retrieval]
@@ -28,39 +28,12 @@ Normalize coordinates to the displayed page with a top-left origin. Retain
 the transform from engine coordinates so rotated or cropped pages can be
 checked against the original. Keep printed labels separate from page indices.
 
-In M1b, `paradis-document` owns native PDF extraction, layout analysis,
-recognition adapters, normalization and diagnostics. Use adaptive region
-extraction (option 4) as the core design. Keep native, whole-page OCR,
-page-level hybrid and structure modes for comparison. Rust validates the
-Python worker's output and links each specialist candidate to its decision.
-
-1. Preserve native text and tables. Schedule OCR for embedded images,
-   damaged text or pages without usable text. Inspect apparently empty
-   table cells for vector glyphs and flag complex pages for layout detection.
-   Record a cell-level review decision when vector marks occur alongside
-   native text. Symbols in those cells can be missing from the text layer.
-2. Render a requested page once at 216 dpi and crop each region. A factory
-   per task supplies a predictor returning kind, crop-relative pixel box,
-   content and optional score. Select Tesseract or PaddleOCR for text.
-   Paddle layout can request FormulaNet or PP-StructureV3 for new regions.
-   Chart transcription remains disabled. Missing specialists generate warnings.
-3. Map candidates to normalized page coordinates for review. Decision regions
-   use PDF points with a top-left origin, including the crop offset. Keep
-   the reason, provider when available, timing and cache status. Never
-   overwrite native cells with model output.
-4. Fingerprint installed models up front. Load Paddle predictors on first
-   use and reuse them within the worker. Tesseract launches per cache miss.
-   Cache the last 128 crop results by task, dimensions and RGB pixel digest
-   within one fixed configuration. Resume across runs at page boundaries.
-
-Benchmark batching by task before adding worker parallelism. Compare memory
-and quality on CPU first. Evaluate other frameworks through the same
-adapter contract when they address measured gaps.
-
-Use CPU by default with no CUDA dependency. Allow explicit NVIDIA selection.
-Check local model files and device availability before processing. Report
-missing assets or an unavailable requested device without downloading models
-or silently relabeling a CPU run. Record actual device and model versions.
+The Rust CLI runs a single local [engine container](document-engines.md) per
+PDF. The container gets a read-only document and no network. A JSON-lines
+handshake identifies the engine, dependency versions and page count. Rust
+checks source and image identity and all saved page hashes before sending
+the resume index. Adapters expose upstream results and page coordinates.
+Treat all results as review candidates. Preserve unavailable fields as missing.
 
 Write a separate filesystem directory per run. Keep `document.json` as the
 manifest for `pages/`, `tables/`, `equations/` and `figures/`. Store errors
@@ -142,7 +115,7 @@ crate boundaries to introduce as each capability becomes useful.
 | Responsibility | Owns |
 | --- | --- |
 | core | Stable identifiers, source locations, shared types and invariants, free of I/O and provider SDKs |
-| document | Native PDF and OCR adapters, layout, normalization and extraction diagnostics |
+| document | Container orchestration, source identity, normalization and extraction diagnostics |
 | storage | DuckDB persistence, version history, filesystem artifacts and retrieval |
 | intelligence | Replaceable LLM integration, structured extraction and usage accounting |
 | graph | Typed relationships, traversal, dependency tracking and subgraph queries |

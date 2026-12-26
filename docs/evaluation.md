@@ -1,5 +1,9 @@
 # Evaluation and milestone gates
 
+> Current M1b work follows the [external engine comparison](document-engines.md).
+> Native, adaptive and hybrid instructions, CLI flags and trial decisions below
+> describe historical runs at revision `4fdece5`. Use that revision for replay.
+
 ## How we'll measure success
 
 Give Paradis and a general-purpose LLM the same book and comparable budgets.
@@ -173,7 +177,7 @@ strategy won and which content still requires review.
 
 ### Native row recovery
 
-**Review only.** The [adaptive worker](../crates/document/native_rows.py)
+**Review only.** The [adaptive worker](https://github.com/Chandra179/paradis/blob/4fdece5259ad0b17e0de674926a6c3efd48c0afc/crates/document/native_rows.py)
 checks for a single merged multiline body below a ruled band of distinct
 year headers. It groups native words by vertical position and assigns
 values using the horizontal bounds of those headers. Each year must
@@ -205,7 +209,7 @@ year header despite the year tokens appearing in page text. The
 scores under both measurement versions, including 85/85 numeric positions
 on the accounting pages. No report cell was automatically accepted.
 
-**Audit.** The [replay](../crates/document/rows_trial.py) checks input and
+**Audit.** The [replay](https://github.com/Chandra179/paradis/blob/4fdece5259ad0b17e0de674926a6c3efd48c0afc/crates/document/rows_trial.py) checks input and
 page hashes, rebuilds the text of every proposed cell from its recorded
 sources, reads sampled row names, years and amounts back from the saved
 PDF coordinates using PDFium, and checks the year, printed dollar symbol and millions scale
@@ -273,7 +277,7 @@ reference row and excerpts from the resulting native cells.
 | Original pages | 16 → 16 | 0 → 0 |
 | Image-only copies | 13 → 13 | 4 → 4 |
 
-[Scoring](../crates/document/retry_trial.py) counts exact whitespace tokens
+[Scoring](https://github.com/Chandra179/paradis/blob/4fdece5259ad0b17e0de674926a6c3efd48c0afc/crates/document/retry_trial.py) counts exact whitespace tokens
 with multiplicity. Placement needs one exact amount under the correct
 year with the correct row name in the same grid. The native parser merged
 multiple rows into one multiline cell. An existing table suppresses image
@@ -304,7 +308,7 @@ were unchanged, including 0/10 exact equations and 0/20 chart points.
 
 **Controlled comparison.** We supplied identical labeled regions at
 216 dpi to PaddleOCR 3.8 TableRecognitionPipelineV2 and the
-[geometry comparison](../crates/document/geometry_trial.py). Layout
+[geometry comparison](https://github.com/Chandra179/paradis/blob/4fdece5259ad0b17e0de674926a6c3efd48c0afc/crates/document/geometry_trial.py). Layout
 detection was disabled. Both used the same PP-OCRv5 mobile detections
 and recognition results. The pipeline used table classification,
 SLANeXt wired, SLANet plus for wireless tables and the two RT-DETR-L
@@ -325,7 +329,7 @@ the pipeline's numeric result to 43/85. Numeric matches tolerate equivalent
 minus signs and ignore dollar signs. They cannot establish currency, unit,
 scale, column identity or exact transcription.
 
-**What changed.** [Geometry](../crates/document/table_geometry.py) clusters
+**What changed.** [Geometry](https://github.com/Chandra179/paradis/blob/4fdece5259ad0b17e0de674926a6c3efd48c0afc/crates/document/table_geometry.py) clusters
 OCR words by baseline, uses long vertical rules or recurring right edges,
 and keeps separate columns for aligned equation operators. It proposes
 a single merged heading above child headers. Both full-page variants
@@ -376,7 +380,7 @@ summaries match the previous reports. No extraction rules or weights changed.
 | Exact equations | 0/10 | 0/10 | 0/10 | 0/10 |
 | Chart points | 0/20 | 0/20 | 0/20 | 0/20 |
 
-**Versioning and provenance.** The [V2 scorer](../crates/document/benchmark_v2.py)
+**Versioning and provenance.** The [V2 scorer](https://github.com/Chandra179/paradis/blob/4fdece5259ad0b17e0de674926a6c3efd48c0afc/crates/document/benchmark_v2.py)
 first runs V1's hash, page render, configuration and source checks. It
 applies the [source audit](#source-check-of-the-exit-audit) as a separate
 patch pinned to the original label digest. The two section orders and
@@ -409,7 +413,7 @@ categories. Do not promote candidates based on a diagnostic match.
   either strict marker overlap or a contained box covering ≥20% of the
   marker region. The single-line exception also applies to notes. These
   rules were designed after inspecting the same pages and need unseen
-  validation. [Decoy tests](../crates/document/test_benchmark_v2.py)
+  validation. [Decoy tests](https://github.com/Chandra179/paradis/blob/4fdece5259ad0b17e0de674926a6c3efd48c0afc/crates/document/test_benchmark_v2.py)
   exercise wrong numbers, nearby lines and incorrect associations.
 - Number recognition compares multisets of signed decimal values in
   text blocks more than half inside each labeled table. Whole numeric
@@ -444,7 +448,7 @@ observations on selected targets. They cannot qualify a strategy.
 Open `source-check-1/review.html` after [restoring the archive](../README.md#restore-m1b-benchmarks).
 It pairs rendered regions from all 50 original physical pages with the
 reference, with additional views of the markers and the full column pages.
-[Independent recount code](../crates/document/exit_audit.py) uses the pinned
+[Independent recount code](https://github.com/Chandra179/paradis/blob/4fdece5259ad0b17e0de674926a6c3efd48c0afc/crates/document/exit_audit.py) uses the pinned
 editions and exit-1 page hashes. It checks the two runs without importing
 the original scorer. It verifies the fixture assumptions, all 15 ratios
 and their status per run. The original scores remain [here](roadmap.md#m1b-exit-audit).
@@ -506,7 +510,7 @@ no formula specialist, so this trial cannot measure FormulaNet accuracy.
 divided by their respective printed spans. At 5%, the p. 123 vertical
 tolerance should be 0.05 × (6 − (−6)) = 0.6 m/s. Omitting +6 makes it
 0.5 m/s. A faithful tick list would also fail exact label comparison.
-A [controlled test](../crates/document/test_exit_audit.py) injected a
+A [controlled test](https://github.com/Chandra179/paradis/blob/4fdece5259ad0b17e0de674926a6c3efd48c0afc/crates/document/test_exit_audit.py) injected a
 0.55 m/s error into one of the three chart points. The original ticks
 yielded two passing points, the printed ticks three. This is a synthetic
 check. The real runs still lacked a chart block. The next reference
@@ -658,7 +662,7 @@ tables and is excluded from the frozen scores.
 ### Reference set m1b-1
 
 The archived `M1b-reference.json` contains visual targets on 50 physical
-pages. The [validator](../crates/document/reference.py) pins its SHA-256,
+pages. The [validator](https://github.com/Chandra179/paradis/blob/4fdece5259ad0b17e0de674926a6c3efd48c0afc/crates/document/reference.py) pins its SHA-256,
 book editions, category counts and thresholds. Use the original OpenStax
 PDFs from the [exploratory benchmark](#openstax-exploratory-benchmark)
 for calculus and physics plus [Financial Accounting](https://assets.openstax.org/oscms-prodcms/media/documents/principles-financial-accounting_-_WEB.pdf).
@@ -822,7 +826,7 @@ editions are [Principles of Finance](https://openstax.org/details/books/principl
 [Calculus Volume 1](https://openstax.org/details/books/calculus-volume-1) and
 [University Physics Volume 1](https://openstax.org/details/books/university-physics-volume-1).
 The [archive](#m1b-evidence-archive) includes these editions. The
-[benchmark script](../crates/document/benchmark.py) checks the edition
+[benchmark script](https://github.com/Chandra179/paradis/blob/4fdece5259ad0b17e0de674926a6c3efd48c0afc/crates/document/benchmark.py) checks the edition
 fingerprints and selects 30, 10 and 10 physical pages respectively.
 The combined sample is only for extraction. Do not use the combined PDF
 for book-level discovery.

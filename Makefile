@@ -63,10 +63,8 @@ check-docs:
 	git diff --check
 
 check-document:
-	ruff check crates/document scripts
-	ruff format --check crates/document scripts
-	python3 crates/document/prove_bounds.py
-	python3 -m unittest discover -s crates/document
+	ruff check benchmarks/document services/extraction scripts
+	ruff format --check benchmarks/document services/extraction scripts
+	python3 -m unittest discover -s benchmarks/document
 	$(CARGO) build --locked -p paradis-document
-	tesseract --list-langs | grep -Fx eng
-	python3 -I crates/document/smoke.py
+	test -z "$$(find crates/document -name '*.py' -print -quit)"

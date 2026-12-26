@@ -5,7 +5,14 @@ from pathlib import Path
 
 docs = {
     name: Path("docs", name + ".md").read_text()
-    for name in ("vision", "mvp", "architecture", "roadmap", "evaluation")
+    for name in (
+        "vision",
+        "mvp",
+        "architecture",
+        "roadmap",
+        "evaluation",
+        "document-engines",
+    )
 }
 for path in [
     Path("README.md"),
@@ -39,4 +46,4 @@ for stage, expected in groups.items():
     assert re.findall(
         r"^\| " + stage + r" \| D(\d+) ", docs["evaluation"], re.M
     ) == list(expected)
-print("Checked seven documents,", len(ids), "requirements and nine discovery types")
+print("Checked eight documents,", len(ids), "requirements and nine discovery types")

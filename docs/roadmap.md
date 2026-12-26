@@ -1,5 +1,9 @@
 # Roadmap
 
+> Current M1b work follows the [external engine comparison](document-engines.md).
+> Native, adaptive and hybrid instructions, CLI flags and trial decisions below
+> describe historical runs at revision `4fdece5`. Use that revision for replay.
+
 **M1b is open.** The standalone PDF extraction CLI is ready for experiments.
 See the [M1b checklist](../TODOS.md) for next steps and the
 [architecture](architecture.md) for crate boundaries.
@@ -202,7 +206,7 @@ Reopen affected rows if a later change invalidates earlier evidence.
 | --- | --- | --- | --- |
 | M0 · Scope | Passed | Documentation | Check links, D1–D9, requirement coverage and consistency with the starter. |
 | M1a · Source anchors | Passed | DOC-001 | Define minimal in-memory anchors in `paradis-core`. Test document and version identity, page indices and region bounds. |
-| M1b · Extraction experiments | Blocked | DOC-001, DOC-002, DOC-003 | Build the `paradis-document` experiment. Compare native, PaddleOCR and hybrid runs offline. Save inspectable artifacts and [benchmark results](evaluation.md#extraction-benchmark). |
+| M1b · Extraction experiments | Blocked | DOC-001, DOC-002, DOC-003 | Build the `paradis-document` experiment. Compare the five external engines offline. Save inspectable artifacts and [benchmark results](evaluation.md#extraction-benchmark). |
 | M1c · Strategy selection | Planned | DOC-001, DOC-002, DOC-003 | Select a qualifying CPU path and normalized format. Record quality, coverage, resource tradeoffs and GPU validation status. Block if no CPU strategy qualifies. |
 | M1d · Evidence integrity | Planned | EVD-001 | Resolve a derived claim to two versioned passages. Reject dangling references, cross-book evidence and circular support. Allow descriptive feedback loops and exclude personal notes from premise inputs. Preserve the old citation after correction. |
 | M2 · Production extraction | Planned | DOC-001, DOC-002, DOC-003 | Run the selected pipeline on a 500-page PDF offline. Verify original bytes, regions, normalized values, diagnostics and interruption recovery. Repeat quality checks on held-out pages. |
@@ -263,7 +267,7 @@ quality and performance remain to be measured in M1b and later stages.
 DOC-002 and DOC-003. On 2026-12-25 UTC Codex tested the working tree based
 on `165ed0b` on Linux x86_64, AMD EPYC 9V74, four CPU quota, 32 GiB RAM.
 Use the [CLI instructions](../README.md#extract-a-pdf) and the four-page
-[synthetic fixture](../crates/document/fixture.py) for each mode in its
+[synthetic fixture](https://github.com/Chandra179/paradis/blob/4fdece5259ad0b17e0de674926a6c3efd48c0afc/crates/document/fixture.py) for each mode in its
 own directory. Python 3.12, pdfplumber 0.11.11, PaddleOCR and PaddleX 3.8.0,
 PaddlePaddle 3.3.1, mobile v5 detection and recognition, 144 dpi OCR.
 The worker blocks Python network connections during extraction. No paid calls.

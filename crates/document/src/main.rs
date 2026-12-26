@@ -13,20 +13,15 @@ use std::{
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
-const WORKER: &str = concat!(
-    include_str!("../adaptive.py"),
-    "\n",
-    include_str!("../charts.py"),
-    "\n",
-    include_str!("../bars.py"),
-    "\n",
-    include_str!("../native_rows.py"),
-    "\n",
-    include_str!("../table_geometry.py"),
-    "\n",
-    include_str!("../worker.py")
-);
-const USAGE: &str = "paradis reconcile DIR | paradis extract BOOK.pdf --output DIR [--mode native|paddle|hybrid|structure|adaptive] [--ocr tesseract|paddle] [--routing standard|content] [--models DIR] [--device cpu|gpu]";
+const USAGE: &str = "paradis extract BOOK.pdf --output DIR [--engine docling-lite|docling|pp-structure|paddleocr-vl|mineru|surya] [--device cpu]";
+const ENGINES: &[&str] = &[
+    "docling-lite",
+    "docling",
+    "pp-structure",
+    "paddleocr-vl",
+    "mineru",
+    "surya",
+];
 
 fn fingerprint(bytes: &[u8]) -> String {
     SourceId::from_bytes(bytes)
@@ -63,18 +58,6 @@ struct Page {
     warnings: Vec<String>,
     seconds: f64,
     peak_rss_kib: u64,
-    #[serde(default)]
-    decisions: Vec<Decision>,
-}
-
-#[derive(Deserialize)]
-struct Decision {
-    status: String,
-    provider: Option<String>,
-    #[serde(default)]
-    cached: bool,
-    #[serde(default)]
-    model_load_seconds: f64,
 }
 
 #[derive(Deserialize)]
@@ -84,8 +67,6 @@ struct Block {
     content: Value,
     method: String,
     review: bool,
-    decision: Option<usize>,
-    provider: Option<String>,
 }
 
 fn validate(data: &Value, index: u32, count: u32) -> Result<Page> {
@@ -96,25 +77,12 @@ fn validate(data: &Value, index: u32, count: u32) -> Result<Page> {
     }
     for b in &page.blocks {
         BoundingBox::new(b.bbox)?;
-        if b.method == "specialist" {
-            let decision = b
-                .decision
-                .and_then(|i| page.decisions.get(i))
-                .ok_or("missing routing decision")?;
-            if !b.review
-                || b.provider.is_none()
-                || b.provider != decision.provider
-                || decision.status != "candidate"
-            {
-                return Err("invalid specialist provenance".into());
-            }
+        if !b.review || b.method != "structure" {
+            return Err("expected review-only engine result".into());
         }
         if !matches!(
             b.kind.as_str(),
             "table" | "text" | "equation" | "figure" | "chart"
-        ) || !matches!(
-            b.method.as_str(),
-            "native" | "structure" | "paddle" | "specialist"
         ) || !(b.content.is_string() || b.kind == "table" && b.content.is_array())
         {
             return Err("invalid extraction block".into());
@@ -123,19 +91,18 @@ fn validate(data: &Value, index: u32, count: u32) -> Result<Page> {
     Ok(page)
 }
 
-fn process(child: &mut Child, root: &Path, source: &str, mode: &str, device: &str) -> Result<()> {
+fn process(child: &mut Child, root: &Path, source: &str, mode: &str, image: &str) -> Result<()> {
     let mut reader = BufReader::new(child.stdout.take().ok_or("no worker output")?);
     let header = receive(&mut reader)?;
     let count: u32 = serde_json::from_value(header["count"].clone())?;
     if count == 0
         || header["mode"] != mode
-        || header["device"] != device
+        || header["device"] != "cpu"
         || !header["versions"].is_object()
     {
         return Err("invalid worker configuration or empty PDF".into());
     }
-    let config =
-        json!({"source_sha256":source,"worker":fingerprint(WORKER.as_bytes()),"engine":header});
+    let config = json!({"source_sha256":source,"worker":image,"engine":header});
     let manifest = root.join("document.json");
     let mut doc = if manifest.exists() {
         let old: Value = serde_json::from_slice(&fs::read(&manifest)?)?;
@@ -157,9 +124,6 @@ fn process(child: &mut Child, root: &Path, source: &str, mode: &str, device: &st
     let mut seconds = 0.;
     let mut peak = 0;
     let mut review = 0;
-    let mut outcomes = std::collections::BTreeMap::new();
-    let mut cache_hits = 0;
-    let mut lazy_load_seconds = 0.;
     // Revalidate the saved prefix before asking the worker to skip it.
     for index in 0..=count {
         if index as usize == completed {
@@ -189,11 +153,6 @@ fn process(child: &mut Child, root: &Path, source: &str, mode: &str, device: &st
             serde_json::from_slice(&bytes)?
         };
         let page = validate(&data, index, count)?;
-        for decision in &page.decisions {
-            *outcomes.entry(decision.status.clone()).or_insert(0usize) += 1;
-            cache_hits += usize::from(decision.cached);
-            lazy_load_seconds += decision.model_load_seconds;
-        }
         seconds += page.seconds;
         peak = peak.max(page.peak_rss_kib);
         review += page.blocks.iter().filter(|b| b.review).count();
@@ -239,97 +198,49 @@ fn process(child: &mut Child, root: &Path, source: &str, mode: &str, device: &st
         &root.join("diagnostics.json"),
         &json!({"warnings":warnings,"review_blocks":review}),
     )?;
-    let mut benchmark = json!({"pages":count,"page_seconds":seconds,
+    let benchmark = json!({"pages":count,"page_seconds":seconds,
         "seconds_per_page":seconds/f64::from(count),"projected_500_page_seconds":seconds*500./f64::from(count),
         "worker_peak_rss_kib":peak,"load_seconds":doc["load_seconds"],"reused_pages":completed});
-    if mode == "adaptive" {
-        benchmark["routing"] = json!({"outcomes":outcomes,"cache_hits":cache_hits,"lazy_load_seconds":lazy_load_seconds});
-    }
     save(&root.join("benchmark.json"), &benchmark)?;
     doc["complete"] = json!(true);
     save(&manifest, &doc)
 }
 
-fn reconcile(root: &Path) -> Result<()> {
-    let output = Command::new("python3")
-        .args(["-I", "-c", include_str!("../reconcile.py")])
-        .arg(root)
-        .output()?;
-    if !output.status.success() {
-        return Err(format!(
-            "reconciliation failed {}",
-            String::from_utf8_lossy(&output.stderr)
-        )
-        .into());
-    }
-    // Preserve the PDF worker's exact coordinate strings on replay.
-    let temp = root.join("reconciliation.tmp");
-    fs::write(&temp, output.stdout)?;
-    fs::rename(temp, root.join("reconciliation.json"))?;
-    Ok(())
-}
-
 fn main() -> Result<()> {
     let mut args = env::args().skip(1);
     let command = args.next();
-    if command.as_deref() == Some("reconcile") {
-        let root = PathBuf::from(args.next().ok_or(USAGE)?);
-        if args.next().is_some() {
-            return Err(USAGE.into());
-        }
-        let lock = fs::File::open(&root)?;
-        lock.try_lock()?;
-        return reconcile(&root);
-    }
     if command.as_deref() != Some("extract") {
         return Err(USAGE.into());
     }
     let input = args.next().ok_or(USAGE)?;
     let mut out = None;
-    let mut ocr = None;
-    let mut routing = "standard".to_owned();
-    let mut mode = "native".to_owned();
-    let mut device = "cpu".to_owned();
-    let mut models = "models".to_owned();
+    let mut mode = "docling-lite".to_string();
     while let Some(key) = args.next() {
         let value = args.next().ok_or(USAGE)?;
         match key.as_str() {
             "--output" => out = Some(PathBuf::from(value)),
-            "--routing" => routing = value,
-            "--ocr" => ocr = Some(value),
-            "--mode" => mode = value,
-            "--device" => device = value,
-            "--models" => models = value,
+            "--engine" => mode = value,
+            "--device" if value == "cpu" => (),
+            "--device" => return Err("Only CPU images are available".into()),
             _ => return Err(USAGE.into()),
         }
     }
-    if !matches!(
-        mode.as_str(),
-        "native" | "paddle" | "structure" | "hybrid" | "adaptive"
-    ) || !matches!(device.as_str(), "cpu" | "gpu")
-    {
+    if !ENGINES.contains(&mode.as_str()) {
         return Err(USAGE.into());
     }
-    if mode == "native" && device == "gpu" {
-        return Err("native extraction requires CPU".into());
+    let runtime = env::var("PARADIS_RUNTIME").unwrap_or_else(|_| "docker".into());
+    if !matches!(runtime.as_str(), "docker" | "podman") {
+        return Err("expected docker or podman".into());
     }
-    if ocr.is_some() && mode != "adaptive" {
-        return Err(USAGE.into());
+    let tag = format!("paradis-{mode}:local");
+    let info = Command::new(&runtime)
+        .args(["image", "inspect", "--format", "{{.Id}}", &tag])
+        .output()?;
+    if !info.status.success() {
+        return Err(format!("Missing image {tag}. See docs/document-engines.md").into());
     }
-    let ocr = ocr.unwrap_or_else(|| {
-        if device == "gpu" {
-            "paddle"
-        } else {
-            "tesseract"
-        }
-        .to_string()
-    });
-    if !matches!(ocr.as_str(), "tesseract" | "paddle") || (ocr == "tesseract" && device == "gpu") {
-        return Err(USAGE.into());
-    }
-    if routing != "standard" && !(routing == "content" && mode == "adaptive" && ocr == "paddle") {
-        return Err(USAGE.into());
-    }
+    let image = String::from_utf8(info.stdout)?;
+    let image = image.trim();
     let root = out.ok_or(USAGE)?;
     let bytes = fs::read(input)?;
     let source = fingerprint(&bytes);
@@ -353,28 +264,36 @@ fn main() -> Result<()> {
         fs::create_dir_all(root.join(dir))?;
     }
     let start = Instant::now();
-    // Split on a UTF-8 boundary to stay below Linux's per-argument limit.
-    let middle = WORKER.floor_char_boundary(WORKER.len() / 2);
-    let (first, second) = WORKER.split_at(middle);
-    let mut child = Command::new("python3")
+    let pdf = root.join("source.pdf").canonicalize()?;
+    let path = pdf.to_str().ok_or("expected UTF-8 path")?;
+    if path.contains([',', '"']) {
+        return Err("unsupported mount path".into());
+    }
+    use std::os::unix::fs::MetadataExt;
+    let metadata = pdf.metadata()?;
+    let user = format!("{}:{}", metadata.uid(), metadata.gid());
+    let mut child = Command::new(runtime)
         .args([
-            "-I",
-            "-c",
-            "import sys; exec(sys.argv.pop(1) + sys.argv.pop(1))",
-            first,
-            second,
+            "run",
+            "--rm",
+            "-i",
+            "--pull=never",
+            "--network=none",
+            "--cap-drop=ALL",
+            "--user",
+            &user,
+            "-e",
+            "HOME=/tmp",
+            "--security-opt=no-new-privileges",
+            "--mount",
+            &format!("type=bind,src={path},dst=/source.pdf,readonly"),
+            image,
+            &mode,
         ])
-        .arg(&root)
-        .args([&mode, &device, &models, &ocr, &routing])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;
-    let result = process(&mut child, &root, &source, &mode, &device).and_then(|()| {
-        if mode == "adaptive" {
-            reconcile(&root)?;
-        }
-        Ok(())
-    });
+    let result = process(&mut child, &root, &source, &mode, image);
     if let Err(error) = &result {
         let _ = child.kill();
         let _ = child.wait();
@@ -403,26 +322,13 @@ mod tests {
     }
 
     #[test]
-    fn specialist_results_need_review_and_matching_provenance() {
-        let mut page = json!({"index":0,"warnings":[],"seconds":0.2,"peak_rss_kib":100,
-            "decisions":[{"provider":"test","status":"candidate"}],
-            "blocks":[{"kind":"equation","method":"specialist","bbox":[0,0,1,1],
-            "review":true,"content":"x","decision":0,"provider":"test"}]});
-        assert!(validate(&page, 0, 1).is_ok());
-        page["blocks"][0]["review"] = json!(false);
-        assert!(validate(&page, 0, 1).is_err());
-        page["blocks"][0]["review"] = json!(true);
-        page["decisions"][0]["provider"] = json!("different");
-        assert!(validate(&page, 0, 1).is_err());
-        page["decisions"] = json!([]);
-        assert!(validate(&page, 0, 1).is_err());
-    }
-
-    #[test]
     fn checks_page_order_kind_and_geometry_before_checkpoint() {
         let mut data = json!({"index":0,"warnings":[],"seconds":0.2,"peak_rss_kib":100,
-            "blocks":[{"kind":"text","method":"native","bbox":[0,0,1,1],"review":false,"content":"a"}]});
+            "blocks":[{"kind":"text","method":"structure","bbox":[0,0,1,1],"review":true,"content":"a"}]});
         assert!(validate(&data, 0, 1).is_ok());
+        data["blocks"][0]["review"] = json!(false);
+        assert!(validate(&data, 0, 1).is_err());
+        data["blocks"][0]["review"] = json!(true);
         assert!(validate(&data, 1, 2).is_err());
         assert!(validate(&data, 0, 0).is_err());
         data["blocks"][0]["kind"] = json!("../../file");

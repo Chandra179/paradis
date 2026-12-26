@@ -17,3 +17,6 @@ __pycache__/
 # Large benchmark inputs and replay packets
 /benchmarks/m1b/*.pdf*
 /benchmarks/m1b/*.zip*
+/benchmarks/document/*.pdf*
+/benchmarks/document/*.zip*
+/services/extraction/models/
