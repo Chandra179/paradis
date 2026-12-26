@@ -47,6 +47,7 @@ def unpack(out):
         "routing-1",
         "coverage-1",
         "bars-1",
+        "bar-types-1",
     ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
@@ -215,20 +216,24 @@ def rescore(out):
     ).read_bytes():
         raise ValueError("Coverage trial differs from published scores")
     print("Verified CDC chart and math formatting diagnostics.")
-    bars = out / "bars-1"
-    scored = out / "bars-replay"
-    subprocess.run(
-        [sys.executable, ROOT / "crates/document/bar_trial.py", bars, scored],
-        check=True,
-    )
-    for name in ("scores.json", "summary.json"):
-        if (scored / name).read_bytes() != (bars / name).read_bytes():
-            raise ValueError(f"Bar replay differs from {name}")
-    if (scored / "summary.json").read_bytes() != (
-        ROOT / "docs/results/m1b-bars-1.json"
-    ).read_bytes():
-        raise ValueError("Bar scores differ from published report")
-    print("Verified vector bar associations and values.")
+    for name, script in (
+        ("bars-1", "bar_trial.py"),
+        ("bar-types-1", "bar_types_trial.py"),
+        ("bar-types-1/first", "bar_types_trial.py"),
+    ):
+        bars = out / name
+        scored = out / (name.replace("/", "-") + "-replay")
+        subprocess.run(
+            [sys.executable, ROOT / "crates/document" / script, bars, scored],
+            check=True,
+        )
+        for file in ("scores.json", "summary.json"):
+            if (scored / file).read_bytes() != (bars / file).read_bytes():
+                raise ValueError(f"{name} replay differs from {file}")
+        published = ROOT / "docs/results" / f"m1b-{name.replace('/', '-')}.json"
+        if (scored / "summary.json").read_bytes() != published.read_bytes():
+            raise ValueError(f"{name} scores differ from published report")
+        print(f"Verified {name} vector bar associations and values.")
 
 
 if __name__ == "__main__":

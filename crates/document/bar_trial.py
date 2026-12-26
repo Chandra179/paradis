@@ -53,14 +53,14 @@ def measure(ref, chart):
     )
 
 
-def replay(folder, out):
-    require(digest(folder / "targets.json") == TARGETS, "changed targets")
+def replay(folder, out, *, sources=SOURCES, targets_hash=TARGETS, measure_fn=measure):
+    require(digest(folder / "targets.json") == targets_hash, "changed targets")
     refs = json.loads((folder / "targets.json").read_text())
     targets = {(t["report"], t["page"]): t for t in refs}
     totals = Counter(charts=len(refs), non_target_proposals=0)
     records = []
     per_report = {}
-    for n, (sha, count) in SOURCES.items():
+    for n, (sha, count) in sources.items():
         root = folder / f"run{n}"
         doc = json.loads((root / "document.json").read_text())
         require(
@@ -104,7 +104,7 @@ def replay(folder, out):
                 require(not missing, f"check appendix {n}/{i + 1} {missing}")
                 chart = json.loads(candidates[0]["content"]) if candidates else None
                 stats["proposed"] += len(candidates)
-                metrics = measure(ref, chart)
+                metrics = measure_fn(ref, chart)
                 stats.update(metrics)
                 records.append(
                     {"target": ref, "chart": chart, "metrics": dict(metrics)}

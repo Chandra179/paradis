@@ -6,7 +6,7 @@ import re
 import time
 
 
-def bar_rects(page):
+def bar_rects(page, include_neutral=False):
     unique = {}
     for r in page.rects:
         color = r.get("non_stroking_color")
@@ -14,7 +14,9 @@ def bar_rects(page):
             r["fill"]
             and isinstance(color, tuple)
             and len(color) == 3
-            and max(color) - min(color) > 0.08
+            and (
+                max(color) - min(color) > 0.08 or (include_neutral and max(color) < 0.5)
+            )
         ):
             continue
         key = tuple(round(r[k], 1) for k in ("x0", "top", "x1", "bottom")) + (color,)
@@ -86,6 +88,140 @@ def bar_clusters(rects):
     return max(options, key=lambda o: o[0]) if options else None
 
 
+def single_clusters(rects):
+    """Try one category per bar when grouping fails. Require a common zero edge."""
+    if not 3 <= len(rects) <= 256:
+        return None
+    choices = []
+    for horizontal in (False, True):
+        thickness, edge, along, end = (
+            ("height", "x0", "top", "bottom")
+            if horizontal
+            else ("width", "bottom", "x0", "x1")
+        )
+        for anchor in rects:
+            if not 5 <= anchor[thickness] <= 110:
+                continue
+            bars = sorted(
+                [
+                    b
+                    for b in rects
+                    if abs(b[edge] - anchor[edge]) < 1.5
+                    and abs(b[thickness] - anchor[thickness]) < 1
+                ],
+                key=lambda b: b[along],
+            )
+            if len(bars) < 3 or any(
+                b[along] - a[end] < 0.5 for a, b in zip(bars, bars[1:], strict=False)
+            ):
+                continue
+            if max(b["width" if horizontal else "height"] for b in bars) < 25:
+                continue
+            choices.append((len(bars), horizontal, False, [[b] for b in bars]))
+    return max(choices, key=lambda c: c[0], default=None)
+
+
+def bar_caption(page, top, left, right):
+    from pdfplumber.utils import extract_text
+
+    # Use the printed title as context rather than inventing a legend.
+    headings = []
+    for line in page.extract_text_lines():
+        if not top - 210 < line["top"] < top:
+            continue
+        chars = line["chars"]
+        match = re.search(r"\bFigure\s+\d+[.:]\s", line["text"], re.I)
+        if match:
+            starts = [
+                c
+                for c in chars
+                if c["text"] in ("F", "f") and left - 180 < c["x0"] < right
+            ]
+            if starts:
+                headings.append(
+                    (
+                        line["text"][match.start() :],
+                        chars[-1]["fontname"],
+                        line["bottom"],
+                    )
+                )
+        elif headings:
+            text, font, bottom = headings[-1]
+            if line["top"] - bottom < 6 and chars[-1]["fontname"] == font:
+                suffix = extract_text(
+                    [c for c in chars if c["fontname"] == font], x_tolerance=1.5
+                )
+                headings[-1] = (text + " " + suffix, font, line["bottom"])
+    return headings[-1][0] if headings else None
+
+
+def single_category(bar, words, horizontal):
+    if horizontal:
+        mid = (bar["top"] + bar["bottom"]) / 2
+        parts = [
+            w
+            for w in words
+            if bar["x0"] - 165 < w["x0"]
+            and w["x1"] <= bar["x0"]
+            and abs((w["top"] + w["bottom"]) / 2 - mid) < bar["height"] / 2
+        ]
+        # Follow contiguous words left from the axis. Stop at column gutters.
+        nearby = []
+        edge = bar["x0"]
+        for w in sorted(parts, key=lambda w: -w["x1"]):
+            if edge - w["x1"] > 12:
+                break
+            nearby.append(w)
+            edge = min(edge, w["x0"])
+        parts = nearby
+    else:
+        parts = [
+            w
+            for w in words
+            if abs(bar_mid(w) - bar_mid(bar)) < bar["width"] * 0.55
+            and 2 < w["top"] - bar["bottom"] < 24
+        ]
+    if not parts:
+        return ""
+    size = max(w["size"] for w in parts)
+    parts = [w for w in parts if w["size"] >= 0.9 * size]
+    first = min(w["top"] for w in parts)
+    return " ".join(
+        w["text"]
+        for w in sorted(parts, key=lambda w: (w["top"] > first + size * 0.6, w["x0"]))
+    )
+
+
+def dual_axes(chars, groups):
+    """Only split two contiguous color runs with two distinct printed scales."""
+    if len(groups) != 2 or len(groups[0]) != len(groups[1]):
+        return {}
+    colors = [{b["non_stroking_color"] for b in g} for g in groups]
+    if any(len(c) != 1 for c in colors) or colors[0] == colors[1]:
+        return {}
+    left, right = groups[0][0]["x0"], groups[-1][-1]["x1"]
+    top = min(b["top"] for g in groups for b in g)
+    bottom = groups[0][0]["bottom"]
+    result = {}
+    for i, x in enumerate((left, right)):
+        side = [
+            c
+            for c in chars
+            if not c["upright"]
+            and top - 30 < c["top"] < bottom
+            and 0 < (c["x0"] - x) * (1 if i else -1) < 65
+        ]
+        if not side or len({round(c["x0"]) for c in side}) != 1:
+            return {}
+        label = "".join(
+            c["text"] for c in sorted(side, key=lambda c: -c["top"])
+        ).strip()
+        if len(label) < 3 or label in result.values():
+            return {}
+        result[next(iter(colors[i]))] = label
+    return result
+
+
 def bar_text(words):
     return " ".join(w["text"] for w in sorted(words, key=lambda w: w["x0"]))
 
@@ -94,7 +230,7 @@ def bar_mid(w):
     return (w["x0"] + w["x1"]) / 2
 
 
-def bar_labels(rects, groups, words, horizontal, stack):
+def bar_labels(rects, groups, words, horizontal, stack, inferred):
     bars = [b for g in groups for b in g]
     top = min(b["top"] for b in bars)
     right = max(b["x1"] for b in bars)
@@ -121,22 +257,36 @@ def bar_labels(rects, groups, words, horizontal, stack):
                 for r in rects
                 if r["height"] <= 10
                 and r["width"] <= 25
-                and 0 < top - r["bottom"] < 200
+                and (
+                    0 < top - r["bottom"] < 200
+                    or (
+                        horizontal
+                        and right <= r["x0"] <= right + 80
+                        and top <= r["top"] <= max(b["bottom"] for b in bars)
+                    )
+                )
                 and r not in bars
             ],
             key=lambda r: r["x0"],
         )
-        for k in keys:
-            # Permit small export color shifts only for a unique reciprocal match.
-            matches = [
-                c for c in colors if math.dist(c, k["non_stroking_color"]) < 0.16
-            ]
-            if len(matches) != 1:
-                continue
-            color = matches[0]
-            if sum(math.dist(color, r["non_stroking_color"]) < 0.16 for r in keys) != 1:
-                continue
-            stop = min([r["x0"] for r in keys if r["x0"] > k["x1"]] + [k["x1"] + 150])
+        order = [b["non_stroking_color"] for b in groups[0]]
+        ordered = (
+            len(groups) >= 2
+            and len(keys) == len(order) == len(colors) >= 2
+            and len(set(order)) == len(order)
+            and all([b["non_stroking_color"] for b in g] == order for g in groups)
+            and max(k["top"] for k in keys) - min(k["top"] for k in keys) < 2
+        )
+        residual = []
+        for i, k in enumerate(keys):
+            stop = min(
+                [
+                    r["x0"]
+                    for r in keys
+                    if r["x0"] > k["x1"] and abs(r["top"] - k["top"]) < 4
+                ]
+                + [k["x1"] + 150]
+            )
             label = bar_text(
                 [
                     w
@@ -144,8 +294,29 @@ def bar_labels(rects, groups, words, horizontal, stack):
                     if k["x1"] <= w["x0"] < stop and abs(w["top"] - k["top"]) < 4
                 ]
             )
-            if label:
+            swatch = k["non_stroking_color"]
+            matches = [c for c in colors if math.dist(c, swatch) < 0.16]
+            if not matches and ordered and label:
+                residual.append((order[i], swatch, label))
+                continue
+            if len(matches) != 1 or not label:
+                ordered = False
+                continue
+            color = matches[0]
+            if sum(math.dist(color, r["non_stroking_color"]) < 0.16 for r in keys) != 1:
+                ordered = False
+                continue
+            legend[color] = label
+            ordered = ordered and order[i] == color
+        if ordered and len(residual) == 1 and len(legend) == len(colors) - 1:
+            color, swatch, label = residual[0]
+            if (
+                color not in legend
+                and label not in legend.values()
+                and color.index(max(color)) == swatch.index(max(swatch))
+            ):
                 legend[color] = label
+                inferred.add(color)
     if len(set(legend.values())) != len(legend):
         return {}
     return legend
@@ -196,7 +367,16 @@ def bar_candidate(page, rects, cluster):
     clean = page.dedupe_chars()
     words = [w for w in clean.extract_words(extra_attrs=["size"]) if w["upright"]]
     raw = [w for w in clean.extract_words() if w["upright"]]
-    legend = bar_labels(rects, groups, words, horizontal, stack)
+    single = all(len(g) == 1 for g in groups)
+    inferred = set()
+    legend = (
+        {} if single else bar_labels(rects, groups, words, horizontal, stack, inferred)
+    )
+    axes = (
+        dual_axes(clean.chars, groups)
+        if not (legend or single or stack or horizontal)
+        else {}
+    )
     bars = [b for g in groups for b in g]
     left = min(b["x0"] for b in bars)
     right = max(b["x1"] for b in bars)
@@ -223,8 +403,23 @@ def bar_candidate(page, rects, cluster):
         unit = "".join(
             c["text"] for c in sorted(rotated, key=lambda c: -c["top"])
         ).strip()
-    # Two independent scales cannot safely share a category or unit.
-    if not legend:
+    caption = bar_caption(clean, top, left, right)
+    if horizontal and (single or legend):
+        axis = [
+            w
+            for w in words
+            if w["x0"] > left
+            and 20 < w["top"] - bottom < 45
+            and any(c.isalpha() for c in w["text"])
+        ]
+        if axis:
+            y = max(w["top"] for w in axis)
+            unit = bar_text(
+                [w for w in words if w["x0"] > left and abs(w["top"] - y) < 2]
+            )
+    if axes:
+        unit = None
+    elif not (legend or single):
         unit = ""
     retry_words = None
     readings = []
@@ -244,11 +439,14 @@ def bar_candidate(page, rects, cluster):
                 and 2 < w["top"] - bottom < 16
             ]
         category = bar_text([w for w in category if w["size"] >= 7])
-        if not legend:
+        if not (legend or single or axes):
             category = ""
         for b in g:
             color = b["non_stroking_color"]
             series = legend.get(color)
+            if single or axes:
+                category = single_category(b, words, horizontal)
+                series = axes.get(color) if axes else caption
             w = bar_reading(b, words, horizontal, stack, b is g[-1])
             retried = w is None
             if retried:
@@ -261,6 +459,18 @@ def bar_candidate(page, rects, cluster):
                         if v["upright"]
                     ]
                 w = bar_reading(b, retry_words, horizontal, stack, b is g[-1])
+            if horizontal and w and re.fullmatch(r"[+−-]?\d+", w["text"]):
+                # A separate fractional suffix must share baseline and font size.
+                tails = [
+                    v
+                    for v in words
+                    if 0 <= v["x0"] - w["x1"] < 3
+                    and abs(v["top"] - w["top"]) < 0.5
+                    and v["size"] == w["size"]
+                    and re.fullmatch(r"\.\d+", v["text"])
+                ]
+                if len(tails) == 1:
+                    w = dict(w, text=w["text"] + tails[0]["text"], x1=tails[0]["x1"])
             original = bar_reading(b, raw, horizontal, stack, b is g[-1])
             value = w["text"] if w else None
             markers = []
@@ -273,6 +483,7 @@ def bar_candidate(page, rects, cluster):
                 {
                     "category": category,
                     "series": series,
+                    "unit": axes.get(color, unit),
                     "value": value,
                     "markers": markers,
                     "retried": retried,
@@ -287,6 +498,8 @@ def bar_candidate(page, rects, cluster):
     # Preserve both readings. Never infer a missing value from a percentage total.
     for row in readings:
         row["issues"] = []
+        if row["color"] in inferred:
+            row["issues"].append("legend inferred by order")
         if row["label"] and sum(v["label"] == row["label"] for v in readings) > 1:
             row["issues"].append("shared label")
             row["value"] = None
@@ -294,15 +507,25 @@ def bar_candidate(page, rects, cluster):
             row["issues"].append("text disagreement")
         if row["value"] is None:
             row["issues"].append("missing or ambiguous number")
-        elif (
-            unit.lower() == "percent"
-            and not 0 <= float(row["value"].replace(",", "").replace("−", "-")) <= 100
-        ):
+        elif (row["unit"] or "").lower() == "percent" and not 0 <= float(
+            row["value"].replace(",", "").replace("−", "-")
+        ) <= 100:
             row["issues"].append("check percentage range")
-        if not all((row["series"], row["category"], unit)):
+        if not all((row["series"], row["category"], row["unit"])):
             row["issues"].append("missing association")
+    shape = "horizontal" if horizontal else "stacked" if stack else "grouped"
+    if single:
+        shape = (
+            "single"
+            if len({b["non_stroking_color"] for b in bars}) == 1
+            else "category-colored"
+        )
+    if axes:
+        shape = "dual-axis"
     return {
-        "type": "horizontal" if horizontal else "stacked" if stack else "grouped",
+        "type": shape,
+        "caption": caption,
+        "orientation": "horizontal" if horizontal else "vertical",
         "unit": unit,
         "bars": count,
         "readings": readings,
@@ -313,7 +536,9 @@ def bar_candidate(page, rects, cluster):
 def vector_bars(page, blocks, events, warnings):
     start = time.monotonic()
     rects = bar_rects(page)
-    cluster = bar_clusters(rects)
+    cluster = bar_clusters(rects) or single_clusters(
+        bar_rects(page, include_neutral=True)
+    )
     if cluster is None:
         if len(rects) >= 4:
             warnings.append("unresolved colored rectangles, check chart coverage")
@@ -321,8 +546,20 @@ def vector_bars(page, blocks, events, warnings):
     if len(page.chars) > 20000:
         warnings.append("dense vector page, review bar labels")
         return
+    # Repeated colors within each group can encode sections of one series.
+    _, horizontal, _, groups = cluster
+    if horizontal and all(
+        len({b["non_stroking_color"] for b in g}) == 1 for g in groups
+    ):
+        cluster = single_clusters(bar_rects(page, include_neutral=True)) or cluster
     chart = bar_candidate(page, rects, cluster)
     rows = chart["readings"]
+    if chart["type"] in ("single", "category-colored") and (
+        not chart["caption"]
+        or sum(bool(r["value"] and r["category"]) for r in rows) < len(rows) * 0.6
+    ):
+        warnings.append("unresolved possible single-series chart")
+        return
     conflicts = sum(r["raw"] != r["value"] for r in rows)
     missing = sum(not all((r["category"], r["series"], r["value"])) for r in rows)
     keys = [(r["category"], r["series"]) for r in rows]

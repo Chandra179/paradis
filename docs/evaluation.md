@@ -1349,3 +1349,44 @@ keys were missed and the last plot lacked one legend assignment. Five
 readings triggered the tighter pass. There were 63 differences between
 raw and candidate readings, including unavailable raw words. All vector
 bar candidates require review. No model weights were trained.
+
+### Bar formats and axes
+
+The [first pass](results/m1b-bar-types-1-first.json) and
+[tuned pass](results/m1b-bar-types-1.json) used adaptive extraction with
+Tesseract and no Paddle models. Restore `bar-types-1` and open
+`first/review.html` and `review.html` for the two sets of page crops,
+candidate readings and references. Both runs include every PDF and CLI
+output. The extractor sees only the PDF. The original six reports retain
+their draft targets. The additional [CDC brief 514](https://www.cdc.gov/nchs/data/databriefs/db514.pdf)
+had draft targets recorded before scoring and became development data
+after the first pass.
+
+| Reports | Charts proposed | Numbers | Strict | Axis check | Complete strict | Complete axis |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original six, previous pilot | 19/23 | 190/218 | 182/218 | — | 17/23 | — |
+| Original six, both new passes | 23/23 | 218/218 | 184/218 | 216/218 | 18/23 | 22/23 |
+| 514 first pass | 4/4 | 19/22 | 0/22 | 1/22 | 0/4 | 0/4 |
+| 514 after tuning | 4/4 | 22/22 | 4/22 | 22/22 | 1/4 | 4/4 |
+
+Strict scoring retains the previous exact category, series, unit and value
+test. The additional axis check requires a unique category and exact unit
+and value for a single series with a caption. It does not score the caption
+against an analyst's shorthand. For 507 page 1 it checks year, printed axis
+name and value on each scale. Grouped plots still require the legend.
+Two labels on 513 page 3 include the full poverty-level qualifier where
+the reference abbreviates it. Two matches on 513 page 4 rely on legend
+order and are flagged for review.
+
+The first pass on 514 pulled in neighboring prose, missed a short bar and
+a neutral total, confused category colors with groups, read 26.7 as 26
+and missed a side legend. The second pass stops at column gaps, includes
+short bars on a shared baseline, checks within-group colors, joins aligned
+decimal suffixes and looks for side keys. No model weights changed.
+Neither pass proposed charts on the 40 other pages. Both are limited to
+one publisher and one target plot per chart page. The tuned output has
+79 differences from raw readings including missing raw strings. For example,
+“Yes” on pages 2 and 3 refers to different subgroup headings. Matching that
+word alone leaves context unresolved. Appendix checks verify occurrences,
+not row relationships. Footnote links and caption meaning still require
+independent review. Keep every candidate review-only.

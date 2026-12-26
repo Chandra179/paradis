@@ -542,6 +542,8 @@ formatting differences without changing the frozen scores. Keep M1b open.
 
 The [six-report trial](evaluation.md#automatic-vector-bars) recovered complete
 associations on 17 development plots and none of four subsequent plots.
+The [follow-up](evaluation.md#bar-formats-and-axes) recovered all printed
+numbers after tuning. Subgroup headings and caption meaning remain open.
 Keep native as default. Test single-series plots, category-colored bars,
 separate scales and missing legend keys on fresh publishers. Verify
 footnote targets and reject sign or unit changes before accepting evidence.

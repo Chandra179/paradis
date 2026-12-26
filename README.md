@@ -94,6 +94,10 @@ Adaptive runs also emit review-only [vector bar candidates](docs/evaluation.md#a
 when a page contains compatible colored rectangles and selectable labels.
 Read the JSON string in a chart block with provider `vector bars`.
 Bar and label boxes use displayed PDF points from the top left.
+Check each reading's `unit` on dual-axis charts. Single-series candidates
+use the printed caption as context. Inspect `issues` for inferred legends.
+[Compare the original and tuned runs](docs/evaluation.md#bar-formats-and-axes)
+in the restored `bar-types-1/first/review.html` and `bar-types-1/review.html`.
 Each adaptive page's `inventory` reports how many nonblank glyphs, image and
 vector centers fall outside relevant block boxes, with up to eight examples
 per kind. Decorative shapes can be counted. Being inside a box does not

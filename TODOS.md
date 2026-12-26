@@ -116,7 +116,10 @@ as the default while evaluating adaptive routing.
 - [x] **Pilot automatic bar associations.** [Replay 23 bar charts](docs/evaluation.md#automatic-vector-bars)
   across six reports. Preserve marker candidates and raw readings. Exclude
   CDC briefs 510–513 from future holdouts.
-- [ ] **Improve missed bar formats.** Check single-series and category-colored
+- [x] **Replay missed formats.** [Compare both passes](docs/evaluation.md#bar-formats-and-axes)
+  and exclude brief 514 from future holdouts.
+- [ ] **Verify bar context.** Attach subgroup headings to Yes/No categories.
+  Verify caption meaning against published tables. Check single-series and category-colored
   charts, long legend keys and dual axes on new publishers. Validate
   marker-to-note links and audit page inventory omissions.
 - [ ] **Validate automatic chart associations.** Test series order, units and
