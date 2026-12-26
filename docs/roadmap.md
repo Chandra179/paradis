@@ -4,6 +4,13 @@
 See the [M1b checklist](../TODOS.md) for next steps and the
 [architecture](architecture.md) for crate boundaries.
 
+## M1b selective table retries
+
+**Blocked.** [Selective retries](evaluation.md#selective-table-retries)
+placed 85/85 marked amounts on the accounting pages. The two fresh reports
+exposed collapsed native grids with 0/16 correct row and year associations
+on original pages. Recover native rows before expanding automation.
+
 ## M1b financial tables
 
 **Blocked.** [Table reconstruction](evaluation.md#financial-table-reconstruction)

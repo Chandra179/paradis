@@ -1,0 +1,804 @@
+{
+  "reports": {
+    "baseline_original": {
+      "cells": 16,
+      "details": [
+        {
+          "candidates": [],
+          "expected": "1,478",
+          "page": 6,
+          "placed": false,
+          "row": "Coin",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "1,423",
+          "page": 6,
+          "placed": false,
+          "row": "Coin",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "6,373",
+          "page": 6,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "132,628",
+          "page": 6,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "4,917",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "4,154",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "100,518",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "106,479",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "1,423",
+          "page": 6,
+          "placed": false,
+          "row": "Coin",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "1,209",
+          "page": 6,
+          "placed": false,
+          "row": "Coin",
+          "token": true,
+          "year": "2022"
+        },
+        {
+          "candidates": [],
+          "expected": "132,628",
+          "page": 6,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "11,450",
+          "page": 6,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2022"
+        },
+        {
+          "candidates": [],
+          "expected": "4,154",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "67",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2022"
+        },
+        {
+          "candidates": [],
+          "expected": "106,479",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "115,872",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2022"
+        }
+      ],
+      "placed": 0,
+      "tokens": 16
+    },
+    "baseline_raster": {
+      "cells": 16,
+      "details": [
+        {
+          "candidates": [],
+          "expected": "1,478",
+          "page": 6,
+          "placed": false,
+          "row": "Coin",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "1,423",
+          "page": 6,
+          "placed": false,
+          "row": "Coin",
+          "token": false,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "6,373",
+          "page": 6,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "132,628",
+          "page": 6,
+          "placed": false,
+          "row": "Other loans",
+          "token": false,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "4,917",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": false,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "4,154",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "100,518",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "106,479",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [
+            "1,423"
+          ],
+          "expected": "1,423",
+          "page": 6,
+          "placed": true,
+          "row": "Coin",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [
+            "1,209"
+          ],
+          "expected": "1,209",
+          "page": 6,
+          "placed": true,
+          "row": "Coin",
+          "token": true,
+          "year": "2022"
+        },
+        {
+          "candidates": [
+            "132,628"
+          ],
+          "expected": "132,628",
+          "page": 6,
+          "placed": true,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [
+            "11,450"
+          ],
+          "expected": "11,450",
+          "page": 6,
+          "placed": true,
+          "row": "Other loans",
+          "token": true,
+          "year": "2022"
+        },
+        {
+          "candidates": [],
+          "expected": "4,154",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "67",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2022"
+        },
+        {
+          "candidates": [],
+          "expected": "106,479",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "115,872",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2022"
+        }
+      ],
+      "placed": 4,
+      "tokens": 13
+    },
+    "current_original": {
+      "cells": 16,
+      "details": [
+        {
+          "candidates": [],
+          "expected": "1,478",
+          "page": 6,
+          "placed": false,
+          "row": "Coin",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "1,423",
+          "page": 6,
+          "placed": false,
+          "row": "Coin",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "6,373",
+          "page": 6,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "132,628",
+          "page": 6,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "4,917",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "4,154",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "100,518",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "106,479",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "1,423",
+          "page": 6,
+          "placed": false,
+          "row": "Coin",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "1,209",
+          "page": 6,
+          "placed": false,
+          "row": "Coin",
+          "token": true,
+          "year": "2022"
+        },
+        {
+          "candidates": [],
+          "expected": "132,628",
+          "page": 6,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "11,450",
+          "page": 6,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2022"
+        },
+        {
+          "candidates": [],
+          "expected": "4,154",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "67",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2022"
+        },
+        {
+          "candidates": [],
+          "expected": "106,479",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "115,872",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2022"
+        }
+      ],
+      "placed": 0,
+      "tokens": 16
+    },
+    "current_raster": {
+      "cells": 16,
+      "details": [
+        {
+          "candidates": [],
+          "expected": "1,478",
+          "page": 6,
+          "placed": false,
+          "row": "Coin",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "1,423",
+          "page": 6,
+          "placed": false,
+          "row": "Coin",
+          "token": false,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "6,373",
+          "page": 6,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "132,628",
+          "page": 6,
+          "placed": false,
+          "row": "Other loans",
+          "token": false,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "4,917",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": false,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "4,154",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "100,518",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2024"
+        },
+        {
+          "candidates": [],
+          "expected": "106,479",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [
+            "1,423"
+          ],
+          "expected": "1,423",
+          "page": 6,
+          "placed": true,
+          "row": "Coin",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [
+            "1,209"
+          ],
+          "expected": "1,209",
+          "page": 6,
+          "placed": true,
+          "row": "Coin",
+          "token": true,
+          "year": "2022"
+        },
+        {
+          "candidates": [
+            "132,628"
+          ],
+          "expected": "132,628",
+          "page": 6,
+          "placed": true,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [
+            "11,450"
+          ],
+          "expected": "11,450",
+          "page": 6,
+          "placed": true,
+          "row": "Other loans",
+          "token": true,
+          "year": "2022"
+        },
+        {
+          "candidates": [],
+          "expected": "4,154",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "67",
+          "page": 7,
+          "placed": false,
+          "row": "Other loans",
+          "token": true,
+          "year": "2022"
+        },
+        {
+          "candidates": [],
+          "expected": "106,479",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2023"
+        },
+        {
+          "candidates": [],
+          "expected": "115,872",
+          "page": 7,
+          "placed": false,
+          "row": "Treasury securities, net",
+          "token": true,
+          "year": "2022"
+        }
+      ],
+      "placed": 4,
+      "tokens": 13
+    }
+  },
+  "runs": {
+    "adaptive": {
+      "attempts": [
+        {
+          "book": "principles-financial-accounting",
+          "index": 10,
+          "outputs": 8,
+          "provider": "tesseract",
+          "reason": "check empty right column with PSM 6",
+          "status": "candidate"
+        },
+        {
+          "book": "principles-financial-accounting",
+          "index": 10,
+          "outputs": 8,
+          "provider": "tesseract",
+          "reason": "check empty right column with PSM 6",
+          "status": "candidate"
+        },
+        {
+          "book": "principles-financial-accounting",
+          "index": 11,
+          "outputs": 9,
+          "provider": "tesseract",
+          "reason": "check empty right column with PSM 6",
+          "status": "candidate"
+        },
+        {
+          "book": "principles-financial-accounting",
+          "conflict": false,
+          "index": 12,
+          "outputs": 5,
+          "provider": "tesseract",
+          "reason": "incomplete column",
+          "status": "candidate"
+        },
+        {
+          "book": "principles-financial-accounting",
+          "conflict": false,
+          "index": 18,
+          "outputs": 0,
+          "provider": "tesseract",
+          "reason": "incomplete column",
+          "status": "no new result"
+        },
+        {
+          "book": "principles-financial-accounting",
+          "conflict": true,
+          "index": 21,
+          "outputs": 0,
+          "provider": "tesseract",
+          "reason": "possible merged column labels, incomplete column",
+          "status": "no new result"
+        },
+        {
+          "book": "principles-financial-accounting",
+          "conflict": false,
+          "index": 22,
+          "outputs": 8,
+          "provider": "tesseract",
+          "reason": "possible merged column labels",
+          "status": "candidate"
+        },
+        {
+          "book": "principles-financial-accounting",
+          "conflict": false,
+          "index": 23,
+          "outputs": 10,
+          "provider": "tesseract",
+          "reason": "possible merged column labels",
+          "status": "candidate"
+        }
+      ],
+      "counts": {
+        "attempts": 8,
+        "conflicts": 1,
+        "failures": 0,
+        "grids": 18,
+        "links": 469,
+        "pages": 50,
+        "physics_decoys": 0,
+        "selected": 6
+      }
+    },
+    "paired": {
+      "attempts": [
+        {
+          "book": "paired",
+          "conflict": false,
+          "index": 0,
+          "outputs": 5,
+          "provider": "tesseract",
+          "reason": "incomplete column",
+          "status": "candidate"
+        },
+        {
+          "book": "paired",
+          "conflict": false,
+          "index": 0,
+          "outputs": 0,
+          "provider": "PP-OCRv5_mobile_det + PP-OCRv5_mobile_rec",
+          "reason": "incomplete column",
+          "status": "no new result"
+        },
+        {
+          "book": "paired",
+          "conflict": true,
+          "index": 1,
+          "outputs": 0,
+          "provider": "tesseract",
+          "reason": "possible merged column labels, incomplete column",
+          "status": "no new result"
+        },
+        {
+          "book": "paired",
+          "conflict": true,
+          "index": 1,
+          "outputs": 0,
+          "provider": "PP-OCRv5_mobile_det + PP-OCRv5_mobile_rec",
+          "reason": "possible merged column labels, incomplete column",
+          "status": "no new result"
+        },
+        {
+          "book": "paired",
+          "conflict": false,
+          "index": 2,
+          "outputs": 8,
+          "provider": "tesseract",
+          "reason": "possible merged column labels",
+          "status": "candidate"
+        },
+        {
+          "book": "paired",
+          "conflict": false,
+          "index": 2,
+          "outputs": 0,
+          "provider": "PP-OCRv5_mobile_det + PP-OCRv5_mobile_rec",
+          "reason": "possible merged column labels",
+          "status": "no new result"
+        },
+        {
+          "book": "paired",
+          "conflict": false,
+          "index": 3,
+          "outputs": 10,
+          "provider": "tesseract",
+          "reason": "possible merged column labels",
+          "status": "candidate"
+        },
+        {
+          "book": "paired",
+          "conflict": false,
+          "index": 3,
+          "outputs": 0,
+          "provider": "PP-OCRv5_mobile_det + PP-OCRv5_mobile_rec",
+          "reason": "possible merged column labels",
+          "status": "no new result"
+        }
+      ],
+      "counts": {
+        "attempts": 8,
+        "conflicts": 2,
+        "failures": 0,
+        "grids": 9,
+        "links": 265,
+        "pages": 4,
+        "physics_decoys": 0,
+        "selected": 3
+      }
+    },
+    "prior": {
+      "attempts": [],
+      "counts": {
+        "grids": 19,
+        "links": 476,
+        "pages": 50,
+        "physics_decoys": 1
+      }
+    }
+  }
+}

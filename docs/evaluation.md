@@ -171,6 +171,72 @@ separately from measured full-book times. Compare eligible strategies on
 coverage and accuracy first, then runtime and memory. Record why the selected
 strategy won and which content still requires review.
 
+### Selective table retries
+
+**M1b remains open.** [Benchmark V2](results/m1b-retry-1.json) reran on
+the same 50 development pages as [geometry-1](#financial-table-reconstruction).
+The ten marked tables all come from one accounting book. All recovered
+cells still require review.
+
+| Marked accounting tables | geometry-1 | retry-1 |
+| --- | ---: | ---: |
+| Correct dimensions | 10/10 | 10/10 |
+| Exact cells | 238/253 | 243/253 |
+| Exact nonblank cells | 176/191 | 181/191 |
+| Signed numeric values at correct positions | 81/85 | 85/85 |
+| Merged headings | 1/1 | 1/1 |
+| Automatically accepted cells | 0 | 0 |
+
+**Method.** Adaptive Tesseract checks embedded images without an overlapping
+grid or chart. It rejects tick sequences or axis captions with insufficient
+row labels or equations. A missing right column, malformed amount, unusually
+sparse column or potentially joined headings can trigger a retry. The worker
+renders an antialiased page once on demand at 216 dpi and resegments the
+crop as a single text block (PSM 6). The limit is three retry requests per
+page. A populated grid can also trigger a lazy PP-OCRv5 mobile cross-check
+if both local mobile models are installed. The empty-right-column path
+uses Tesseract only.
+
+Replacement requires more well-formed numeric cells, compatible row count,
+preserved financial values in order, unchanged heading text ignoring
+whitespace and the same merged heading. This permits a column split.
+A higher value count cannot establish a correct split. Earlier words,
+prior grids, alternative grids, conflicts and selected source IDs remain
+inspectable in page JSON. A missing amount is never calculated from totals.
+
+**Observed effects.** Eight Tesseract retries yielded six candidate grids.
+The extra parenthesis on page 108 disappeared. Page 110 recovered
+5,200, 5,100 and 0, plus a space in the Company A heading. Two additional
+unscored grids recovered quantity columns on pages 637 and 640. No geometry
+grids appeared on the two known physics chart pages, 123 and 151. These
+checks do not measure full-page precision. The six other V2 categories
+were unchanged. A separate four-page run recorded four Paddle cross-checks
+and retained the Tesseract candidates. Both engines proposed incompatible
+changes on page 455. The check mark still reads as `|V|`.
+
+**Fresh reports.** We recorded 16 reference amounts from physical pages
+6 and 7 of the Federal Reserve Banks' [2024](https://www.federalreserve.gov/aboutthefed/files/combinedfinstmt2024.pdf)
+and [2023](https://www.federalreserve.gov/aboutthefed/files/combinedfinstmt2023.pdf)
+Combined Financial Statements before testing. The reports share a layout
+and one fiscal year. These AI-transcribed labels need human review.
+[Diagnostics](results/m1b-retry-1-diagnostics.json) compare the previous
+and current adaptive workers on the original and rasterized pages. The
+[report review PDF](../benchmarks/m1b/retry-1-reports.pdf) shows each
+reference row and excerpts from the resulting native cells.
+
+| Source | Exact tokens before → after | Exact row and year before → after |
+| --- | ---: | ---: |
+| Original pages | 16 → 16 | 0 → 0 |
+| Image-only copies | 13 → 13 | 4 → 4 |
+
+[Scoring](../crates/document/retry_trial.py) counts exact whitespace tokens
+with multiplicity. Placement needs one exact amount under the correct
+year with the correct row name in the same grid. The native parser merged
+multiple rows into one multiline cell. An existing table suppresses image
+reconstruction, so these pages bypassed retries. Next, validate native
+grid structure and recover collapsed rows from word coordinates. Use fresh
+independent examples before changing the default.
+
 ### Financial table reconstruction
 
 **Development evidence only.** The [50-page rerun](results/m1b-geometry-1.json)
@@ -455,6 +521,7 @@ The files in `benchmarks/m1b` are stored directly in Git with pieces capped at
 | `runs/` | Original extraction outputs, exploratory probes, source subsets and diagnostics. Historical test logs, failures and detailed scores are under `checks/`. |
 | `candidate-2/` | Rebuilt review packet with 50 verified PNGs and blank annotations |
 | `dev-3-input/` | Rebuilt development subset and manifest. All 50 rendered page hashes match. |
+| `retry-1/` | Selective OCR trials, paired report inputs, model checks, review PDF and V2 replay |
 | `geometry-1/` | Fifty-page rerun, ten raw Paddle crop predictions, grid comparisons, source review HTML and model hashes |
 | `benchmark-v2/` | Paired scores, per-page trace records, fresh CPU predictions, review HTML and replay commands |
 | `exit-1/` | CPU regression runs, raw predictions, recovery probe, diagnostics, scores and reproduction commands |

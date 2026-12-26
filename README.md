@@ -61,7 +61,11 @@ adaptive mode can also reconstruct [financial grids](docs/evaluation.md#financia
 from OCR coordinates. Review `content` alongside `header_paths` and
 `cell_sources` in the page JSON. Each source ID indexes a page block.
 An empty list means no assigned word. Check the image before treating a
-cell as blank. With Paddle, an aligned and fully populated
+cell as blank. Tesseract selectively retries suspicious table crops
+using antialiasing and PSM 6. Installing both mobile models enables
+a second OCR check on suspect grids. Inspect `decisions` for conflicting
+alternatives and `validation` on geometry grids for remaining issues.
+With Paddle, an aligned and fully populated
 native word grid can [skip table inference](docs/evaluation.md#native-grid-routing-trial).
 Skipped grids still require review. Detected charts can yield printed labels for
 review. Chart point transcription remains disabled. Native text in
@@ -150,7 +154,17 @@ Read `summary.json` for aggregate counts and `pages.json` for the page
 hashes, block IDs and measurements. The restored `benchmark-v2/REPRODUCE.txt`
 includes fresh extraction commands. Paddle results are archived predictions.
 
-For the table experiment open `../m1b/geometry-1/tables.html` to compare
+For the [selective retry trial](docs/evaluation.md#selective-table-retries),
+open `../m1b/retry-1/review.pdf` for the accounting grids or
+`../m1b/retry-1/review.html` for all 50 pages. The `fresh/` directory
+contains both Federal Reserve reports, paired subsets and reference labels.
+Replay the extra checks with the following command.
+
+```bash
+python crates/document/retry_trial.py ../m1b ../m1b/retry-1
+```
+
+For the earlier table experiment open `../m1b/geometry-1/tables.html` to compare
 ten source images and four predictions per table. The same folder contains
 `review.html` for all 50 pages. To replay without loading Paddle weights, run
 

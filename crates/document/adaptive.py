@@ -224,6 +224,13 @@ def build_specialists(options, device, ocr, structure):
             adapters[key] = (name, lambda t=task: paddle_adapter(t, options, device))
     if ocr == "tesseract":
         adapters["digits"] = ("tesseract", lambda: digit_words)
+        if requirements["ocr"] <= available:
+            adapters["table_check"] = (
+                " + ".join(
+                    options[k + "_model_name"] for k in sorted(requirements["ocr"])
+                ),
+                lambda: paddle_adapter("ocr", options, device),
+            )
     if ocr == "tesseract" and "table" not in adapters:
         adapters["grid"] = ("tesseract", lambda: ruled_image_table)
     if medium:
@@ -1099,6 +1106,16 @@ def route_regions(
         elif not record["outputs"] and task != "grid":
             warnings.append(f"{task} returned no new result")
     if geometry:
+        smooth = None
+
+        def antialiased():
+            nonlocal smooth
+            if smooth is None:
+                smooth = page.to_image(resolution=216, antialias=True).original.convert(
+                    "RGB"
+                )
+            return smooth
+
         geometry(
             page,
             blocks,
@@ -1106,6 +1123,8 @@ def route_regions(
             render,
             digit_words if "digits" in specialists.adapters else None,
             warnings,
+            antialiased,
+            specialists if "table_check" in specialists.adapters else None,
         )
     return events
 

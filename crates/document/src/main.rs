@@ -351,8 +351,17 @@ fn main() -> Result<()> {
         fs::create_dir_all(root.join(dir))?;
     }
     let start = Instant::now();
+    // Split on a UTF-8 boundary to stay below Linux's per-argument limit.
+    let middle = WORKER.floor_char_boundary(WORKER.len() / 2);
+    let (first, second) = WORKER.split_at(middle);
     let mut child = Command::new("python3")
-        .args(["-I", "-c", WORKER])
+        .args([
+            "-I",
+            "-c",
+            "import sys; exec(sys.argv.pop(1) + sys.argv.pop(1))",
+            first,
+            second,
+        ])
         .arg(&root)
         .args([&mode, &device, &models, &ocr, &routing])
         .stdin(Stdio::piped())

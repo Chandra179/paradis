@@ -156,3 +156,88 @@ class GeometryTests(TestCase):
         self.assertEqual(self.events[0]["status"], "failed")
         self.assertEqual(warnings, ["right column retry failed"])
         self.assertEqual(len(self.blocks), 7)
+
+    def test_ticks_with_only_one_axis_label(self):
+        for i, (left, right) in enumerate(
+            [("I I T", "1"), ("0.5 15 0.5 1", "15"), ("Time (s)", "")]
+        ):
+            y = 0.1 + i * 0.1
+            self.blocks.append(word(left, 0.1, y))
+            if right:
+                self.blocks.append(word(right, 0.7, y))
+        self.blocks.append(word("I", 0.2, 0.1))
+        self.apply()
+        self.assertFalse(self.events)
+
+    def test_chart_has_priority(self):
+        self.blocks.append({"kind": "chart", "bbox": [0, 0, 1, 1]})
+        for i in range(3):
+            self.blocks.extend(
+                [word("Label", 0.1, 0.1 + i * 0.1), word("10", 0.7, 0.1 + i * 0.1)]
+            )
+        self.apply()
+        self.assertFalse(self.events)
+
+    def incomplete(self):
+        self.blocks.extend([word("Price", 0.45, 0.1), word("Cost", 0.8, 0.1)])
+        for i in range(4):
+            y = 0.2 + i * 0.1
+            self.blocks.extend([word("Entry", 0.05, y), word("100", 0.45, y)])
+            if i != 1:
+                self.blocks.append(word("(50)", 0.8, y))
+
+    @staticmethod
+    def retry_words(amount):
+        for i in range(5):
+            y = 10 + i * 10
+            if i:
+                yield "text", (5, y, 13, y + 4), "1| Entry", 0.8
+            yield "text", (45, y, 53, y + 4), "100" if i else "Price", 0.8
+            yield "text", (80, y, 88, y + 4), amount if i else "Cost", 0.8
+
+    def test_selective_retry_and_paddle_conflict(self):
+        self.incomplete()
+        count = len(self.blocks)
+        checker = SimpleNamespace(
+            adapters={"table_check": ("mobile", None)},
+            run=lambda *_: self.retry_words("50"),
+        )
+        geometry_tables(
+            self.page,
+            self.blocks,
+            self.events,
+            lambda: self.image,
+            lambda _: self.retry_words("(50)"),
+            [],
+            lambda: self.image,
+            checker,
+        )
+        grid = self.blocks[-1]
+        self.assertEqual(grid["content"][2], ["Entry", "100", "(50)"])
+        self.assertEqual(grid["cell_sources"][2][2], [count])
+        self.assertEqual(self.events[0]["outputs"], 1)
+        self.assertTrue(self.events[1]["conflict"])
+        self.assertEqual(self.events[1]["outputs"], 0)
+        self.assertEqual(len(self.blocks), count + 2)
+        self.assertTrue(grid["review"])
+
+    def test_no_replacement_when_sign_changes(self):
+        self.incomplete()
+        self.apply(lambda _: self.retry_words("50"))
+        self.assertTrue(self.events[0]["conflict"])
+        self.assertEqual(self.blocks[-1]["content"][2][2], "")
+        self.assertIn("incomplete column", self.blocks[-1]["validation"])
+
+    def test_clean_grid_does_not_render_retry(self):
+        self.incomplete()
+        self.blocks.append(word("(50)", 0.8, 0.3))
+        geometry_tables(
+            self.page,
+            self.blocks,
+            self.events,
+            lambda: self.image,
+            self.fail,
+            [],
+            self.fail,
+        )
+        self.assertEqual(len(self.events), 1)

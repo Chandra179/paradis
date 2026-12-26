@@ -53,6 +53,7 @@ def unpack(out):
         "source-check-1",
         "benchmark-v2",
         "geometry-1",
+        "retry-1",
     ):
         with ZipFile(out / f"{name}.zip") as packet:
             packet.extractall(out / name)
@@ -68,7 +69,7 @@ def unpack(out):
         for mode in ("native", "adaptive", "paddle"):
             shutil.copyfile(pdf, runs / f"m1b-{mode}" / pdf.stem / "source.pdf")
         for mode in ("native", "adaptive"):
-            for trial in ("exit-1", "benchmark-v2", "geometry-1"):
+            for trial in ("exit-1", "benchmark-v2", "geometry-1", "retry-1"):
                 shutil.copyfile(pdf, out / trial / mode / pdf.stem / "source.pdf")
     shutil.copyfile(
         runs / "m1b-inputs/calculus-volume-1.pdf", out / "exit-1/resumed/source.pdf"
@@ -147,7 +148,7 @@ def rescore(out):
     if recount != (out / "source-check-1/results.json").read_bytes():
         raise ValueError("Source audit differs from archived recount")
     print("Verified exit-1 source audit for both CPU configurations.")
-    for label in ("benchmark-v2", "geometry-1"):
+    for label in ("benchmark-v2", "geometry-1", "retry-1"):
         trial = out / label
         scored = out / (label + "-replay")
         scripts = ["benchmark_v2.py"]
@@ -170,6 +171,16 @@ def rescore(out):
                 ).read_bytes():
                     raise ValueError(f"{label} differs from published {name}")
         print(f"Verified {label} metrics and page diagnostics.")
+    trial = out / "retry-1"
+    retry = subprocess.check_output(
+        [sys.executable, ROOT / "crates/document/retry_trial.py", out, trial]
+    )
+    if (
+        retry != (trial / "diagnostics.json").read_bytes()
+        or retry != (ROOT / "docs/results/m1b-retry-1-diagnostics.json").read_bytes()
+    ):
+        raise ValueError("Retry diagnostics differ from archived scores")
+    print("Verified selective retries and new report cells.")
     pilot = out / "reserve-1"
     subprocess.run(
         [sys.executable, ROOT / "crates/document/reserve.py", pilot, out], check=True
